@@ -53,7 +53,7 @@ msgstr ""
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:587
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:601
 #, php-format
 msgid ""
 "%1$s of %2$s children died before age 5: the darkest cohort in the tree."
@@ -64,7 +64,7 @@ msgstr ""
 msgid "%1$s of %2$s shown"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:207
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:221
 #, php-format
 msgid "%1$s siblings across %2$s families"
 msgstr ""
@@ -109,7 +109,7 @@ msgstr ""
 msgid "%1$s: %2$s deaths against an expected %3$s (Z-score %4$s)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:125
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:139
 #: src/Aggregator/CenturyBarRowMapper.php:57
 #, php-format
 msgid "%s birth"
@@ -174,14 +174,14 @@ msgid_plural "%s deaths"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:539
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:553
 #, php-format
 msgid "%s distinct cause"
 msgid_plural "%s distinct causes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:538
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:552
 #, php-format
 msgid "%s distinct causes (top 10)"
 msgstr ""
@@ -292,21 +292,21 @@ msgid_plural "%s individuals sampled"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:308
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:322
 #, php-format
 msgid "%s individual with a known zodiac sign"
 msgid_plural "%s individuals with a known zodiac sign"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:292
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:306
 #, php-format
 msgid "%s individual with a recorded birth month"
 msgid_plural "%s individuals with a recorded birth month"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:265
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:279
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:57
 #, php-format
 msgid "%s individual with a recorded birth year"
@@ -314,21 +314,21 @@ msgid_plural "%s individuals with a recorded birth year"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:500
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:514
 #, php-format
 msgid "%s individual with a recorded death month"
 msgid_plural "%s individuals with a recorded death month"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:473
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:487
 #, php-format
 msgid "%s individual with a recorded death year"
 msgid_plural "%s individuals with a recorded death year"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:330
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:344
 #, php-format
 msgid "%s individual with both birth and death dates"
 msgid_plural "%s individuals with both birth and death dates"
@@ -347,7 +347,7 @@ msgstr[1] ""
 msgid "%s known ancestors"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:345
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:359
 #, php-format
 msgid "%s living individual with a birth date"
 msgid_plural "%s living individuals with a birth date"
@@ -406,8 +406,8 @@ msgstr ""
 msgid "%s or more years"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:269
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:477
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:283
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:491
 #, php-format
 msgid "%s outlier century not shown"
 msgid_plural "%s outlier centuries not shown"
@@ -434,9 +434,9 @@ msgstr ""
 msgid "%s people"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:48
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:91
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:163
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:49
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:105
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:177
 #, php-format
 msgid "%s person"
 msgid_plural "%s persons"
@@ -457,7 +457,7 @@ msgid_plural "%s quintuplet+ sets"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:108
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:122
 #, php-format
 msgid "%s recorded birth date"
 msgid_plural "%s recorded birth dates"
@@ -522,8 +522,8 @@ msgstr[1] ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:100
 #: resources/views/modules/statistics-chart/tabs/family.phtml:114
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:90
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:162
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:104
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:176
 #: src/Aggregator/MirrorBandRowMapper.php:55
 #: src/Aggregator/MirrorBandRowMapper.php:79
 #: src/Aggregator/MirrorBandRowMapper.php:103
@@ -590,8 +590,8 @@ msgid ""
 "the tree allows."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:647
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:667
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:661
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:682
 msgid "A fuller cell marks a busier month"
 msgstr ""
 
@@ -649,19 +649,19 @@ msgstr ""
 msgid "Age %s"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:329
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:343
 msgid "Age at death (10-year bands)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:339
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:353
 msgid "Age at death distribution"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:402
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:416
 msgid "Age at death per birth century, split by sex"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:326
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:340
 msgid "Age at death, longevity and life-stage of the living"
 msgstr ""
 
@@ -706,7 +706,7 @@ msgid ""
 "of 30 years or more."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:438
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:452
 msgid "Age in years at death, longest-lived first"
 msgstr ""
 
@@ -726,17 +726,17 @@ msgid ""
 "bands stay visible, so cohort gaps are not hidden."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:360
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:373
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:374
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:387
 msgid "Age-at-death distribution by century"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:378
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:396
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:392
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:410
 msgid "Age-at-death distribution by sex and century"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:379
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:393
 msgid ""
 "Age-band counts per birth century, split into a male and a female column"
 msgstr ""
@@ -753,7 +753,7 @@ msgstr ""
 msgid "Anomaly"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:596
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:610
 msgid "Anomaly years"
 msgstr ""
 
@@ -778,11 +778,11 @@ msgstr ""
 msgid "Average family size by century"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:411
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:425
 msgid "Average lifespan by sex and century"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:401
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:415
 msgid "Average lifespan by sex × century"
 msgstr ""
 
@@ -810,45 +810,45 @@ msgid ""
 "residences counts once for each."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:641
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:655
 msgid "Births and deaths across the year"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:101
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:115
 msgid "Births by decade"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:291
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:305
 msgid "Births by month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:661
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:676
 msgid "Births by period and calendar month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:646
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:660
 msgid "Births by period × month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:106
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:120
 #, php-format
 msgid "Births per %s-decade period"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:103
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:286
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:117
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:300
 msgid "Births per century"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:102
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:116
 msgid "Births per half-century"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:104
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:118
 msgid "Births per half-millennium"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:105
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:119
 msgid "Births per millennium"
 msgstr ""
 
@@ -895,11 +895,11 @@ msgstr ""
 msgid "Capricornus"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:541
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:555
 msgid "Causes"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:530
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:544
 msgid "Causes of death and child mortality"
 msgstr ""
 
@@ -907,12 +907,12 @@ msgstr ""
 msgid "Chains and clusters formed by partnership"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:572
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:586
 #, php-format
 msgid "Child mortality %s"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:553
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:567
 msgid "Child mortality (under 5)"
 msgstr ""
 
@@ -964,7 +964,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:535
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:549
 msgid "Common causes of death"
 msgstr ""
 
@@ -1048,7 +1048,7 @@ msgstr ""
 msgid "Cumulative population"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:453
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:467
 msgid "Current age, oldest first"
 msgstr ""
 
@@ -1061,23 +1061,23 @@ msgstr ""
 msgid "Data-set inventory"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:227
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:241
 msgid "Deaths are evenly spread across the year."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:499
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:513
 msgid "Deaths by month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:681
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:697
 msgid "Deaths by period and calendar month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:666
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:681
 msgid "Deaths by period × month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:494
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:508
 msgid "Deaths per century"
 msgstr ""
 
@@ -1085,7 +1085,7 @@ msgstr ""
 msgid "Deceased"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:516
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:530
 msgid "Dec–Feb vs. baseline"
 msgstr ""
 
@@ -1094,14 +1094,14 @@ msgid "Deepest line against the longest partnership chain"
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:396
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:418
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:432
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:91
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:171
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:193
 msgid "Demographics"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:643
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:657
 msgid "Density of recorded births and deaths by period and month"
 msgstr ""
 
@@ -1133,9 +1133,9 @@ msgstr ""
 msgid "Distinct places per individual"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:331
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:362
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:380
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:345
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:376
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:394
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:97
 msgid "Distribution"
 msgstr ""
@@ -1228,37 +1228,35 @@ msgstr ""
 "around zero, so the chart reads as relative magnitudes. Hover any band to "
 "see absolute counts and its peak decade."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:652
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:666
 msgid ""
 "Each cell counts the births recorded in one period (a row) and one calendar "
-"month (a column), with the count printed inside it. The period is 25 years "
-"wide and widens in steps when the tree spans so many centuries that narrower "
-"rows would be too many to read. The more births fell in that period and "
-"month, the more saturated the cell; a near-blank cell means few or none. "
-"Reading down a column shows whether a month stayed busy across the periods, "
-"reading along a row shows how one period spread its births over the year. "
-"Only dates with both a known year and month are placed. Leading and trailing "
-"periods without a single recorded birth are dropped, while an empty period "
-"between two recorded ones stays as a blank band so a gap in the records is "
-"not hidden."
+"month (a column), with the count printed inside it. The period widens in "
+"steps when the tree spans so many centuries that narrower rows would be too "
+"many to read. The more births fell in that period and month, the more "
+"saturated the cell; a near-blank cell means few or none. Reading down a "
+"column shows whether a month stayed busy across the periods, reading along a "
+"row shows how one period spread its births over the year. Only dates with "
+"both a known year and month are placed. Leading and trailing periods without "
+"a single recorded birth are dropped, while an empty period between two "
+"recorded ones stays as a blank band so a gap in the records is not hidden."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:672
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:687
 msgid ""
 "Each cell counts the deaths recorded in one period (a row) and one calendar "
-"month (a column), with the count printed inside it. The period is 25 years "
-"wide and widens in steps when the tree spans so many centuries that narrower "
-"rows would be too many to read. The more deaths fell in that period and "
-"month, the more saturated the cell; a near-blank cell means few or none. "
-"Reading down a column shows whether a month stayed busy across the periods, "
-"reading along a row shows how one period spread its deaths over the year. "
-"Only dates with both a known year and month are placed. Leading and trailing "
-"periods without a single recorded death are dropped, while an empty period "
-"between two recorded ones stays as a blank band so a gap in the records is "
-"not hidden."
+"month (a column), with the count printed inside it. The period widens in "
+"steps when the tree spans so many centuries that narrower rows would be too "
+"many to read. The more deaths fell in that period and month, the more "
+"saturated the cell; a near-blank cell means few or none. Reading down a "
+"column shows whether a month stayed busy across the periods, reading along a "
+"row shows how one period spread its deaths over the year. Only dates with "
+"both a known year and month are placed. Leading and trailing periods without "
+"a single recorded death are dropped, while an empty period between two "
+"recorded ones stays as a blank band so a gap in the records is not hidden."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:619
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:633
 msgid ""
 "Each dot marks a year in which several families each lost two or more "
 "children"
@@ -1335,7 +1333,7 @@ msgid ""
 "largest."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:607
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:621
 msgid ""
 "Each year's recorded death count is compared with the surrounding eleven-"
 "year window. A year is flagged when its count lies at least two standard "
@@ -1366,7 +1364,7 @@ msgstr ""
 msgid "Enrichment"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:620
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:634
 msgid "Epidemic"
 msgstr ""
 
@@ -1384,7 +1382,7 @@ msgstr ""
 msgid "Evolution"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:574
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:588
 msgid "Extreme"
 msgstr ""
 
@@ -1392,7 +1390,7 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:449
 #: resources/views/modules/statistics-chart/tabs/family.phtml:612
 #: resources/views/modules/statistics-chart/tabs/family.phtml:618
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:602
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:616
 msgid "Extremes"
 msgstr ""
 
@@ -1532,7 +1530,7 @@ msgid ""
 "place data at all are excluded."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:422
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:436
 msgid ""
 "For every individual with both a birth and a death date recorded, the "
 "lifespan in whole years is derived. Each birth century forms one cohort and "
@@ -1542,7 +1540,7 @@ msgid ""
 "than three percentage points."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:134
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:148
 msgid ""
 "For every individual with both a birth and a death date the widget computes "
 "the number of days lived; a death before day 1826 (the fifth birthday) "
@@ -1715,8 +1713,8 @@ msgstr ""
 msgid "Hall of fame across the whole tree"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:648
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:668
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:662
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:683
 msgid "Heatmap"
 msgstr ""
 
@@ -1752,7 +1750,7 @@ msgstr ""
 msgid "How long the surviving spouse outlived the first-deceased partner"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:324
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:338
 msgid "How long was the life?"
 msgstr ""
 
@@ -1865,7 +1863,7 @@ msgstr ""
 msgid "Life span"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:344
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:358
 msgid "Life-stage (living)"
 msgstr ""
 
@@ -1899,8 +1897,8 @@ msgstr ""
 msgid "Longest partnership chain"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:439
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:454
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:453
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:468
 msgid "Longevity"
 msgstr ""
 
@@ -1940,7 +1938,7 @@ msgstr ""
 msgid "Median %s"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:361
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:375
 msgid "Median, inter-quartile range and whiskers per birth century"
 msgstr ""
 
@@ -2006,8 +2004,8 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:221
 #: resources/views/modules/statistics-chart/tabs/family.phtml:277
 #: resources/views/modules/statistics-chart/tabs/family.phtml:517
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:293
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:501
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:307
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:515
 msgid "Month clock"
 msgstr ""
 
@@ -2019,16 +2017,16 @@ msgstr ""
 msgid "Months between widowhood and the next marriage"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:531
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:555
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:545
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:569
 msgid "Mortality"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:595
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:609
 msgid "Mortality anomalies and clusters"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:600
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:614
 msgid "Mortality outliers"
 msgstr ""
 
@@ -2036,7 +2034,7 @@ msgstr ""
 msgid "Mortality rate"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:554
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:568
 msgid "Mortality rate per birth century"
 msgstr ""
 
@@ -2148,7 +2146,14 @@ msgid ""
 "Oldest, longest marriages, largest families · records that anchor the dataset"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:366
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:77
+#, php-format
+msgid "On this tree each period spans %s year."
+msgid_plural "On this tree each period spans %s years."
+msgstr[0] ""
+msgstr[1] ""
+
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:380
 #, php-format
 msgid ""
 "One box per birth century summarizes how old people in that cohort lived to "
@@ -2213,7 +2218,7 @@ msgstr ""
 msgid "Peak"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:570
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:584
 msgid "Peak value"
 msgstr ""
 
@@ -2235,7 +2240,7 @@ msgstr ""
 msgid "Period: %1$s–%2$s"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:384
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:398
 msgid ""
 "Pick a birth century with the buttons above the chart. For that cohort every "
 "individual with both a birth and a death date is sorted into a 10-year age-"
@@ -2319,15 +2324,15 @@ msgstr ""
 msgid "Scorpio"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:517
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:531
 msgid "Season"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:470
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:484
 msgid "Season and century of recorded deaths"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:642
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:656
 msgid "Seasonality"
 msgstr ""
 
@@ -2351,7 +2356,7 @@ msgstr ""
 msgid "Sex-ratio anomalies"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:417
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:431
 msgid "Share of a birth cohort still alive at each age threshold"
 msgstr ""
 
@@ -2408,8 +2413,8 @@ msgstr ""
 msgid "Sibling age gap"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:618
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:633
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:632
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:647
 msgid "Sibling deaths in the same year"
 msgstr ""
 
@@ -2471,11 +2476,11 @@ msgstr ""
 msgid "Surname × surname marriage matrix"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:416
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:430
 msgid "Survival curve"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:432
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:446
 msgid "Survival curve per birth century"
 msgstr ""
 
@@ -2574,7 +2579,7 @@ msgid ""
 "number shown here is the average across every individual in the tree."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:522
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:536
 msgid ""
 "The score compares the average number of deaths per winter month (December, "
 "January and February) with the average across all twelve months; a value "
@@ -2602,7 +2607,7 @@ msgstr ""
 "it ended. Marriages spanning more than 90 years are treated as data errors "
 "and left out."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:138
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:152
 msgid ""
 "The single birth century with the highest documented under-5 mortality rate "
 "across the tree. Computed from the same per-individual BIRT+DEAT pairs as "
@@ -2624,11 +2629,11 @@ msgstr ""
 msgid "Time of Troubles (1598–1613)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:247
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:261
 msgid "Time-distribution of births"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:346
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:360
 msgid "Today living"
 msgstr ""
 
@@ -2656,11 +2661,11 @@ msgstr ""
 msgid "Top 10 most-influential ancestors"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:437
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:451
 msgid "Top 10 oldest (deceased)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:452
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:466
 msgid "Top 10 oldest (living)"
 msgstr ""
 
@@ -2762,7 +2767,7 @@ msgstr ""
 msgid "What is the tree made of?"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:532
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:546
 msgid "What the recorded individuals died of"
 msgstr ""
 
@@ -2770,7 +2775,7 @@ msgstr ""
 msgid "When and whom they married"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:468
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:482
 msgid "When did they die?"
 msgstr ""
 
@@ -2786,7 +2791,7 @@ msgstr ""
 msgid "When was the name last given?"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:245
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:259
 msgid "When were they born?"
 msgstr ""
 
@@ -2827,19 +2832,19 @@ msgstr ""
 msgid "Wife older"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:220
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:234
 #, php-format
 msgid ""
 "Winter months show a %s%% higher mortality density than the annual average."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:224
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:238
 #, php-format
 msgid ""
 "Winter months show a %s%% lower mortality density than the annual average."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:515
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:529
 msgid "Winter-peak score"
 msgstr ""
 
@@ -2865,7 +2870,7 @@ msgstr ""
 msgid "Years"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:625
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:639
 msgid ""
 "Years in which several families each lost two or more children, read from "
 "the recorded death years of the children. When several families suffer such "
@@ -2880,11 +2885,11 @@ msgid ""
 "names no living individual."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:601
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:615
 msgid "Years that stand out against the surrounding death baseline"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:597
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:611
 msgid ""
 "Years with markedly more deaths than the baseline · years when several "
 "families lost children at once"
@@ -2898,21 +2903,21 @@ msgstr ""
 msgid "Youngest wife"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:309
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:323
 msgid "Zodiac"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:307
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:321
 msgid "Zodiac signs"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:112
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:126
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:65
 #, php-format
 msgid "aggregated into %s-decade bins for readability"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:660
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:675
 msgid "births"
 msgstr ""
 
@@ -2926,7 +2931,7 @@ msgid_plural "days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:680
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:696
 msgid "deaths"
 msgstr ""
 
@@ -2990,7 +2995,7 @@ msgstr ""
 msgid "husband left, wife right"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:395
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:409
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:105
 msgid "individuals"
 msgstr ""
@@ -2999,7 +3004,7 @@ msgstr ""
 msgid "kids"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:354
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:368
 msgid "living"
 msgstr ""
 
@@ -3057,12 +3062,12 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:229
 #: resources/views/modules/statistics-chart/tabs/family.phtml:285
 #: resources/views/modules/statistics-chart/tabs/family.phtml:525
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:301
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:509
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:315
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:523
 msgid "peak month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:317
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:331
 msgid "peak sign"
 msgstr ""
 
@@ -3121,8 +3126,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: resources/views/modules/statistics-chart/components/hero.phtml:76
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:447
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:463
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:461
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:477
 msgid "yr"
 msgstr ""
 

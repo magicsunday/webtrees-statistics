@@ -31,16 +31,18 @@ use JsonSerializable;
 final readonly class HeatmapPayload implements JsonSerializable
 {
     /**
-     * @param list<string>    $rows      Period-start year labels in chronological order (top to bottom)
-     * @param list<string>    $cols      Abbreviated month labels, January first (left to right)
-     * @param list<list<int>> $values    Per-period row of month counts, one entry per column
-     * @param list<string>    $colTitles Full month names parallel to $cols, shown in the tooltip
+     * @param list<string>    $rows        Period-start year labels in chronological order (top to bottom)
+     * @param list<string>    $cols        Abbreviated month labels, January first (left to right)
+     * @param list<list<int>> $values      Per-period row of month counts, one entry per column
+     * @param list<string>    $colTitles   Full month names parallel to $cols, shown in the tooltip
+     * @param int             $periodYears The width of one period row in years, 0 for an empty matrix
      */
     public function __construct(
         public array $rows,
         public array $cols,
         public array $values,
         public array $colTitles = [],
+        public int $periodYears = 0,
     ) {
     }
 
