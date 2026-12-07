@@ -11,16 +11,8 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
-use Fisharebest\Webtrees\Registry;
-use Fisharebest\Webtrees\Tree;
-use Fisharebest\Webtrees\View;
-use MagicSunday\Webtrees\Statistic\Normalization\Contract\OccupationNormalizerInterface;
 use MagicSunday\Webtrees\Statistic\Statistic;
-use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNormalizer;
 use PHPUnit\Framework\Attributes\Test;
-
-use function realpath;
-use function view;
 
 /**
  * Render-level test of the partnership-chain block on the Tree-Health tab. The five
@@ -43,13 +35,6 @@ use function view;
 final class TreeHealthPartnershipReachViewTest extends AbstractIntegrationTestCase
 {
     /**
-     * Fixed view-namespace slug for the rendered tab. A bare `new Module()` not
-     * loaded through the module service has no resolved `name()`, so the test
-     * registers the module's view directory under a stable slug of its own.
-     */
-    private const string MODULE = 'webtrees-statistics';
-
-    /**
      * The 41-person / 15-chain `partner-chains.ged` cluster resolves a non-null
      * report, so the three scalar cards and the two widget shells all render —
      * the scalar values (15, 41 and the "7 : 15" ratio) appear and both widget
@@ -58,7 +43,7 @@ final class TreeHealthPartnershipReachViewTest extends AbstractIntegrationTestCa
     #[Test]
     public function partnershipReachBlockRendersTheFiveCardsWhenTheSummaryIsPresent(): void
     {
-        $html = $this->renderTreeHealthTab($this->importFixtureTree('partner-chains.ged'));
+        $html = $this->renderStatisticTab($this->importFixtureTree('partner-chains.ged'), 'tree-health');
 
         // K1 — longest partnership chain = 15 people. The scalar value is wrapped
         // in the scalar-value div, so match on that container's content.
@@ -147,7 +132,7 @@ final class TreeHealthPartnershipReachViewTest extends AbstractIntegrationTestCa
     #[Test]
     public function partnershipReachCardsRenderTheEmptyStateWhenTheSummaryIsNull(): void
     {
-        $html = $this->renderTreeHealthTab($this->importFixtureTree('age-at-death-dedup.ged'));
+        $html = $this->renderStatisticTab($this->importFixtureTree('age-at-death-dedup.ged'), 'tree-health');
 
         // The card headings stay present — the section does not vanish.
         self::assertStringContainsString('Longest partnership chain', $html);
@@ -167,37 +152,5 @@ final class TreeHealthPartnershipReachViewTest extends AbstractIntegrationTestCa
         // The chain foot legend rides with the widget, so it must vanish too
         // when the card falls back to the empty-state placeholder.
         self::assertStringNotContainsString('wt-stat-sequence-chain-foot', $html);
-    }
-
-    /**
-     * Render the Tree-Health tab partial for a given tree the same way the AJAX
-     * tab action does: bind the tree into the container so it auto-wires the live
-     * {@see Statistic}, register the module's view namespace and render the tab.
-     */
-    private function renderTreeHealthTab(Tree $tree): string
-    {
-        Registry::container()->set(Tree::class, $tree);
-
-        // The occupation normalizer is an interface with no autowirable
-        // implementation, so the container needs an explicit binding before it can
-        // build the Statistic facade. An empty stub resolves nothing, like the
-        // adapter on a site without a standardization provider.
-        Registry::container()->set(OccupationNormalizerInterface::class, new StubOccupationNormalizer([]));
-
-        View::registerNamespace(
-            self::MODULE,
-            realpath(__DIR__ . '/../../resources/views/') . '/'
-        );
-
-        $statistic = Registry::container()->get(Statistic::class);
-        self::assertInstanceOf(Statistic::class, $statistic);
-
-        return view(
-            self::MODULE . '::modules/statistics-chart/tabs/tree-health',
-            [
-                'module'    => self::MODULE,
-                'statistic' => $statistic,
-            ]
-        );
     }
 }

@@ -29,8 +29,12 @@ use Fisharebest\Webtrees\Session;
 use Fisharebest\Webtrees\Site;
 use Fisharebest\Webtrees\StatisticsData;
 use Fisharebest\Webtrees\Tree;
+use Fisharebest\Webtrees\View;
 use Fisharebest\Webtrees\Webtrees;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use MagicSunday\Webtrees\Statistic\Normalization\Contract\OccupationNormalizerInterface;
+use MagicSunday\Webtrees\Statistic\Statistic;
+use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNormalizer;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestFactoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -41,6 +45,8 @@ use function file_get_contents;
 use function getenv;
 use function http_build_query;
 use function preg_split;
+use function realpath;
+use function view;
 
 /**
  * Bootstrap for tests that exercise repositories against a real GEDCOM tree.
@@ -539,5 +545,41 @@ abstract class AbstractIntegrationTestCase extends TestCase
     final protected function statisticsData(Tree $tree): StatisticsData
     {
         return new StatisticsData($tree, new UserService());
+    }
+
+    /**
+     * Render one tab of the statistics page for a tree, with the module views
+     * registered under a fixed namespace because a bare module has no resolved
+     * name.
+     *
+     * @param Tree   $tree The tree to render the tab for
+     * @param string $tab  The tab view, for example `tree-health`
+     *
+     * @return string The rendered HTML
+     */
+    final protected function renderStatisticTab(Tree $tree, string $tab): string
+    {
+        Registry::container()->set(Tree::class, $tree);
+
+        // The occupation normalizer is an interface with no autowirable
+        // implementation, so the container needs an explicit binding before it can
+        // build the Statistic facade.
+        Registry::container()->set(OccupationNormalizerInterface::class, new StubOccupationNormalizer([]));
+
+        View::registerNamespace(
+            'webtrees-statistics',
+            realpath(__DIR__ . '/../../resources/views/') . '/'
+        );
+
+        $statistic = Registry::container()->get(Statistic::class);
+        self::assertInstanceOf(Statistic::class, $statistic);
+
+        return view(
+            'webtrees-statistics::modules/statistics-chart/tabs/' . $tab,
+            [
+                'module'    => 'webtrees-statistics',
+                'statistic' => $statistic,
+            ]
+        );
     }
 }

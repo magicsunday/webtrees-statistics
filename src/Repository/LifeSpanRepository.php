@@ -1031,13 +1031,14 @@ final readonly class LifeSpanRepository
 
     /**
      * Events of one fact type faceted by period × calendar month — feeds the
-     * chart-lib heatmap on the LifeSpan tab. Each GREGORIAN / JULIAN date with a
-     * known year and month contributes one tick to the `period × (month − 1)`
-     * cell, where a period is a fixed 25-year span (a quarter-century) so the
-     * grid stays compact however far back the tree reaches.
+     * chart-lib heatmap on the LifeSpan tab. Each date with a known year and
+     * month, converted to the Gregorian calendar, contributes one tick to the
+     * `period × (month − 1)` cell. A period starts at the base width of
+     * {@see HeatmapPeriodBinner} and widens so the grid stays compact however far
+     * back the tree reaches.
      *
      * Rows are dense from the first to the last period that carries any event
-     * (25-year steps); inner empty periods stay as all-zero rows so a gap in the
+     * (one step per period width); inner empty periods stay as all-zero rows so a gap in the
      * recorded history reads as a blank band rather than collapsing. Leading and
      * trailing empty periods never appear because a period row is only seeded
      * once an event lands in it. Row labels are the plain period-start year
@@ -1046,7 +1047,7 @@ final readonly class LifeSpanRepository
      *
      * @param string $fact GEDCOM fact tag to tally (e.g. `BIRT`, `DEAT`)
      *
-     * @return HeatmapPayload Period rows × twelve month columns of event counts
+     * @return HeatmapPayload Period rows × twelve month columns of event counts, with the period width it binned by
      */
     public function eventHeatmapByPeriodMonth(string $fact): HeatmapPayload
     {
