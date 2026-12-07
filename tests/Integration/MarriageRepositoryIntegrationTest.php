@@ -133,6 +133,62 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * A marriage with a divorce without a date has an unknown end, so it is left
+     * out of the duration. In `divorce-undated.ged` F1 (`1 DIV Y`) and F2 (a
+     * `1 DIV` with a place only) end at an unknown day, while both spouses
+     * carry a dated death. F3 ends by the husband's death after 35 years and
+     * F4, whose `1 DIVF` is no divorce, after 38 years.
+     */
+    #[Test]
+    public function durationDistributionLeavesOutAMarriageWithAnUndatedDivorce(): void
+    {
+        $tree   = $this->importFixtureTree('divorce-undated.ged');
+        $result = $this->repository($tree)->durationDistribution();
+
+        self::assertSame(2, $result['30–39'] ?? null, 'F3 ran 35 years and F4 38 years');
+        self::assertSame(2, array_sum($result), 'F1 and F2 end at an unknown day and contribute nothing');
+    }
+
+    /**
+     * A divorce the viewer may not see does not end a marriage at an unknown day.
+     * In `divorce-undated-restricted.ged` the undated divorces of F1 and F2 carry
+     * `RESN confidential`. The administrator sees them, so both marriages are
+     * left out. A visitor sees no divorce, so both end at the dated death of the
+     * husband after 49 and 45 years.
+     */
+    #[Test]
+    public function durationDistributionKeepsAMarriageWhoseUndatedDivorceIsHidden(): void
+    {
+        $tree = $this->importFixtureTree('divorce-undated-restricted.ged');
+
+        self::assertSame(0, $this->repository($tree)->durationDistribution()['40–49'] ?? 0, 'the administrator sees both undated divorces');
+
+        Auth::logout();
+
+        self::assertSame(2, $this->repository($tree)->durationDistribution()['40–49'] ?? null, 'the visitor sees F1 and F2 end at a death');
+    }
+
+    /**
+     * The marriage extremes read the same durations, so a marriage with an
+     * undated divorce never ranks as the longest or the shortest one.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesLeavesOutAMarriageWithAnUndatedDivorce(): void
+    {
+        $tree   = $this->importFixtureTree('divorce-undated.ged');
+        $result = $this->repository($tree)->getMarriageDurationExtremes();
+
+        self::assertSame(
+            [
+                ['F3', 35, MarriageEndReason::Death],
+                ['F4', 38, MarriageEndReason::Death],
+            ],
+            $this->extremeTriples($result['shortest'], 'years'),
+        );
+        self::assertSame([], $result['longest'], 'Both remaining marriages already fill the shortest list');
+    }
+
+    /**
      * Couple age-gap histogram folds into shared magnitude bands, the side
      * decided by who is the older partner. In the fixture F1 (husband older
      * ~3y) and F2 (husband older ~15y) feed the left column, F3 (wife older

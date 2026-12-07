@@ -1122,7 +1122,9 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:181
 msgid ""
 "Distribution of marriage durations grouped into bands, computed from couples "
-"with both marriage and dissolution (divorce or spouse death) dates recorded."
+"with both marriage and dissolution (divorce or spouse death) dates recorded. "
+"A marriage whose divorce is recorded without a date is left out, because its "
+"end is unknown."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:503
@@ -1438,7 +1440,8 @@ msgstr ""
 msgid ""
 "For each marriage decade, the share of those marriages that are recorded as "
 "ending in divorce. Tracks how openly the tree records dissolutions over time "
-"rather than the underlying historical rate."
+"rather than the underlying historical rate. A divorce counts whether or not "
+"its date is recorded."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:578
@@ -2574,7 +2577,8 @@ msgid ""
 "either a recorded divorce or the earlier death of a spouse. Each marriage is "
 "measured from the wedding to that first ending event and labeled with how it "
 "ended. Marriages spanning more than 90 years are treated as data errors and "
-"left out."
+"left out. A marriage whose divorce is recorded without a date is left out "
+"too, because its end is unknown."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:152
