@@ -1140,6 +1140,7 @@ final readonly class LifeSpanRepository
             cols: MonthName::abbreviated(),
             values: $values,
             colTitles: MonthName::ordered(),
+            periodYears: $periodYears,
         );
     }
 

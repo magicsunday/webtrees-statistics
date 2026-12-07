@@ -1063,6 +1063,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         self::assertSame(['100 BCE', '75 BCE'], $result->rows);
+        self::assertSame(25, $result->periodYears, 'a tight span keeps the base period');
         $bce100 = $result->values[0] ?? self::fail('Expected the 100-BCE period row');
         PayloadNarrowing::assertValueAt(2, $bce100, 0, '100-BCE period January holds I1 + I2');
         $bce75 = $result->values[1] ?? self::fail('Expected the 75-BCE period row');
@@ -1089,6 +1090,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame('1550', $result->rows[1], 'rows step by the widened 50-year period');
         self::assertSame('2000', $result->rows[10]);
         self::assertSame(6, $this->matrixTotal($result->values), 'all six births counted, none dropped');
+        self::assertSame(50, $result->periodYears, 'the payload names the widened period');
     }
 
     /**
