@@ -32,6 +32,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
+use MagicSunday\Webtrees\Statistic\Support\Database\FamiliesWithFact;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
@@ -609,8 +610,9 @@ final class MarriageRepository
      * julian-day is the earliest of DIV / husband-DEAT / wife-DEAT, so the row
      * that survives is the one webtrees considers the marriage's true terminus;
      * `endReason` names that same event (`divorce` only when the DIV day is the
-     * earliest). Memoised per instance — the callers used to trigger identical
-     * SELECTs.
+     * earliest). A family with a `1 DIV` line but no usable divorce date is
+     * left out, because the end of its marriage is unknown. Memoised per
+     * instance — the callers used to trigger identical SELECTs.
      *
      * @return array<int, array{marrJd: int, endJd: int, xref: string, endReason: MarriageEndReason}>
      */
@@ -660,6 +662,12 @@ final class MarriageRepository
             ->groupBy('families.f_id')
             ->get();
 
+        // A divorce without a date line has no row in the date index, and one
+        // with an unreadable date has day 0, which the join drops. The end of
+        // such a marriage is unknown, so it is left out rather than ended at a
+        // spouse's death.
+        $divorcedFamilies = FamiliesWithFact::ids($this->tree, 'DIV');
+
         $out = [];
 
         foreach ($rows as $row) {
@@ -671,6 +679,10 @@ final class MarriageRepository
             }
 
             if ($xref === '') {
+                continue;
+            }
+
+            if (isset($divorcedFamilies[$xref]) && (RowCast::int($row, 'div_jd') <= 0)) {
                 continue;
             }
 

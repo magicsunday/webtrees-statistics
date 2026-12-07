@@ -219,4 +219,24 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
             'post-dedup the 1890 cohort carries total = 3 (F2 + F4 + F5) and divorced = 1 (F2); without the GROUP BY the rate climbs to 0.5',
         );
     }
+
+    /**
+     * A divorce without a date counts in the rate. All four families of
+     * `divorce-undated.ged` marry in the 1890s. F1 carries `1 DIV Y` and F2 a
+     * `1 DIV` with a place only, so neither has a row in the date index. F3 has
+     * no divorce and F4 carries a dated `1 DIVF`, which files a divorce and is
+     * no divorce itself. The cohort rate is two of four.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortCountsAnUndatedDivorce(): void
+    {
+        $tree   = $this->importFixtureTree('divorce-undated.ged');
+        $result = $this->repository($tree)->divorceRateByMarriageCohort();
+
+        self::assertSame(
+            [1890 => 0.5],
+            $result,
+            'F1 and F2 divorced without a date count, the DIVF of F4 does not',
+        );
+    }
 }

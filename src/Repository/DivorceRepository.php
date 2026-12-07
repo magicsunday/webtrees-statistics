@@ -21,6 +21,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
+use MagicSunday\Webtrees\Statistic\Support\Database\FamiliesWithFact;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
@@ -141,7 +142,8 @@ final readonly class DivorceRepository
      * `divorced / total` within that decade. Output is keyed by integer decade
      * start (1900, 1910, …); the value is a fraction 0.0–1.0 rounded to 4
      * decimals. The display layer renders the suffix via
-     * `I18N::translate('%ss', $cohort)`.
+     * `I18N::translate('%ss', $cohort)`. A family counts as divorced when its
+     * record carries a `1 DIV` line, with or without a date.
      *
      * Three filters keep the result tight on real trees that span many
      * centuries:
@@ -159,30 +161,26 @@ final readonly class DivorceRepository
      */
     public function divorceRateByMarriageCohort(): array
     {
-        // Ranged MARR / DIV dates produce two `dates` rows per anchor, so a FAM
-        // with a ranged MARR (or DIV) surfaces multiple times. Collapse to one
-        // tick per FAM in PHP onto its earliest marriage: the lower-bound MARR
-        // row is resolved row-coherently (its d_type, d_year and d_julianday1
-        // taken together) so a FAM whose two marriages are dated in different
-        // calendars still converts the cohort year from the earlier one. A FAM
-        // counts as divorced when any DIV row is present.
+        // A ranged MARR date produces two `dates` rows, so a FAM with a ranged
+        // MARR surfaces twice. Collapse to one tick per FAM in PHP onto its
+        // earliest marriage: the lower-bound MARR row is resolved row-coherently
+        // (its d_type, d_year and d_julianday1 taken together) so a FAM whose
+        // two marriages are dated in different calendars still converts the
+        // cohort year from the earlier one. A FAM counts as divorced when its
+        // record carries a `1 DIV` line, dated or not, because the date index
+        // holds no row for a divorce without a date line.
+        $divorcedFamilies = FamiliesWithFact::ids($this->tree, 'DIV');
+
         $rows = TreeScope::table($this->tree, 'families')
             ->join('dates AS marr', static function (JoinClause $join): void {
                 DateJoin::on($join, 'marr', 'f_file', 'f_id', 'MARR');
                 $join->where('marr.d_year', '<>', 0);
-            })
-            ->leftJoin('dates AS divr', static function (JoinClause $join): void {
-                $join
-                    ->on('divr.d_file', '=', 'f_file')
-                    ->on('divr.d_gid', '=', 'f_id')
-                    ->where('divr.d_fact', '=', 'DIV');
             })
             ->select([
                 'families.f_id AS family_id',
                 'marr.d_type AS marr_type',
                 'marr.d_year AS marr_year',
                 'marr.d_julianday1 AS marr_jd',
-                'divr.d_gid AS divorced',
             ])
             ->get();
 
@@ -201,7 +199,7 @@ final readonly class DivorceRepository
                 continue;
             }
 
-            $divorced = ($row->divorced ?? null) !== null;
+            $divorced = isset($divorcedFamilies[$familyId]);
 
             if (!isset($perFamily[$familyId])) {
                 $perFamily[$familyId] = [
@@ -218,10 +216,6 @@ final readonly class DivorceRepository
                 $perFamily[$familyId]['marrJd']   = $marrJd;
                 $perFamily[$familyId]['marrType'] = RowCast::string($row, 'marr_type');
                 $perFamily[$familyId]['marrYear'] = RowCast::int($row, 'marr_year');
-            }
-
-            if ($divorced) {
-                $perFamily[$familyId]['divorced'] = true;
             }
         }
 
