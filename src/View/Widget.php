@@ -155,8 +155,8 @@ final readonly class Widget
 
     /**
      * Start a new heatmap widget host. The partial emits a
-     * `data-widget="heatmap"` shell carrying the `{rows, cols, values}` payload;
-     * the accent hue and value caption are passed via `withAccent(...)` /
+     * `data-widget="heatmap"` shell carrying a `HeatmapPayload`. The accent
+     * hue and value caption are passed via `withAccent(...)` /
      * `with('valueLabel', …)`.
      */
     public static function heatmap(string $module, string $identifier): self

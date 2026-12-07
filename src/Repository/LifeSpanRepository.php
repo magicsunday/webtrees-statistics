@@ -1098,9 +1098,9 @@ final readonly class LifeSpanRepository
             return new HeatmapPayload(rows: [], cols: [], values: []);
         }
 
-        // Widen the 25-year base period up the ladder until the dense fill from
-        // the earliest to the latest event fits the row cap — so a BCE-to-modern
-        // tree collapses into a legible matrix instead of millennia of blanks.
+        // Widen the base period (BASE_PERIOD_YEARS) up the ladder until the dense
+        // fill from the earliest to the latest event fits the row cap, so a
+        // BCE-to-modern tree collapses into a legible matrix, not millennia of blanks.
         $periodYears = HeatmapPeriodBinner::pickPeriodYears(min($years), max($years));
 
         /** @var array<int, array<int, int>> $byPeriodMonth Period start year → month index (0-11) → count */
