@@ -1032,8 +1032,9 @@ final readonly class LifeSpanRepository
     /**
      * Events of one fact type faceted by period × calendar month — feeds the
      * chart-lib heatmap on the LifeSpan tab. Each date with a known year and
-     * month, converted to the Gregorian calendar, contributes one tick to the
-     * `period × (month − 1)` cell. A period starts at the base width of
+     * month contributes one tick to the `period × (month − 1)` cell. Gregorian
+     * and Julian dates are taken as stored, other calendars are converted by
+     * {@see GregorianDate}. A period starts at the base width of
      * {@see HeatmapPeriodBinner} and widens so the grid stays compact however far
      * back the tree reaches.
      *

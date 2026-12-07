@@ -37,8 +37,24 @@ final class LifeSpanHeatmapInfoViewTest extends AbstractIntegrationTestCase
             '#Births by period × month(?:(?!</section>).)*?each period spans 50 years\.#su',
             $html,
         );
+        self::assertStringContainsString('Deaths by period × month', $html);
         self::assertDoesNotMatchRegularExpression(
             '#Deaths by period × month(?:(?!</section>).)*?each period spans#su',
+            $html,
+        );
+    }
+
+    /**
+     * The deaths of event-heatmap.ged lie within one century, so the deaths
+     * heatmap keeps the base period and its info text names that width.
+     */
+    #[Test]
+    public function theDeathsHeatmapInfoTextNamesItsPeriodWidth(): void
+    {
+        $html = $this->renderStatisticTab($this->importFixtureTree('event-heatmap.ged'), 'life-span');
+
+        self::assertMatchesRegularExpression(
+            '#Deaths by period × month(?:(?!</section>).)*?each period spans 25 years\.#su',
             $html,
         );
     }
