@@ -266,4 +266,31 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame([], $this->repository($tree)->divorceRateByMarriageCohort());
     }
+
+    /**
+     * A divorce in a family record that the viewer may not see does not count,
+     * while a divorce the viewer may see still does. In
+     * `divorce-hidden-family.ged` F1 and F2 carry `1 DIV Y`, and F2 itself is
+     * restricted with `1 RESN confidential`. The administrator sees two divorces
+     * of four marriages, a visitor only the one of F1.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortLeavesOutTheDivorceOfAHiddenFamily(): void
+    {
+        $tree = $this->importFixtureTree('divorce-hidden-family.ged');
+
+        self::assertSame([1890 => 0.5], $this->repository($tree)->divorceRateByMarriageCohort());
+
+        Auth::logout();
+
+        $hidden = Registry::familyFactory()->make('F2', $tree);
+        self::assertInstanceOf(Family::class, $hidden);
+        self::assertFalse($hidden->canShow(), 'precondition: the visitor does not see the family F2');
+
+        self::assertSame(
+            [1890 => 0.25],
+            $this->repository($tree)->divorceRateByMarriageCohort(),
+            'the visible divorce of F1 counts, the one of the hidden family F2 does not',
+        );
+    }
 }
