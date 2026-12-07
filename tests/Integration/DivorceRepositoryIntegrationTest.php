@@ -11,6 +11,9 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Family;
+use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\DivorceRepository;
 use PHPUnit\Framework\Attributes\Test;
@@ -238,5 +241,29 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
             $result,
             'F1 and F2 divorced without a date count, the DIVF of F4 does not',
         );
+    }
+
+    /**
+     * A divorce counts only when the viewer may see it. In
+     * `divorce-undated-restricted.ged` the divorces of F1 (`1 DIV Y`), F2 (a
+     * place only) and F4 (dated) carry `RESN confidential`, F3 has none. The
+     * administrator sees three divorces of four marriages, a visitor none, so
+     * the cohort has no divorce left to show.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortCountsOnlyTheDivorcesTheViewerMaySee(): void
+    {
+        $tree = $this->importFixtureTree('divorce-undated-restricted.ged');
+
+        self::assertSame([1890 => 0.75], $this->repository($tree)->divorceRateByMarriageCohort());
+
+        Auth::logout();
+
+        $family = Registry::familyFactory()->make('F1', $tree);
+        self::assertInstanceOf(Family::class, $family);
+        self::assertTrue($family->canShow(), 'precondition: the visitor sees the family');
+        self::assertTrue($family->facts(['DIV'])->isEmpty(), 'precondition: the visitor does not see its divorce');
+
+        self::assertSame([], $this->repository($tree)->divorceRateByMarriageCohort());
     }
 }

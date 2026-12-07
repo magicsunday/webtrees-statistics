@@ -11,15 +11,19 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Support\Database;
 
+use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Query\Builder;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
+
+use function array_chunk;
 
 /**
- * The families of a tree whose record carries a level-1 fact, read from the
- * record text rather than the date index, so a fact without a usable date is
- * found as well.
+ * The families of a tree whose record carries a level-1 fact that the viewer
+ * may see, read from the record text rather than the date index, so a fact
+ * without a usable date is found as well.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -35,8 +39,10 @@ final readonly class FamiliesWithFact
     }
 
     /**
-     * The ids of the families that carry the fact as a level-1 line. The match
-     * is anchored on the whole tag, so `DIV` does not match `DIVF`.
+     * The ids of the families that carry the fact as a level-1 line which the
+     * viewer may see. The family record has to be visible and the fact must not
+     * be restricted for the viewer. The match is anchored on the whole tag, so
+     * `DIV` does not match `DIVF`.
      *
      * @param Tree   $tree The tree whose families to read
      * @param string $tag  The GEDCOM tag of the fact, e.g. `DIV`
@@ -47,23 +53,41 @@ final readonly class FamiliesWithFact
     {
         $patterns = GedcomScanner::anchoredLikePatterns($tag);
 
-        $ids = TreeScope::table($tree, 'families')
+        $rows = TreeScope::table($tree, 'families')
             ->where(static function (Builder $query) use ($patterns): void {
                 foreach ($patterns as $pattern) {
                     $query->orWhere('f_gedcom', 'like', $pattern);
                 }
             })
-            ->select(['f_id'])
-            ->get();
+            ->select(['f_id', 'f_gedcom'])
+            ->get()
+            ->all();
 
         $out = [];
 
-        foreach ($ids as $row) {
-            $id = RowCast::string($row, 'f_id');
+        foreach (array_chunk($rows, VisibleFamily::CHUNK_SIZE) as $chunk) {
+            $out += VisibleFamily::withinScope(
+                $tree,
+                static function () use ($tree, $tag, $chunk): array {
+                    $visible = [];
 
-            if ($id !== '') {
-                $out[$id] = true;
-            }
+                    foreach ($chunk as $row) {
+                        $id = RowCast::string($row, 'f_id');
+
+                        if ($id === '') {
+                            continue;
+                        }
+
+                        $family = VisibleFamily::find($tree, $id, RowCast::string($row, 'f_gedcom'));
+
+                        if (($family instanceof Family) && $family->facts([$tag])->isNotEmpty()) {
+                            $visible[$id] = true;
+                        }
+                    }
+
+                    return $visible;
+                },
+            );
         }
 
         return $out;

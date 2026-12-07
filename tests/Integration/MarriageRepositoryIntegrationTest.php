@@ -150,6 +150,25 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * A divorce the viewer may not see does not end a marriage at an unknown day.
+     * In `divorce-undated-restricted.ged` the undated divorces of F1 and F2 carry
+     * `RESN confidential`. The administrator sees them, so both marriages are
+     * left out. A visitor sees no divorce, so both end at the dated death of the
+     * husband after 49 and 45 years.
+     */
+    #[Test]
+    public function durationDistributionKeepsAMarriageWhoseUndatedDivorceIsHidden(): void
+    {
+        $tree = $this->importFixtureTree('divorce-undated-restricted.ged');
+
+        self::assertSame(0, $this->repository($tree)->durationDistribution()['40–49'] ?? 0, 'the administrator sees both undated divorces');
+
+        Auth::logout();
+
+        self::assertSame(2, $this->repository($tree)->durationDistribution()['40–49'] ?? null, 'the visitor sees F1 and F2 end at a death');
+    }
+
+    /**
      * The marriage extremes read the same durations, so a marriage with an
      * undated divorce never ranks as the longest or the shortest one.
      */
