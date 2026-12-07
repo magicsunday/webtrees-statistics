@@ -1039,12 +1039,13 @@ final readonly class LifeSpanRepository
      * back the tree reaches.
      *
      * Rows are dense from the first to the last period that carries any event
-     * (one step per period width); inner empty periods stay as all-zero rows so a gap in the
-     * recorded history reads as a blank band rather than collapsing. Leading and
-     * trailing empty periods never appear because a period row is only seeded
-     * once an event lands in it. Row labels are the plain period-start year
-     * ("1900", "1925", …); columns are the abbreviated month names, with the
-     * full names carried alongside for the tooltip.
+     * (one step per period width). Inner empty periods stay as all-zero rows, so a
+     * gap in the recorded history reads as a blank band rather than collapsing.
+     * Leading and trailing empty periods never appear because a period row is
+     * only seeded once an event lands in it. A row label is the period-start
+     * year, followed by the era marker for a period before the common era
+     * ("100 BCE"). The columns are the abbreviated month names, with the full
+     * names carried alongside for the tooltip.
      *
      * @param string $fact GEDCOM fact tag to tally (e.g. `BIRT`, `DEAT`)
      *
