@@ -169,6 +169,38 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * A dated divorce the viewer may not see does not end the marriage for that
+     * viewer. In `divorce-undated-restricted.ged` F4 is divorced on 20 MAY 1910
+     * with `RESN confidential`. The administrator sees the marriage end by that
+     * divorce after 13 years. A visitor sees it end at the death of the husband
+     * after 38 years, so the divorce shows neither as the end nor through the
+     * duration.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesEndsAMarriageAtADeathWhenItsDivorceIsHidden(): void
+    {
+        $tree = $this->importFixtureTree('divorce-undated-restricted.ged');
+
+        self::assertSame(
+            ['F4', 13, MarriageEndReason::Divorce],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years')[0] ?? null,
+            'the administrator sees the divorce of F4 end the marriage',
+        );
+
+        Auth::logout();
+
+        self::assertSame(
+            [
+                ['F3', 35, MarriageEndReason::Death],
+                ['F4', 38, MarriageEndReason::Death],
+                ['F2', 45, MarriageEndReason::Death],
+            ],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years'),
+            'the visitor sees F4 end at the death of the husband',
+        );
+    }
+
+    /**
      * The marriage extremes read the same durations, so a marriage with an
      * undated divorce never ranks as the longest or the shortest one.
      */
@@ -745,72 +777,46 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * Module-wide privacy policy: a ranked record the current user cannot see
-     * keeps its podium row and its ranked metric (the duration), but the
-     * end-cause — a sensitive attribute beyond the ranked metric — is
-     * suppressed rather than relying on name privatisation alone. The fixture
-     * carries two couples with deceased (and therefore publicly named) spouses;
-     * F2's marriage record is marked `1 RESN confidential`, so an anonymous
-     * visitor sees F1's death cause but not F2's divorce cause. F2 proves the
-     * gate keys on the family record's own visibility, independent of whether
-     * the spouse names happen to be public.
+     * A divorce the viewer may not see does not end the marriage, also when the
+     * whole family record is hidden. In `marriage-extremes-privacy.ged` F2 is
+     * `1 RESN confidential` and divorced 15 days after the wedding. A visitor
+     * does not see that divorce, so F2 ends at the death of the spouses after
+     * 50 years, and its end reason stays suppressed. F1 is an ordinary visible
+     * marriage that ends at a death after 31 days.
      */
     #[Test]
-    public function getMarriageDurationExtremesSuppressesEndReasonForRecordsNotVisibleToTheUser(): void
+    public function getMarriageDurationExtremesIgnoresTheDivorceOfAHiddenFamily(): void
     {
         $tree = $this->importFixtureTree('marriage-extremes-privacy.ged');
         $this->hideLivingPeople($tree);
 
-        // Drop from the importing admin to an anonymous visitor so the
-        // family-level RESN confidential marker actually restricts visibility.
         Auth::logout();
 
         $shortest = $this->repository($tree)->getMarriageDurationExtremes()['shortest'];
 
-        self::assertCount(2, $shortest, 'A hidden record keeps its podium row; the list is not collapsed');
+        self::assertCount(2, $shortest);
 
-        [$hidden, $visible] = $shortest;
+        [$visible, $hidden] = $shortest;
 
-        // F2's marriage record is confidential: the ranked duration stays and
-        // the sensitive end-cause is suppressed to null, even though the
-        // deceased spouses remain publicly named.
-        self::assertSame('F2', $hidden->familyXref);
-        self::assertSame(15, $hidden->durationDays, 'The ranked metric stays visible even when the record is hidden');
-        self::assertNull($hidden->endReason, 'The end-cause is suppressed for a record the user cannot see');
-        self::assertStringContainsString('Carl', $hidden->label);
-        self::assertStringContainsString('Doris', $hidden->label, 'The spouses are public; only the marriage record is confidential');
-
-        // F1 is an ordinary visible marriage: cause and real label remain.
         self::assertSame('F1', $visible->familyXref);
         self::assertSame(31, $visible->durationDays);
         self::assertSame(MarriageEndReason::Death, $visible->endReason);
-        self::assertStringContainsString('Anton', $visible->label);
+
+        self::assertSame('F2', $hidden->familyXref);
+        self::assertSame(50, $hidden->durationYears, 'The hidden divorce after 15 days does not end the marriage');
+        self::assertNull($hidden->endReason, 'The end reason of a hidden record stays suppressed');
     }
 
     /**
-     * The same suppression holds when the record is hidden because its spouses
-     * are living (not via an explicit RESN). A living couple's divorce is the
-     * canonical case the policy protects: an anonymous visitor sees the ranked
-     * duration but neither the divorce cause nor the spouse names — the couple
-     * label privatises to webtrees' placeholder rather than leaking the names.
+     * A living couple's divorce is hidden from a visitor, and no death ends the
+     * marriage, so the marriage leaves the extremes for that visitor.
      */
     #[Test]
-    public function getMarriageDurationExtremesSuppressesEndReasonForALivingCouple(): void
+    public function getMarriageDurationExtremesLeavesOutALivingCoupleWithAHiddenDivorce(): void
     {
         $tree = $this->importFixtureTree('marriage-extremes-privacy-living.ged');
         $this->actAsVisitorWithLivingHidden($tree);
 
-        $shortest = $this->repository($tree)->getMarriageDurationExtremes()['shortest'];
-
-        self::assertCount(1, $shortest);
-
-        $hidden = $shortest[0];
-
-        self::assertSame('F1', $hidden->familyXref);
-        self::assertSame(15, $hidden->durationDays, 'The ranked metric stays visible');
-        self::assertNull($hidden->endReason, 'A living couple is hidden, so the divorce cause is suppressed');
-        self::assertNotSame('', $hidden->label, "The label renders as webtrees' privatised placeholder, not an empty string");
-        self::assertStringNotContainsString('Emil', $hidden->label, 'A living spouse name must not leak');
-        self::assertStringNotContainsString('Hidden', $hidden->label, 'A living spouse surname must not leak');
+        self::assertSame([], $this->repository($tree)->getMarriageDurationExtremes()['shortest']);
     }
 }

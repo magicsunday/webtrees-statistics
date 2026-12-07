@@ -682,7 +682,12 @@ final class MarriageRepository
                 continue;
             }
 
-            if (isset($divorcedFamilies[$xref]) && (RowCast::int($row, 'div_jd') <= 0)) {
+            // The date index carries no privacy check, so a divorce counts only
+            // when the viewer may see it. A hidden divorce leaves the marriage to
+            // end at a death, as the viewer sees it in webtrees.
+            $divJd = isset($divorcedFamilies[$xref]) ? RowCast::int($row, 'div_jd') : 0;
+
+            if (isset($divorcedFamilies[$xref]) && ($divJd <= 0)) {
                 continue;
             }
 
@@ -692,7 +697,7 @@ final class MarriageRepository
             // mis-attached to the family — so such a date is ignored rather
             // than letting it drop the whole (otherwise datable) marriage.
             $endJd = $this->earliestAfter($marrJd, [
-                $row->div_jd ?? null,
+                ($divJd > 0) ? $divJd : null,
                 $row->husb_jd ?? null,
                 $row->wife_jd ?? null,
             ]);
@@ -705,7 +710,6 @@ final class MarriageRepository
             // reason after that same event: a divorce wins only when the DIV
             // julian-day is the earliest one (so a spouse who died before a
             // recorded divorce still classifies as ended by death).
-            $divJd     = RowCast::int($row, 'div_jd');
             $endReason = (($divJd > 0) && ($divJd === $endJd)) ? MarriageEndReason::Divorce : MarriageEndReason::Death;
 
             $out[] = ['marrJd' => $marrJd, 'endJd' => $endJd, 'xref' => $xref, 'endReason' => $endReason];
