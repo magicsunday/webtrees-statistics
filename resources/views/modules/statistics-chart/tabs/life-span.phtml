@@ -663,7 +663,7 @@ echo Card::for($module, I18N::translate('Births by period × month'))
     ->withAccent(Accent::Ochre)
     ->withIllustration(Illustration::Sunrise)
     ->withInfo(
-        I18N::translate('Each cell counts the births recorded in one period (a row) and one calendar month (a column), with the count printed inside it. The period widens in steps when the tree spans so many centuries that narrower rows would be too many to read. The more births fell in that period and month, the more saturated the cell; a near-blank cell means few or none. Reading down a column shows whether a month stayed busy across the periods, reading along a row shows how one period spread its births over the year. Only dates with both a known year and month are placed. Leading and trailing periods without a single recorded birth are dropped, while an empty period between two recorded ones stays as a blank band so a gap in the records is not hidden.')
+        I18N::translate('Each cell counts the births recorded in one period (a row) and one calendar month (a column), with the count printed inside it. The period widens in steps when the tree spans so many centuries that narrower rows would be too many to read. The more births fell in that period and month, the more saturated the cell, and a near-blank cell means few or none. Reading down a column shows whether a month stayed busy across the periods, reading along a row shows how one period spread its births over the year. Only dates with both a known year and month are placed. Leading and trailing periods without a single recorded birth are dropped, while an empty period between two recorded ones stays as a blank band so a gap in the records is not hidden.')
         . $birthHeatmapPeriodText
     )
     ->withSpan(6)
@@ -684,7 +684,7 @@ echo Card::for($module, I18N::translate('Deaths by period × month'))
     ->withAccent(Accent::Wine)
     ->withIllustration(Illustration::Moon)
     ->withInfo(
-        I18N::translate('Each cell counts the deaths recorded in one period (a row) and one calendar month (a column), with the count printed inside it. The period widens in steps when the tree spans so many centuries that narrower rows would be too many to read. The more deaths fell in that period and month, the more saturated the cell; a near-blank cell means few or none. Reading down a column shows whether a month stayed busy across the periods, reading along a row shows how one period spread its deaths over the year. Only dates with both a known year and month are placed. Leading and trailing periods without a single recorded death are dropped, while an empty period between two recorded ones stays as a blank band so a gap in the records is not hidden.')
+        I18N::translate('Each cell counts the deaths recorded in one period (a row) and one calendar month (a column), with the count printed inside it. The period widens in steps when the tree spans so many centuries that narrower rows would be too many to read. The more deaths fell in that period and month, the more saturated the cell, and a near-blank cell means few or none. Reading down a column shows whether a month stayed busy across the periods, reading along a row shows how one period spread its deaths over the year. Only dates with both a known year and month are placed. Leading and trailing periods without a single recorded death are dropped, while an empty period between two recorded ones stays as a blank band so a gap in the records is not hidden.')
         . $deathHeatmapPeriodText
     )
     ->withSpan(6)
