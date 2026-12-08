@@ -833,11 +833,15 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      *    again in 1910 and divorced in 1920, so a divorce before the visible
      *    wedding does not hide the later one.
      *  - F10 married in 1900 behind a confidential fact and again in 1910, its
-     *    husband lists a death in 1920 before one in 1905 and the wife died in
-     *    1950, so the first death listed counts, as on the webtrees pages.
+     *    husband lists an undated death and then deaths in 1915, 1905 and 1920,
+     *    the wife died in 1950, so the first death listed with a date counts, as
+     *    on the webtrees pages.
      *  - F11 has a confidential divorce in 1910 and no recorded death, its
      *    spouses were born in 1870, so the family stays visible to a visitor but
      *    has no visible end.
+     *  - F12 married in 1910, its husband lists a death in 1905 before one in
+     *    1920 and the wife died in 1950, so the first death listed falls before
+     *    the wedding and the marriage ends at the death of the wife.
      * The administrator sees every fact. A visitor sees F1 end at the visible
      * divorce and F3, F6 and F8 at the visible death of the wife, while F2 ends at
      * an unknown day, F4 is hidden, F5 has no marriage date and F11 has no end for
@@ -855,30 +859,32 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
                 ['F9', 5, MarriageEndReason::Divorce],
                 ['F1', 10, MarriageEndReason::Divorce],
                 ['F11', 10, MarriageEndReason::Divorce],
-                ['F10', 20, MarriageEndReason::Death],
+                ['F10', 15, MarriageEndReason::Death],
                 ['F6', 20, MarriageEndReason::Death],
                 ['F8', 20, MarriageEndReason::Death],
                 ['F3', 30, MarriageEndReason::Death],
+                ['F12', 40, MarriageEndReason::Death],
                 ['F5', 50, MarriageEndReason::Death],
                 ['F7', 50, MarriageEndReason::Death],
                 ['F4', 60, MarriageEndReason::Death],
             ],
-            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes(12)['shortest'], 'years'),
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes(15)['shortest'], 'years'),
             'the administrator sees every fact',
         );
 
         Auth::logout();
 
-        $shortest = $this->repository($tree)->getMarriageDurationExtremes(12)['shortest'];
+        $shortest = $this->repository($tree)->getMarriageDurationExtremes(15)['shortest'];
 
         self::assertSame(
             [
-                ['F10', 10, MarriageEndReason::Death],
+                ['F10', 5, MarriageEndReason::Death],
                 ['F9', 10, MarriageEndReason::Divorce],
                 ['F1', 20, MarriageEndReason::Divorce],
                 ['F3', 40, MarriageEndReason::Death],
                 ['F6', 40, MarriageEndReason::Death],
                 ['F8', 40, MarriageEndReason::Death],
+                ['F12', 40, MarriageEndReason::Death],
                 ['F7', 50, MarriageEndReason::Death],
             ],
             $this->extremeTriples($shortest, 'years'),
