@@ -890,9 +890,10 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
     /**
      * A change that waits for approval moves the wedding from 1900 to 1910 and
-     * the divorce from 1920 to 1930. The editor sees the pending record, so the
-     * marriage runs 20 years. A fact that waits for deletion does not count,
-     * otherwise the old wedding would give 30 years and the old divorce 10.
+     * the divorce from 1920 to 1940. The editor sees the pending record, so the
+     * marriage runs 30 years. A fact that waits for deletion does not count,
+     * otherwise the old wedding would give 40 years, the old divorce 10 and
+     * both old facts 20.
      */
     #[Test]
     public function getMarriageDurationExtremesIgnoresFamilyFactsThatWaitForDeletion(): void
@@ -900,12 +901,12 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $family = static fn (string $marriage, string $divorce): string => "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE " . $marriage . "\n1 DIV\n2 DATE " . $divorce;
 
         self::assertSame(
-            [['F1', 20, MarriageEndReason::Divorce]],
+            [['F1', 30, MarriageEndReason::Divorce]],
             $this->shortestWithPendingChange(
                 [$this->pendingSpouse('I1', 'Paul', 'M', '1950'), $this->pendingSpouse('I2', 'Petra', 'F', '1950')],
                 'F1',
                 $family('1 JAN 1900', '1 JAN 1920'),
-                $family('1 JAN 1910', '1 JAN 1930'),
+                $family('1 JAN 1910', '1 JAN 1940'),
             ),
         );
     }
