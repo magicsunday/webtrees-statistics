@@ -826,8 +826,10 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      *    the wife died in 1940.
      *  - F7 lists a wedding in 1910 before the one in 1900, both spouses died
      *    in 1950, so the earliest wedding and not the first one listed counts.
+     *  - F8 is linked from its husband, who died in 1920, through a confidential
+     *    family line, the wife died in 1940.
      * The administrator sees every fact. A visitor sees F1 end at the visible
-     * divorce and F3 and F6 at the visible death of the wife, while F2 ends at
+     * divorce and F3, F6 and F8 at the visible death of the wife, while F2 ends at
      * an unknown day, F4 is hidden and F5 has no marriage date for that visitor.
      */
     #[Test]
@@ -841,6 +843,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
                 ['F2', 5, MarriageEndReason::Divorce],
                 ['F1', 10, MarriageEndReason::Divorce],
                 ['F6', 20, MarriageEndReason::Death],
+                ['F8', 20, MarriageEndReason::Death],
                 ['F3', 30, MarriageEndReason::Death],
                 ['F5', 50, MarriageEndReason::Death],
                 ['F7', 50, MarriageEndReason::Death],
@@ -859,6 +862,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
                 ['F1', 20, MarriageEndReason::Divorce],
                 ['F3', 40, MarriageEndReason::Death],
                 ['F6', 40, MarriageEndReason::Death],
+                ['F8', 40, MarriageEndReason::Death],
                 ['F7', 50, MarriageEndReason::Death],
             ],
             $this->extremeTriples($shortest, 'years'),
