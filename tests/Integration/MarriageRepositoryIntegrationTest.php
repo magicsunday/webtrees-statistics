@@ -25,6 +25,7 @@ use function array_intersect;
 use function array_map;
 use function array_sum;
 use function array_values;
+use function implode;
 use function str_contains;
 use function strpos;
 use function substr;
@@ -888,35 +889,90 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * A change that waits for approval replaces the wedding of 1900 and the
-     * divorce of 1920 with a wedding in 1890 and a divorce in 1930. The editor
-     * sees the pending record, so the marriage runs 40 years. A fact that waits
-     * for deletion does not count, otherwise the new wedding and the old
-     * divorce would give 30 years.
+     * A change that waits for approval moves the wedding from 1900 to 1910 and
+     * the divorce from 1920 to 1930. The editor sees the pending record, so the
+     * marriage runs 20 years. A fact that waits for deletion does not count,
+     * otherwise the old wedding would give 30 years and the old divorce 10.
      */
     #[Test]
-    public function getMarriageDurationExtremesIgnoresFactsThatWaitForDeletion(): void
+    public function getMarriageDurationExtremesIgnoresFamilyFactsThatWaitForDeletion(): void
     {
-        $record = static fn (string $marriage, string $divorce): string => "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE " . $marriage . "\n1 DIV\n2 DATE " . $divorce . "\n";
-        $people = "0 @I1@ INDI\n1 NAME Paul /Pending/\n1 SEX M\n1 DEAT\n2 DATE 1 JAN 1950\n1 FAMS @F1@\n"
-            . "0 @I2@ INDI\n1 NAME Petra /Pending/\n1 SEX F\n1 DEAT\n2 DATE 1 JAN 1950\n1 FAMS @F1@\n";
+        $family = static fn (string $marriage, string $divorce): string => "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE " . $marriage . "\n1 DIV\n2 DATE " . $divorce;
+
+        self::assertSame(
+            [['F1', 20, MarriageEndReason::Divorce]],
+            $this->shortestWithPendingChange(
+                [$this->pendingSpouse('I1', 'Paul', 'M', '1950'), $this->pendingSpouse('I2', 'Petra', 'F', '1950')],
+                'F1',
+                $family('1 JAN 1900', '1 JAN 1920'),
+                $family('1 JAN 1910', '1 JAN 1930'),
+            ),
+        );
+    }
+
+    /**
+     * A change that waits for approval moves the death of the husband from 1930
+     * to 1940. The wedding was in 1900 and the wife died in 1950, so the editor
+     * sees the marriage run 40 years. The old death waits for deletion and does
+     * not end the marriage after 30 years.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesIgnoresADeathThatWaitsForDeletion(): void
+    {
+        self::assertSame(
+            [['F1', 40, MarriageEndReason::Death]],
+            $this->shortestWithPendingChange(
+                [$this->pendingSpouse('I2', 'Petra', 'F', '1950'), "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1 JAN 1900"],
+                'I1',
+                $this->pendingSpouse('I1', 'Paul', 'M', '1930'),
+                $this->pendingSpouse('I1', 'Paul', 'M', '1940'),
+            ),
+        );
+    }
+
+    /**
+     * The record of one spouse of family F1 for the pending-change tests.
+     *
+     * @param string $xref  The XREF of the spouse
+     * @param string $given The given name
+     * @param string $sex   The SEX value
+     * @param string $death The year of death
+     *
+     * @return string The GEDCOM record without a trailing line break
+     */
+    private function pendingSpouse(string $xref, string $given, string $sex, string $death): string
+    {
+        return '0 @' . $xref . "@ INDI\n1 NAME " . $given . " /Pending/\n1 SEX " . $sex . "\n1 DEAT\n2 DATE 1 JAN " . $death . "\n1 FAMS @F1@";
+    }
+
+    /**
+     * Import the accepted records, add a change that waits for approval and
+     * replaces one of them, and read the shortest marriages as the
+     * administrator, who sees the pending record.
+     *
+     * @param list<string> $others   The accepted GEDCOM records the change leaves alone
+     * @param string       $xref     The XREF of the record the change replaces
+     * @param string       $accepted The accepted record the change replaces
+     * @param string       $pending  The record after the change
+     *
+     * @return list<array{string, int, MarriageEndReason|null}> The shortest marriages as triples
+     */
+    private function shortestWithPendingChange(array $others, string $xref, string $accepted, string $pending): array
+    {
         $tree = $this->importGedcomTree(
             'marriage-pending',
-            "0 HEAD\n1 CHAR UTF-8\n" . $people . $record('1 JAN 1900', '1 JAN 1920') . "0 TRLR\n",
+            "0 HEAD\n1 CHAR UTF-8\n" . implode("\n", [...$others, $accepted]) . "\n0 TRLR\n",
         );
 
         DB::table('change')->insert([
             'gedcom_id'  => $tree->id(),
-            'xref'       => 'F1',
-            'old_gedcom' => trim($record('1 JAN 1900', '1 JAN 1920')),
-            'new_gedcom' => trim($record('1 JAN 1890', '1 JAN 1930')),
+            'xref'       => $xref,
+            'old_gedcom' => $accepted,
+            'new_gedcom' => $pending,
             'status'     => 'pending',
             'user_id'    => Auth::id(),
         ]);
 
-        self::assertSame(
-            [['F1', 40, MarriageEndReason::Divorce]],
-            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years'),
-        );
+        return $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years');
     }
 }
