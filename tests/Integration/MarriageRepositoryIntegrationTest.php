@@ -829,6 +829,9 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      *    in 1950, so the earliest wedding and not the first one listed counts.
      *  - F8 is linked from its husband, who died in 1920, through a confidential
      *    family line, the wife died in 1940.
+     *  - F9 married in 1900 behind a confidential fact, divorced in 1905, married
+     *    again in 1910 and divorced in 1920, so a divorce before the visible
+     *    wedding does not hide the later one.
      * The administrator sees every fact. A visitor sees F1 end at the visible
      * divorce and F3, F6 and F8 at the visible death of the wife, while F2 ends at
      * an unknown day, F4 is hidden and F5 has no marriage date for that visitor.
@@ -842,6 +845,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(
             [
                 ['F2', 5, MarriageEndReason::Divorce],
+                ['F9', 5, MarriageEndReason::Divorce],
                 ['F1', 10, MarriageEndReason::Divorce],
                 ['F6', 20, MarriageEndReason::Death],
                 ['F8', 20, MarriageEndReason::Death],
@@ -860,6 +864,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         self::assertSame(
             [
+                ['F9', 10, MarriageEndReason::Divorce],
                 ['F1', 20, MarriageEndReason::Divorce],
                 ['F3', 40, MarriageEndReason::Death],
                 ['F6', 40, MarriageEndReason::Death],

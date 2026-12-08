@@ -742,11 +742,14 @@ final class MarriageRepository
         }
 
         $divorces = $family->facts(['DIV'], false, null, true);
-        $divJd    = $this->earliestFactDay($divorces);
 
-        if ($divorces->isNotEmpty() && ($divJd === null)) {
+        if ($divorces->isNotEmpty() && ($this->earliestFactDay($divorces) === null)) {
             return null;
         }
+
+        // The first divorce after the wedding, so a divorce dated before a
+        // visible remarriage of the couple does not hide a later one.
+        $divJd = $this->earliestFactDay($divorces, $marrJd);
 
         // The marriage's end is the earliest terminating event recorded
         // after the wedding. A divorce or death dated on or before the
@@ -797,21 +800,25 @@ final class MarriageRepository
     }
 
     /**
-     * The lowest julian day of the dated facts, or null when no fact carries a
-     * usable date. A ranged date counts at its lower bound.
+     * The lowest julian day after `$floor` of the dated facts, or null when no
+     * fact carries a usable date after it. A ranged date counts at its lower
+     * bound.
      *
      * @param iterable<Fact> $facts The facts the viewer may see
+     * @param int            $floor The day the result must lie after
      *
      * @return int|null The julian day
      */
-    private function earliestFactDay(iterable $facts): ?int
-    {
+    private function earliestFactDay(
+        iterable $facts,
+        int $floor = 0,
+    ): ?int {
         $earliest = null;
 
         foreach ($facts as $fact) {
             $day = $fact->date()->minimumJulianDay();
 
-            if (($day > 0) && (($earliest === null) || ($day < $earliest))) {
+            if (($day > $floor) && (($earliest === null) || ($day < $earliest))) {
                 $earliest = $day;
             }
         }
