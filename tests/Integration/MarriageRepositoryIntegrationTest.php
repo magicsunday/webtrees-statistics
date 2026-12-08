@@ -817,9 +817,11 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      *    in 1940.
      *  - F4 has a living husband, so a visitor may not see the family.
      *  - F5 has a confidential marriage fact, both spouses died in 1950.
+     *  - F6 links its husband, who died in 1920, through a confidential line,
+     *    the wife died in 1940.
      * The administrator sees every fact. A visitor sees F1 end at the visible
-     * divorce and F3 at the visible death of the wife, while F2 ends at an
-     * unknown day, F4 is hidden and F5 has no marriage date for that visitor.
+     * divorce and F3 and F6 at the visible death of the wife, while F2 ends at
+     * an unknown day, F4 is hidden and F5 has no marriage date for that visitor.
      */
     #[Test]
     public function getMarriageDurationExtremesReadsTheFactsTheViewerMaySee(): void
@@ -831,6 +833,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             [
                 ['F2', 5, MarriageEndReason::Divorce],
                 ['F1', 10, MarriageEndReason::Divorce],
+                ['F6', 20, MarriageEndReason::Death],
                 ['F3', 30, MarriageEndReason::Death],
                 ['F5', 50, MarriageEndReason::Death],
                 ['F4', 60, MarriageEndReason::Death],
@@ -847,6 +850,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             [
                 ['F1', 20, MarriageEndReason::Divorce],
                 ['F3', 40, MarriageEndReason::Death],
+                ['F6', 40, MarriageEndReason::Death],
             ],
             $this->extremeTriples($shortest, 'years'),
             'the visitor sees only the visible facts',
