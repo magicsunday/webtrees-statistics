@@ -25,6 +25,7 @@ use function array_intersect;
 use function array_map;
 use function array_sum;
 use function array_values;
+use function implode;
 use function str_contains;
 use function strpos;
 use function substr;
@@ -166,6 +167,38 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         Auth::logout();
 
         self::assertSame(2, $this->repository($tree)->durationDistribution()['40–49'] ?? null, 'the visitor sees F1 and F2 end at a death');
+    }
+
+    /**
+     * A dated divorce the viewer may not see does not end the marriage for that
+     * viewer. In `divorce-undated-restricted.ged` F4 is divorced on 20 MAY 1910
+     * with `RESN confidential`. The administrator sees the marriage end by that
+     * divorce after 13 years. A visitor sees it end at the death of the husband
+     * after 38 years, so the divorce shows neither as the end nor through the
+     * duration.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesEndsAMarriageAtADeathWhenItsDivorceIsHidden(): void
+    {
+        $tree = $this->importFixtureTree('divorce-undated-restricted.ged');
+
+        self::assertSame(
+            ['F4', 13, MarriageEndReason::Divorce],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years')[0] ?? null,
+            'the administrator sees the divorce of F4 end the marriage',
+        );
+
+        Auth::logout();
+
+        self::assertSame(
+            [
+                ['F3', 35, MarriageEndReason::Death],
+                ['F4', 38, MarriageEndReason::Death],
+                ['F2', 45, MarriageEndReason::Death],
+            ],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years'),
+            'the visitor sees F4 end at the death of the husband',
+        );
     }
 
     /**
@@ -552,11 +585,11 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      * * F1 (1880 → wife 1915) ≈ 35y → `30–39`,
      * * F2 (1885 → husband 1930) ≈ 44y → `40–49`,
      * * F3 (1895 → husband 1935) ≈ 39y → `30–39`,
-     * * F4 (1905 → MIN(husband d_julianday1) = 1945-01-01)
+     * * F4 (1905 → lower bound of the husband DEAT = 1945-01-01)
      *   ≈ 39y → `30–39`.
      *
-     * The bucket-specific assertion locks the MIN(d_julianday1) aggregate for
-     * the end-of-marriage anchor: a MIN -> MAX swap on F4 husband DEAT would
+     * The bucket-specific assertion locks the lower bound of F4's ranged
+     * husband DEAT as the end of the marriage. Reading the upper bound would
      * slide the duration to ≈ 41y and push F4 into the `40–49` bucket, peeling
      * the `30–39` count from 3 to 2.
      */
@@ -745,72 +778,235 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * Module-wide privacy policy: a ranked record the current user cannot see
-     * keeps its podium row and its ranked metric (the duration), but the
-     * end-cause — a sensitive attribute beyond the ranked metric — is
-     * suppressed rather than relying on name privatisation alone. The fixture
-     * carries two couples with deceased (and therefore publicly named) spouses;
-     * F2's marriage record is marked `1 RESN confidential`, so an anonymous
-     * visitor sees F1's death cause but not F2's divorce cause. F2 proves the
-     * gate keys on the family record's own visibility, independent of whether
-     * the spouse names happen to be public.
+     * A family the viewer may not see leaves the marriage durations. In
+     * `marriage-extremes-privacy.ged` F2 is `1 RESN confidential` and divorced
+     * 15 days after the wedding. The administrator sees F2 end by that divorce.
+     * A visitor sees only F1, an ordinary marriage that ends at a death after
+     * 31 days.
      */
     #[Test]
-    public function getMarriageDurationExtremesSuppressesEndReasonForRecordsNotVisibleToTheUser(): void
+    public function getMarriageDurationExtremesLeavesOutAHiddenFamily(): void
     {
         $tree = $this->importFixtureTree('marriage-extremes-privacy.ged');
         $this->hideLivingPeople($tree);
 
-        // Drop from the importing admin to an anonymous visitor so the
-        // family-level RESN confidential marker actually restricts visibility.
+        self::assertSame(
+            [
+                ['F2', 15, MarriageEndReason::Divorce],
+                ['F1', 31, MarriageEndReason::Death],
+            ],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'days'),
+            'the administrator sees both families',
+        );
+
         Auth::logout();
 
         $shortest = $this->repository($tree)->getMarriageDurationExtremes()['shortest'];
 
-        self::assertCount(2, $shortest, 'A hidden record keeps its podium row; the list is not collapsed');
+        self::assertSame(
+            [['F1', 31, MarriageEndReason::Death]],
+            $this->extremeTriples($shortest, 'days'),
+            'the hidden family F2 leaves the list for the visitor',
+        );
+        $listed = $shortest[0] ?? self::fail('The visitor list has no first entry');
 
-        [$hidden, $visible] = $shortest;
-
-        // F2's marriage record is confidential: the ranked duration stays and
-        // the sensitive end-cause is suppressed to null, even though the
-        // deceased spouses remain publicly named.
-        self::assertSame('F2', $hidden->familyXref);
-        self::assertSame(15, $hidden->durationDays, 'The ranked metric stays visible even when the record is hidden');
-        self::assertNull($hidden->endReason, 'The end-cause is suppressed for a record the user cannot see');
-        self::assertStringContainsString('Carl', $hidden->label);
-        self::assertStringContainsString('Doris', $hidden->label, 'The spouses are public; only the marriage record is confidential');
-
-        // F1 is an ordinary visible marriage: cause and real label remain.
-        self::assertSame('F1', $visible->familyXref);
-        self::assertSame(31, $visible->durationDays);
-        self::assertSame(MarriageEndReason::Death, $visible->endReason);
-        self::assertStringContainsString('Anton', $visible->label);
+        self::assertSame('Anton Public + Berta Public', $listed->label, 'A listed marriage carries the plain names of the couple');
     }
 
     /**
-     * The same suppression holds when the record is hidden because its spouses
-     * are living (not via an explicit RESN). A living couple's divorce is the
-     * canonical case the policy protects: an anonymous visitor sees the ranked
-     * duration but neither the divorce cause nor the spouse names — the couple
-     * label privatises to webtrees' placeholder rather than leaking the names.
+     * The start and the end of a marriage come from the facts the viewer may see.
+     * In `marriage-end-visible-facts.ged` every couple married on 1 JAN 1900,
+     * except F4 (1960).
+     *  - F1 has a confidential divorce in 1910 and a visible one in 1920.
+     *  - F2 has a visible undated divorce and a confidential one in 1905.
+     *  - F3 ends at the confidential death of the husband in 1930, the wife died
+     *    in 1940.
+     *  - F4 has a living husband, so a visitor may not see the family.
+     *  - F5 has a confidential marriage fact, both spouses died in 1950.
+     *  - F6 links its husband, who died in 1920, through a confidential line,
+     *    the wife died in 1940.
+     *  - F7 lists a wedding in 1910 before the one in 1900, both spouses died
+     *    in 1950, so the earliest wedding and not the first one listed counts.
+     *  - F8 is linked from its husband, who died in 1920, through a confidential
+     *    family line, the wife died in 1940.
+     *  - F9 married in 1900 behind a confidential fact, divorced in 1905, married
+     *    again in 1910 and divorced in 1920, so a divorce before the visible
+     *    wedding does not hide the later one.
+     *  - F10 married in 1900 behind a confidential fact and again in 1910, its
+     *    husband lists an undated death and then deaths in 1915, 1905 and 1920,
+     *    the wife died in 1950, so the first death listed with a date counts, as
+     *    on the webtrees pages.
+     *  - F11 has a confidential divorce in 1910 and no recorded death, its
+     *    spouses were born in 1870, so the family stays visible to a visitor but
+     *    has no visible end.
+     *  - F12 married in 1910, its husband lists a death in 1905 before one in
+     *    1920 and the wife died in 1950, so the first death listed falls before
+     *    the wedding and the marriage ends at the death of the wife.
+     * The administrator sees every fact. A visitor sees F1 end at the visible
+     * divorce and F3, F6 and F8 at the visible death of the wife, while F2 ends at
+     * an unknown day, F4 is hidden, F5 has no marriage date and F11 has no end for
+     * that visitor.
      */
     #[Test]
-    public function getMarriageDurationExtremesSuppressesEndReasonForALivingCouple(): void
+    public function getMarriageDurationExtremesShowsTheAdministratorEveryFact(): void
+    {
+        $tree = $this->importFixtureTree('marriage-end-visible-facts.ged');
+        $this->hideLivingPeople($tree);
+
+        self::assertSame(
+            [
+                ['F2', 5, MarriageEndReason::Divorce],
+                ['F9', 5, MarriageEndReason::Divorce],
+                ['F1', 10, MarriageEndReason::Divorce],
+                ['F11', 10, MarriageEndReason::Divorce],
+                ['F10', 15, MarriageEndReason::Death],
+                ['F6', 20, MarriageEndReason::Death],
+                ['F8', 20, MarriageEndReason::Death],
+                ['F3', 30, MarriageEndReason::Death],
+                ['F12', 40, MarriageEndReason::Death],
+                ['F5', 50, MarriageEndReason::Death],
+                ['F7', 50, MarriageEndReason::Death],
+                ['F4', 60, MarriageEndReason::Death],
+            ],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes(15)['shortest'], 'years'),
+            'the administrator sees every fact',
+        );
+    }
+
+    /**
+     * A visitor reads the same fixture as the administrator above through the
+     * facts webtrees shows to a visitor. It is a test of its own, so a fault that
+     * changes the administrator list does not hide a fault in the visitor list.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesShowsAVisitorOnlyTheVisibleFacts(): void
+    {
+        $tree = $this->importFixtureTree('marriage-end-visible-facts.ged');
+        $this->hideLivingPeople($tree);
+
+        Auth::logout();
+
+        $shortest = $this->repository($tree)->getMarriageDurationExtremes(15)['shortest'];
+
+        self::assertSame(
+            [
+                ['F10', 5, MarriageEndReason::Death],
+                ['F9', 10, MarriageEndReason::Divorce],
+                ['F1', 20, MarriageEndReason::Divorce],
+                ['F3', 40, MarriageEndReason::Death],
+                ['F6', 40, MarriageEndReason::Death],
+                ['F8', 40, MarriageEndReason::Death],
+                ['F12', 40, MarriageEndReason::Death],
+                ['F7', 50, MarriageEndReason::Death],
+            ],
+            $this->extremeTriples($shortest, 'years'),
+            'the visitor sees only the visible facts',
+        );
+
+        foreach ($shortest as $extreme) {
+            self::assertStringNotContainsString('Emil', $extreme->label, 'The living husband of F4 does not show');
+        }
+    }
+
+    /**
+     * A living couple's divorce is hidden from a visitor, and no death ends the
+     * marriage, so the marriage leaves the extremes for that visitor.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesLeavesOutALivingCoupleWithAHiddenDivorce(): void
     {
         $tree = $this->importFixtureTree('marriage-extremes-privacy-living.ged');
         $this->actAsVisitorWithLivingHidden($tree);
 
-        $shortest = $this->repository($tree)->getMarriageDurationExtremes()['shortest'];
+        self::assertSame([], $this->repository($tree)->getMarriageDurationExtremes()['shortest']);
+    }
 
-        self::assertCount(1, $shortest);
+    /**
+     * A change that waits for approval moves the wedding from 1900 to 1910 and
+     * the divorce from 1920 to 1940. The editor sees the pending record, so the
+     * marriage runs 30 years. A fact that waits for deletion does not count,
+     * otherwise the old wedding would give 40 years, the old divorce 10 and
+     * both old facts 20.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesIgnoresFamilyFactsThatWaitForDeletion(): void
+    {
+        $family = static fn (string $marriage, string $divorce): string => "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE " . $marriage . "\n1 DIV\n2 DATE " . $divorce;
 
-        $hidden = $shortest[0];
+        self::assertSame(
+            [['F1', 30, MarriageEndReason::Divorce]],
+            $this->shortestWithPendingChange(
+                [$this->pendingSpouse('I1', 'Paul', 'M', '1950'), $this->pendingSpouse('I2', 'Petra', 'F', '1950')],
+                'F1',
+                $family('1 JAN 1900', '1 JAN 1920'),
+                $family('1 JAN 1910', '1 JAN 1940'),
+            ),
+        );
+    }
 
-        self::assertSame('F1', $hidden->familyXref);
-        self::assertSame(15, $hidden->durationDays, 'The ranked metric stays visible');
-        self::assertNull($hidden->endReason, 'A living couple is hidden, so the divorce cause is suppressed');
-        self::assertNotSame('', $hidden->label, "The label renders as webtrees' privatised placeholder, not an empty string");
-        self::assertStringNotContainsString('Emil', $hidden->label, 'A living spouse name must not leak');
-        self::assertStringNotContainsString('Hidden', $hidden->label, 'A living spouse surname must not leak');
+    /**
+     * A change that waits for approval moves the death of the husband from 1930
+     * to 1940. The wedding was in 1900 and the wife died in 1950, so the editor
+     * sees the marriage run 40 years. The old death waits for deletion and does
+     * not end the marriage after 30 years.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesIgnoresADeathThatWaitsForDeletion(): void
+    {
+        self::assertSame(
+            [['F1', 40, MarriageEndReason::Death]],
+            $this->shortestWithPendingChange(
+                [$this->pendingSpouse('I2', 'Petra', 'F', '1950'), "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1 JAN 1900"],
+                'I1',
+                $this->pendingSpouse('I1', 'Paul', 'M', '1930'),
+                $this->pendingSpouse('I1', 'Paul', 'M', '1940'),
+            ),
+        );
+    }
+
+    /**
+     * The record of one spouse of family F1 for the pending-change tests.
+     *
+     * @param string $xref  The XREF of the spouse
+     * @param string $given The given name
+     * @param string $sex   The SEX value
+     * @param string $death The year of death
+     *
+     * @return string The GEDCOM record without a trailing line break
+     */
+    private function pendingSpouse(string $xref, string $given, string $sex, string $death): string
+    {
+        return '0 @' . $xref . "@ INDI\n1 NAME " . $given . " /Pending/\n1 SEX " . $sex . "\n1 DEAT\n2 DATE 1 JAN " . $death . "\n1 FAMS @F1@";
+    }
+
+    /**
+     * Import the accepted records, add a change that waits for approval and
+     * replaces one of them, and read the shortest marriages as the
+     * administrator, who sees the pending record.
+     *
+     * @param list<string> $others   The accepted GEDCOM records the change leaves alone
+     * @param string       $xref     The XREF of the record the change replaces
+     * @param string       $accepted The accepted record the change replaces
+     * @param string       $pending  The record after the change
+     *
+     * @return list<array{string, int, MarriageEndReason|null}> The shortest marriages as triples
+     */
+    private function shortestWithPendingChange(array $others, string $xref, string $accepted, string $pending): array
+    {
+        $tree = $this->importGedcomTree(
+            'marriage-pending',
+            "0 HEAD\n1 CHAR UTF-8\n" . implode("\n", [...$others, $accepted]) . "\n0 TRLR\n",
+        );
+
+        DB::table('change')->insert([
+            'gedcom_id'  => $tree->id(),
+            'xref'       => $xref,
+            'old_gedcom' => $accepted,
+            'new_gedcom' => $pending,
+            'status'     => 'pending',
+            'user_id'    => Auth::id(),
+        ]);
+
+        return $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years');
     }
 }
