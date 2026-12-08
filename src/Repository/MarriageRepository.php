@@ -357,8 +357,7 @@ final class MarriageRepository
 
         // Rank by day delta once, with a stable XREF tiebreak so equal-duration
         // marriages keep a reproducible order at the list cutoff. The label is
-        // resolved only for the rows that actually make a list, keeping the
-        // factory cost bounded by 2 * $topN.
+        // resolved only for the rows that actually make a list.
         usort(
             $candidates,
             static function (array $a, array $b): int {
@@ -602,7 +601,9 @@ final class MarriageRepository
 
     /**
      * Every family the viewer may see with a dated wedding and a dated end,
-     * returned as a `{marrJd, endJd, xref, endReason}` row. Callers turn it into
+     * returned as a `{marrJd, endJd, xref, endReason}` row. The accepted dates
+     * decide which families are read, so a date that only a change awaiting
+     * approval adds does not bring a family in. Callers turn it into
      * years (durationDistribution, longestMarriageRecord) or days
      * (shortestMarriageRecord). The days come from the facts the viewer may see
      * in webtrees: the end is the earliest visible divorce or visible death of a
@@ -732,8 +733,8 @@ final class MarriageRepository
             return null;
         }
 
-        // A fact that waits for deletion is left out, so an editor sees the
-        // pending record alone and not a mix of the old and the new days.
+        // A fact that waits for deletion is left out, so for a family read here
+        // an editor gets the days of the pending record, not a mix of old and new.
         $marrJd = $this->earliestFactDay($family->facts(['MARR'], false, null, true));
 
         if ($marrJd === null) {
