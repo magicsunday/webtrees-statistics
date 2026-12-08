@@ -800,11 +800,16 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         Auth::logout();
 
+        $shortest = $this->repository($tree)->getMarriageDurationExtremes()['shortest'];
+
         self::assertSame(
             [['F1', 31, MarriageEndReason::Death]],
-            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'days'),
+            $this->extremeTriples($shortest, 'days'),
             'the hidden family F2 leaves the list for the visitor',
         );
+        $listed = $shortest[0] ?? self::fail('The visitor list has no first entry');
+
+        self::assertSame('Anton Public + Berta Public', $listed->label, 'A listed marriage carries the plain names of the couple');
     }
 
     /**
