@@ -832,6 +832,9 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      *  - F9 married in 1900 behind a confidential fact, divorced in 1905, married
      *    again in 1910 and divorced in 1920, so a divorce before the visible
      *    wedding does not hide the later one.
+     *  - F10 married in 1900 behind a confidential fact and again in 1910, its
+     *    husband lists a death in 1920 before one in 1905 and the wife died in
+     *    1950, so the first death listed counts, as on the webtrees pages.
      * The administrator sees every fact. A visitor sees F1 end at the visible
      * divorce and F3, F6 and F8 at the visible death of the wife, while F2 ends at
      * an unknown day, F4 is hidden and F5 has no marriage date for that visitor.
@@ -847,6 +850,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
                 ['F2', 5, MarriageEndReason::Divorce],
                 ['F9', 5, MarriageEndReason::Divorce],
                 ['F1', 10, MarriageEndReason::Divorce],
+                ['F10', 20, MarriageEndReason::Death],
                 ['F6', 20, MarriageEndReason::Death],
                 ['F8', 20, MarriageEndReason::Death],
                 ['F3', 30, MarriageEndReason::Death],
@@ -854,16 +858,17 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
                 ['F7', 50, MarriageEndReason::Death],
                 ['F4', 60, MarriageEndReason::Death],
             ],
-            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes(10)['shortest'], 'years'),
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes(12)['shortest'], 'years'),
             'the administrator sees every fact',
         );
 
         Auth::logout();
 
-        $shortest = $this->repository($tree)->getMarriageDurationExtremes(10)['shortest'];
+        $shortest = $this->repository($tree)->getMarriageDurationExtremes(12)['shortest'];
 
         self::assertSame(
             [
+                ['F10', 10, MarriageEndReason::Death],
                 ['F9', 10, MarriageEndReason::Divorce],
                 ['F1', 20, MarriageEndReason::Divorce],
                 ['F3', 40, MarriageEndReason::Death],

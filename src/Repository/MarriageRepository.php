@@ -211,7 +211,8 @@ final class MarriageRepository
 
     /**
      * Marriage-duration distribution: years between the visible MARR and the
-     * earliest visible DIV or spouse DEAT. Bucketed into 10-year bands up to 60+.
+     * first visible DIV or spouse DEAT after it, bucketed by DURATION_BUCKET up to
+     * DURATION_MAX.
      *
      * @return array<string, int>
      */
@@ -230,9 +231,10 @@ final class MarriageRepository
 
     /**
      * Single longest-marriage record holder: the family with the biggest (end
-     * julian-day − MARR julian-day) delta, where the end is whichever visible
-     * event happened first — DIV, husband's DEAT or wife's DEAT. Returns null when no family
-     * has both a MARR date AND a determinable end date. Spans beyond
+     * julian-day − MARR julian-day) delta, where the end is the first visible
+     * event after the wedding, the DIV, the husband's DEAT or the wife's DEAT.
+     * Returns null when no family has both a MARR date AND a determinable end
+     * date. Spans beyond
      * {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years are skipped.
      */
     public function longestMarriageRecord(): ?FamilyDurationYearsRecord
@@ -606,8 +608,9 @@ final class MarriageRepository
      * approval adds does not bring a family in. Callers turn it into
      * years (durationDistribution, longestMarriageRecord) or days
      * (shortestMarriageRecord). The days come from the facts the viewer may see
-     * in webtrees: the end is the earliest visible divorce or visible death of a
-     * spouse, and `endReason` names that same event. A family with a visible
+     * in webtrees. The end is the first visible divorce or visible death of a
+     * spouse after the wedding, and `endReason` names that same event. Of several
+     * deaths of a spouse the first one listed counts. A family with a visible
      * divorce but no usable divorce date is left out, because the end of its
      * marriage is unknown. Memoised per instance.
      *
@@ -774,8 +777,10 @@ final class MarriageRepository
     }
 
     /**
-     * The day of the earliest visible death of a spouse, or null when the viewer
-     * may not see the spouse, the link to the spouse or a dated death.
+     * The day of the visible death of a spouse, or null when the viewer may not
+     * see the spouse, the link to the spouse or a dated death. Of several deaths
+     * the first one listed with a valid date counts, the one the webtrees pages
+     * show as the date of death.
      *
      * @param Family          $family The family of the spouse
      * @param string          $tag    `HUSB` or `WIFE`
@@ -796,7 +801,13 @@ final class MarriageRepository
             return null;
         }
 
-        return $this->earliestFactDay($spouse->facts(['DEAT'], false, null, true));
+        foreach ($spouse->facts(['DEAT'], false, null, true) as $death) {
+            if ($death->date()->isOK()) {
+                return $death->date()->minimumJulianDay();
+            }
+        }
+
+        return null;
     }
 
     /**
