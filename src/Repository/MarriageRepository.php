@@ -732,13 +732,15 @@ final class MarriageRepository
             return null;
         }
 
-        $marrJd = $this->earliestFactDay($family->facts(['MARR']));
+        // A fact that waits for deletion is left out, so an editor sees the
+        // pending record alone and not a mix of the old and the new days.
+        $marrJd = $this->earliestFactDay($family->facts(['MARR'], false, null, true));
 
         if ($marrJd === null) {
             return null;
         }
 
-        $divorces = $family->facts(['DIV']);
+        $divorces = $family->facts(['DIV'], false, null, true);
         $divJd    = $this->earliestFactDay($divorces);
 
         if ($divorces->isNotEmpty() && ($divJd === null)) {
@@ -790,7 +792,7 @@ final class MarriageRepository
             return null;
         }
 
-        return $this->earliestFactDay($spouse->facts(['DEAT']));
+        return $this->earliestFactDay($spouse->facts(['DEAT'], false, null, true));
     }
 
     /**

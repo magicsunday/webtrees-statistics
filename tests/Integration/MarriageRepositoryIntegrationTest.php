@@ -886,4 +886,37 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         self::assertSame([], $this->repository($tree)->getMarriageDurationExtremes()['shortest']);
     }
+
+    /**
+     * A change that waits for approval replaces the wedding of 1900 and the
+     * divorce of 1920 with a wedding in 1890 and a divorce in 1930. The editor
+     * sees the pending record, so the marriage runs 40 years. A fact that waits
+     * for deletion does not count, otherwise the new wedding and the old
+     * divorce would give 30 years.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesIgnoresFactsThatWaitForDeletion(): void
+    {
+        $record = static fn (string $marriage, string $divorce): string => "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE " . $marriage . "\n1 DIV\n2 DATE " . $divorce . "\n";
+        $people = "0 @I1@ INDI\n1 NAME Paul /Pending/\n1 SEX M\n1 DEAT\n2 DATE 1 JAN 1950\n1 FAMS @F1@\n"
+            . "0 @I2@ INDI\n1 NAME Petra /Pending/\n1 SEX F\n1 DEAT\n2 DATE 1 JAN 1950\n1 FAMS @F1@\n";
+        $tree = $this->importGedcomTree(
+            'marriage-pending',
+            "0 HEAD\n1 CHAR UTF-8\n" . $people . $record('1 JAN 1900', '1 JAN 1920') . "0 TRLR\n",
+        );
+
+        DB::table('change')->insert([
+            'gedcom_id'  => $tree->id(),
+            'xref'       => 'F1',
+            'old_gedcom' => trim($record('1 JAN 1900', '1 JAN 1920')),
+            'new_gedcom' => trim($record('1 JAN 1890', '1 JAN 1930')),
+            'status'     => 'pending',
+            'user_id'    => Auth::id(),
+        ]);
+
+        self::assertSame(
+            [['F1', 40, MarriageEndReason::Divorce]],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years'),
+        );
+    }
 }
