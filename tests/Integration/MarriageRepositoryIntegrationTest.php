@@ -835,9 +835,13 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      *  - F10 married in 1900 behind a confidential fact and again in 1910, its
      *    husband lists a death in 1920 before one in 1905 and the wife died in
      *    1950, so the first death listed counts, as on the webtrees pages.
+     *  - F11 has a confidential divorce in 1910 and no recorded death, its
+     *    spouses were born in 1870, so the family stays visible to a visitor but
+     *    has no visible end.
      * The administrator sees every fact. A visitor sees F1 end at the visible
      * divorce and F3, F6 and F8 at the visible death of the wife, while F2 ends at
-     * an unknown day, F4 is hidden and F5 has no marriage date for that visitor.
+     * an unknown day, F4 is hidden, F5 has no marriage date and F11 has no end for
+     * that visitor.
      */
     #[Test]
     public function getMarriageDurationExtremesReadsTheFactsTheViewerMaySee(): void
@@ -850,6 +854,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
                 ['F2', 5, MarriageEndReason::Divorce],
                 ['F9', 5, MarriageEndReason::Divorce],
                 ['F1', 10, MarriageEndReason::Divorce],
+                ['F11', 10, MarriageEndReason::Divorce],
                 ['F10', 20, MarriageEndReason::Death],
                 ['F6', 20, MarriageEndReason::Death],
                 ['F8', 20, MarriageEndReason::Death],
