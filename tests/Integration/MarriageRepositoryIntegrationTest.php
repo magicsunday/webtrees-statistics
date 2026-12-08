@@ -777,34 +777,84 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * A divorce the viewer may not see does not end the marriage, also when the
-     * whole family record is hidden. In `marriage-extremes-privacy.ged` F2 is
-     * `1 RESN confidential` and divorced 15 days after the wedding. A visitor
-     * does not see that divorce, so F2 ends at the death of the spouses after
-     * 50 years, and its end reason stays suppressed. F1 is an ordinary visible
-     * marriage that ends at a death after 31 days.
+     * A family the viewer may not see leaves the marriage durations. In
+     * `marriage-extremes-privacy.ged` F2 is `1 RESN confidential` and divorced
+     * 15 days after the wedding. The administrator sees F2 end by that divorce.
+     * A visitor sees only F1, an ordinary marriage that ends at a death after
+     * 31 days.
      */
     #[Test]
-    public function getMarriageDurationExtremesIgnoresTheDivorceOfAHiddenFamily(): void
+    public function getMarriageDurationExtremesLeavesOutAHiddenFamily(): void
     {
         $tree = $this->importFixtureTree('marriage-extremes-privacy.ged');
         $this->hideLivingPeople($tree);
 
+        self::assertSame(
+            [
+                ['F2', 15, MarriageEndReason::Divorce],
+                ['F1', 31, MarriageEndReason::Death],
+            ],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'days'),
+            'the administrator sees both families',
+        );
+
         Auth::logout();
 
-        $shortest = $this->repository($tree)->getMarriageDurationExtremes()['shortest'];
+        self::assertSame(
+            [['F1', 31, MarriageEndReason::Death]],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'days'),
+            'the hidden family F2 leaves the list for the visitor',
+        );
+    }
 
-        self::assertCount(2, $shortest);
+    /**
+     * The start and the end of a marriage come from the facts the viewer may see.
+     * In `marriage-end-visible-facts.ged` every couple married on 1 JAN 1900,
+     * except F4 (1960).
+     *  - F1 has a confidential divorce in 1910 and a visible one in 1920.
+     *  - F2 has a visible undated divorce and a confidential one in 1905.
+     *  - F3 ends at the confidential death of the husband in 1930, the wife died
+     *    in 1940.
+     *  - F4 has a living husband, so a visitor may not see the family.
+     *  - F5 has a confidential marriage fact, both spouses died in 1950.
+     * The administrator sees every fact. A visitor sees F1 end at the visible
+     * divorce and F3 at the visible death of the wife, while F2 ends at an
+     * unknown day, F4 is hidden and F5 has no marriage date for that visitor.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesReadsTheFactsTheViewerMaySee(): void
+    {
+        $tree = $this->importFixtureTree('marriage-end-visible-facts.ged');
+        $this->hideLivingPeople($tree);
 
-        [$visible, $hidden] = $shortest;
+        self::assertSame(
+            [
+                ['F2', 5, MarriageEndReason::Divorce],
+                ['F1', 10, MarriageEndReason::Divorce],
+                ['F3', 30, MarriageEndReason::Death],
+                ['F5', 50, MarriageEndReason::Death],
+                ['F4', 60, MarriageEndReason::Death],
+            ],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes(10)['shortest'], 'years'),
+            'the administrator sees every fact',
+        );
 
-        self::assertSame('F1', $visible->familyXref);
-        self::assertSame(31, $visible->durationDays);
-        self::assertSame(MarriageEndReason::Death, $visible->endReason);
+        Auth::logout();
 
-        self::assertSame('F2', $hidden->familyXref);
-        self::assertSame(50, $hidden->durationYears, 'The hidden divorce after 15 days does not end the marriage');
-        self::assertNull($hidden->endReason, 'The end reason of a hidden record stays suppressed');
+        $shortest = $this->repository($tree)->getMarriageDurationExtremes(10)['shortest'];
+
+        self::assertSame(
+            [
+                ['F1', 20, MarriageEndReason::Divorce],
+                ['F3', 40, MarriageEndReason::Death],
+            ],
+            $this->extremeTriples($shortest, 'years'),
+            'the visitor sees only the visible facts',
+        );
+
+        foreach ($shortest as $extreme) {
+            self::assertStringNotContainsString('Emil', $extreme->label, 'The living husband of F4 does not show');
+        }
     }
 
     /**

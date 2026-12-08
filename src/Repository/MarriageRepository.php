@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
+use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
@@ -32,11 +33,12 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
-use MagicSunday\Webtrees\Statistic\Support\Database\FamiliesWithFact;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
+use function array_chunk;
 use function array_column;
 use function array_fill_keys;
 use function array_reverse;
@@ -208,8 +210,8 @@ final class MarriageRepository
     }
 
     /**
-     * Marriage-duration distribution: years between MARR and the earlier of the
-     * two spouses' DEAT (or DIV). Bucketed into 10-year bands up to 60+.
+     * Marriage-duration distribution: years between the visible MARR and the
+     * earliest visible DIV or spouse DEAT. Bucketed into 10-year bands up to 60+.
      *
      * @return array<string, int>
      */
@@ -228,8 +230,8 @@ final class MarriageRepository
 
     /**
      * Single longest-marriage record holder: the family with the biggest (end
-     * julian-day − MARR julian-day) delta, where the end is whichever happened
-     * first — DIV, husband's DEAT or wife's DEAT. Returns null when no family
+     * julian-day − MARR julian-day) delta, where the end is whichever visible
+     * event happened first — DIV, husband's DEAT or wife's DEAT. Returns null when no family
      * has both a MARR date AND a determinable end date. Spans beyond
      * {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years are skipped.
      */
@@ -603,16 +605,14 @@ final class MarriageRepository
     }
 
     /**
-     * Every family with both a parseable MARR date AND a determinable
-     * marriage-end julian-day, returned as a `{marrJd, endJd, xref, endReason}`
-     * row. Callers turn it into years (durationDistribution,
-     * longestMarriageRecord) or days (shortestMarriageRecord). The end
-     * julian-day is the earliest of DIV / husband-DEAT / wife-DEAT, so the row
-     * that survives is the one webtrees considers the marriage's true terminus;
-     * `endReason` names that same event (`divorce` only when the DIV day is the
-     * earliest). A family with a `1 DIV` line but no usable divorce date is
-     * left out, because the end of its marriage is unknown. Memoised per
-     * instance — the callers used to trigger identical SELECTs.
+     * Every family the viewer may see with a dated wedding and a dated end,
+     * returned as a `{marrJd, endJd, xref, endReason}` row. Callers turn it into
+     * years (durationDistribution, longestMarriageRecord) or days
+     * (shortestMarriageRecord). The days come from the facts the viewer may see
+     * in webtrees: the end is the earliest visible divorce or visible death of a
+     * spouse, and `endReason` names that same event. A family with a visible
+     * divorce but no usable divorce date is left out, because the end of its
+     * marriage is unknown. Memoised per instance.
      *
      * @return array<int, array{marrJd: int, endJd: int, xref: string, endReason: MarriageEndReason}>
      */
@@ -662,62 +662,165 @@ final class MarriageRepository
             ->groupBy('families.f_id')
             ->get();
 
-        // A divorce without a date line has no row in the date index, and one
-        // with an unreadable date has day 0, which the join drops. The end of
-        // such a marriage is unknown, so it is left out rather than ended at a
-        // spouse's death.
-        $divorcedFamilies = FamiliesWithFact::ids($this->tree, 'DIV');
+        // The date index carries no privacy check, so it only narrows the
+        // candidates: a family with a wedding and a possible end. The days
+        // themselves come from the facts the viewer may see.
+        $candidates = [];
+
+        foreach ($rows as $row) {
+            $xref = RowCast::string($row, 'xref');
+
+            if (
+                ($xref === '')
+                || (RowCast::int($row, 'marr_jd') <= 0)
+                || ((RowCast::int($row, 'div_jd') <= 0) && (RowCast::int($row, 'husb_jd') <= 0) && (RowCast::int($row, 'wife_jd') <= 0))
+            ) {
+                continue;
+            }
+
+            $candidates[] = $xref;
+        }
 
         $out = [];
 
-        foreach ($rows as $row) {
-            $marrJd = RowCast::int($row, 'marr_jd');
-            $xref   = RowCast::string($row, 'xref');
+        foreach (array_chunk($candidates, VisibleFamily::CHUNK_SIZE) as $chunk) {
+            $gedcoms = [];
 
-            if ($marrJd <= 0) {
-                continue;
+            foreach (TreeScope::table($this->tree, 'families')->whereIn('f_id', $chunk)->select(['f_id', 'f_gedcom'])->get() as $gedcomRow) {
+                $gedcoms[RowCast::string($gedcomRow, 'f_id')] = RowCast::string($gedcomRow, 'f_gedcom');
             }
 
-            if ($xref === '') {
-                continue;
+            $pairs = VisibleFamily::withinScope(
+                $this->tree,
+                function () use ($chunk, $gedcoms): array {
+                    $visible = [];
+
+                    foreach ($chunk as $xref) {
+                        $pair = $this->visibleDurationPair($xref, $gedcoms[$xref] ?? '');
+
+                        if ($pair !== null) {
+                            $visible[] = $pair;
+                        }
+                    }
+
+                    return $visible;
+                },
+            );
+
+            foreach ($pairs as $pair) {
+                $out[] = $pair;
             }
-
-            // The date index carries no privacy check, so a divorce counts only
-            // when the viewer may see it. A hidden divorce leaves the marriage to
-            // end at a death, as the viewer sees it in webtrees.
-            $divJd = isset($divorcedFamilies[$xref]) ? RowCast::int($row, 'div_jd') : 0;
-
-            if (isset($divorcedFamilies[$xref]) && ($divJd <= 0)) {
-                continue;
-            }
-
-            // The marriage's end is the earliest terminating event recorded
-            // after the wedding. A divorce or death dated on or before the
-            // marriage cannot end it — a data-entry inversion or an event
-            // mis-attached to the family — so such a date is ignored rather
-            // than letting it drop the whole (otherwise datable) marriage.
-            $endJd = $this->earliestAfter($marrJd, [
-                ($divJd > 0) ? $divJd : null,
-                $row->husb_jd ?? null,
-                $row->wife_jd ?? null,
-            ]);
-
-            if ($endJd === null) {
-                continue;
-            }
-
-            // The marriage ended at the earliest terminating event. Label the
-            // reason after that same event: a divorce wins only when the DIV
-            // julian-day is the earliest one (so a spouse who died before a
-            // recorded divorce still classifies as ended by death).
-            $endReason = (($divJd > 0) && ($divJd === $endJd)) ? MarriageEndReason::Divorce : MarriageEndReason::Death;
-
-            $out[] = ['marrJd' => $marrJd, 'endJd' => $endJd, 'xref' => $xref, 'endReason' => $endReason];
         }
 
         $this->marriageDurationPairsCache = $out;
 
         return $out;
+    }
+
+    /**
+     * The duration row of one family as the viewer sees it in webtrees, or null
+     * when the viewer may not see the family or no visible fact dates the
+     * wedding and an end. The wedding is the earliest visible marriage fact. A
+     * visible divorce without a usable date leaves the end unknown, so the
+     * family is left out.
+     *
+     * @param string $xref   The XREF of the family
+     * @param string $gedcom The raw `f_gedcom` text of the family
+     *
+     * @return array{marrJd: int, endJd: int, xref: string, endReason: MarriageEndReason}|null
+     */
+    private function visibleDurationPair(
+        string $xref,
+        string $gedcom,
+    ): ?array {
+        $family = VisibleFamily::find($this->tree, $xref, $gedcom);
+
+        if (!$family instanceof Family) {
+            return null;
+        }
+
+        $marrJd = $this->earliestFactDay($family->facts(['MARR']));
+
+        if ($marrJd === null) {
+            return null;
+        }
+
+        $divorces = $family->facts(['DIV']);
+        $divJd    = $this->earliestFactDay($divorces);
+
+        if ($divorces->isNotEmpty() && ($divJd === null)) {
+            return null;
+        }
+
+        // The marriage's end is the earliest terminating event recorded
+        // after the wedding. A divorce or death dated on or before the
+        // marriage cannot end it — a data-entry inversion or an event
+        // mis-attached to the family — so such a date is ignored rather
+        // than letting it drop the whole (otherwise datable) marriage.
+        $endJd = $this->earliestAfter($marrJd, [
+            $divJd,
+            $this->spouseDeathDay($family, 'HUSB', $family->husband()),
+            $this->spouseDeathDay($family, 'WIFE', $family->wife()),
+        ]);
+
+        if ($endJd === null) {
+            return null;
+        }
+
+        // A divorce wins only when it is the earliest end, so a spouse who died
+        // before a recorded divorce still classifies as ended by death.
+        $endReason = ($divJd === $endJd) ? MarriageEndReason::Divorce : MarriageEndReason::Death;
+
+        return ['marrJd' => $marrJd, 'endJd' => $endJd, 'xref' => $xref, 'endReason' => $endReason];
+    }
+
+    /**
+     * The day of the earliest visible death of a spouse, or null when the viewer
+     * may not see the spouse, the link to the spouse or a dated death.
+     *
+     * @param Family          $family The family of the spouse
+     * @param string          $tag    `HUSB` or `WIFE`
+     * @param Individual|null $spouse The spouse
+     *
+     * @return int|null The julian day of the death
+     */
+    private function spouseDeathDay(
+        Family $family,
+        string $tag,
+        ?Individual $spouse,
+    ): ?int {
+        if (!$spouse instanceof Individual) {
+            return null;
+        }
+
+        if (!VisibleFamily::showsSpouse($family, $tag, $spouse->xref())) {
+            return null;
+        }
+
+        return $this->earliestFactDay($spouse->facts(['DEAT']));
+    }
+
+    /**
+     * The lowest julian day of the dated facts, or null when no fact carries a
+     * usable date. A ranged date counts at its lower bound.
+     *
+     * @param iterable<Fact> $facts The facts the viewer may see
+     *
+     * @return int|null The julian day
+     */
+    private function earliestFactDay(iterable $facts): ?int
+    {
+        $earliest = null;
+
+        foreach ($facts as $fact) {
+            $day = $fact->date()->minimumJulianDay();
+
+            if (($day > 0) && (($earliest === null) || ($day < $earliest))) {
+                $earliest = $day;
+            }
+        }
+
+        return $earliest;
     }
 
     /**
