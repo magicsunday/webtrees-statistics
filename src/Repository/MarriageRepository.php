@@ -417,14 +417,10 @@ final class MarriageRepository
                 continue;
             }
 
-            // Ranked metric and label follow the module's raw-rank convention
-            // (see GenerationDepthRepository::topAncestorsByDescendantCount):
-            // the podium row stays for every ranked marriage, the duration is
-            // always rendered, and fullName() applies webtrees' own name
-            // privacy to the couple label. The end-cause is an extra sensitive
-            // attribute on top of the ranked metric, so it alone is gated on
-            // the family record's visibility — suppressed to null when the
-            // current user cannot see the record (AGENTS.md, Privacy).
+            // A family the viewer may not see never reaches this list, and
+            // fullName() applies webtrees' own name privacy to the couple label.
+            // The end-cause gate is a second check on the record resolved here
+            // (AGENTS.md, Privacy).
             $out[] = new MarriageDurationExtreme(
                 familyXref: $row['xref'],
                 label: RecordName::plain($family->fullName()),
@@ -625,13 +621,10 @@ final class MarriageRepository
         // Ranged MARR / DIV / DEAT dates (BET..AND / FROM..TO) each
         // produce two `dates` rows, so the four-way JOIN can return
         // up to 2^4 = 16 rows per FAM if every anchor is ranged.
-        // Grouping by `f_id` and aggregating each anchor with
-        // `MIN(d_julianday1)` collapses the duplicates onto the
-        // lower-bound julian day — MARR at its earliest possible
-        // start, the marriage-ending events (DIV / husband DEAT /
-        // wife DEAT) at their earliest possible occurrence so
-        // {@see earliestAfter()} downstream still picks the
-        // first terminating event after the wedding.
+        // Grouping by `f_id` keeps one candidate per family. The
+        // aggregated days only decide whether a family has a wedding
+        // and a possible end, the days themselves come from the
+        // visible facts in visibleDurationPair().
         //
         // `families.f_id AS xref` carries the full alias because
         // strict `ONLY_FULL_GROUP_BY` MySQL parsers (e.g. issue #46
