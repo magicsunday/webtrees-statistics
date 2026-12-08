@@ -848,7 +848,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      * that visitor.
      */
     #[Test]
-    public function getMarriageDurationExtremesReadsTheFactsTheViewerMaySee(): void
+    public function getMarriageDurationExtremesShowsTheAdministratorEveryFact(): void
     {
         $tree = $this->importFixtureTree('marriage-end-visible-facts.ged');
         $this->hideLivingPeople($tree);
@@ -871,6 +871,18 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes(15)['shortest'], 'years'),
             'the administrator sees every fact',
         );
+    }
+
+    /**
+     * A visitor reads the same fixture as the administrator above through the
+     * facts webtrees shows to a visitor. It is a test of its own, so a fault that
+     * changes the administrator list does not hide a fault in the visitor list.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesShowsAVisitorOnlyTheVisibleFacts(): void
+    {
+        $tree = $this->importFixtureTree('marriage-end-visible-facts.ged');
+        $this->hideLivingPeople($tree);
 
         Auth::logout();
 
