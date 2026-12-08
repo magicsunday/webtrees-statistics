@@ -714,9 +714,9 @@ final class MarriageRepository
     /**
      * The duration row of one family as the viewer sees it in webtrees, or null
      * when the viewer may not see the family or no visible fact dates the
-     * wedding and an end. The wedding is the earliest visible marriage fact. A
-     * visible divorce without a usable date leaves the end unknown, so the
-     * family is left out.
+     * wedding and an end. The wedding is the earliest visible marriage fact.
+     * Visible divorces of which none carries a usable date leave the end
+     * unknown, so the family is left out.
      *
      * @param string $xref   The XREF of the family
      * @param string $gedcom The raw `f_gedcom` text of the family
