@@ -25,7 +25,7 @@ use function array_map;
  * does in its own TestCase: bootstrap the schema, import the records, then
  * exercise the repository against the real tables.
  *
- * The fixture contains the four marital buckets at their boundaries: a living
+ * The fixture contains the marital buckets at their boundaries: a living
  * couple (current × 2), a widow with deceased spouse (widowed × 1), a divorced
  * couple (divorced × 2), and two unpartnered individuals (single × 1 living,
  * single × 1 deceased).
@@ -37,7 +37,7 @@ use function array_map;
 final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
-     * Sum of the four buckets must equal the living count, the canonical
+     * Sum of the buckets must equal the living count, the canonical
      * invariant the classifier promises.
      */
     #[Test]
@@ -55,7 +55,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
                 MaritalBucket::Unknown->value  => 0,
             ],
             $buckets,
-            'Four bucket counts must match the curated fixture',
+            'The bucket counts must match the curated fixture',
         );
     }
 

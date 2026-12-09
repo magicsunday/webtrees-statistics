@@ -26,6 +26,6 @@ enum MaritalBucket: string
     case Current  = 'current';
     case Divorced = 'divorced';
     case Widowed  = 'widowed';
-    case Single   = 'single';
     case Unknown  = 'unknown';
+    case Single   = 'single';
 }

@@ -44,12 +44,14 @@ use function usort;
 
 /**
  * Classifies every living individual in a tree into exactly one marital state
- * (current, widowed, divorced, single) using the same per-family decision order
+ * (current, widowed, divorced, unknown, single) using the same per-family decision order
  * webtrees core uses in {@see
  * \Fisharebest\Webtrees\Census\AbstractCensusColumnCondition}:
  *
- *  1. A family that has neither a marriage tag nor a divorce tag is treated
- *     as a non-marital relationship → 'single' (no contribution).
+ *  1. A family that has neither a marriage tag nor a divorce tag says nothing
+ *     about the marital status and leaves the person 'unknown', unless it
+ *     carries `_NMR` (explicitly not married), which leaves the person
+ *     'single'. A person in no family is 'single'.
  *  2. A family carrying any divorce-end tag (DIV, ANUL) classes the survivor
  *     as 'divorced'.
  *  3. A family carrying a true marriage tag (MARR) with a deceased spouse
@@ -58,7 +60,7 @@ use function usort;
  *     classes both spouses as 'current'.
  *
  * A person is living by the shared definition of {@see LivingIndividuals}, so
- * the four bucket counts sum exactly to the living count of
+ * the bucket counts sum exactly to the living count of
  * {@see countLivingAndDeceased()} without clamping, and a spouse is deceased
  * when that definition does not hold. Marriage and divorce tag sets are
  * intentionally tighter than the
@@ -67,7 +69,7 @@ use function usort;
  * but still married); both would invert the bucket semantics if used as-is.
  *
  * Across-family precedence applied per individual (highest wins): current >
- * divorced > widowed. This matches the typical user expectation that a
+ * divorced > widowed > unknown > single. This matches the typical user expectation that a
  * remarried person is 'currently married' rather than carrying a status from a
  * prior family.
  *

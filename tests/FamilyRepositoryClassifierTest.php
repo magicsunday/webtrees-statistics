@@ -186,9 +186,9 @@ final class FamilyRepositoryClassifierTest extends TestCase
     }
 
     /**
-     * Orphaned spouse XREF (partner record absent from individuals table) does
-     * NOT class the survivor as current or widowed; abstention keeps the bucket
-     * count conservative.
+     * An orphaned spouse XREF (partner record absent from the individuals table)
+     * classes the survivor neither as current nor as widowed. The person is
+     * unknown unless another family decides.
      */
     #[Test]
     public function orphanedSpouseXrefAbstainsFromClassification(): void
