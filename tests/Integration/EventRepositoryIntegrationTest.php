@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use MagicSunday\Webtrees\Statistic\Repository\EventRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
@@ -43,7 +44,7 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getBirthsByZodiacSignBucketsAndDropsUndatedDays(): void
     {
         $tree   = $this->importFixtureTree('events.ged');
-        $result = (new EventRepository($tree))->getBirthsByZodiacSign();
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
 
         // Every sign always present so the chart stays stable.
         self::assertCount(12, $result);
@@ -52,9 +53,8 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame(1, $result['Taurus'] ?? null, '1 MAY');
         self::assertSame(2, $result['Capricornus'] ?? null, '25 DEC + 15 JAN');
 
-        // The day-less June birth never enters any sign — query
-        // condition `d_day != 0 AND d_mon != 0` ensures the
-        // undated-day individual contributes nothing.
+        // The day-less June birth never enters any sign, because the tally
+        // skips a birth without a day.
         self::assertSame(5, array_sum($result));
     }
 
@@ -71,7 +71,7 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getBirthsByZodiacSignCountsEachRangedBirthOnce(): void
     {
         $tree   = $this->importFixtureTree('zodiac-dedup.ged');
-        $result = (new EventRepository($tree))->getBirthsByZodiacSign();
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
 
         self::assertSame(1, $result['Capricornus'] ?? null, 'Ranged birth counts once in its lower-bound sign');
         self::assertSame(0, $result['Aquarius'] ?? null, 'Upper bound never spawns a second tally');
@@ -90,11 +90,27 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getBirthsByZodiacSignPlacesTheAriesTaurusBoundaryPerWikipedia(): void
     {
         $tree   = $this->importFixtureTree('zodiac-boundary.ged');
-        $result = (new EventRepository($tree))->getBirthsByZodiacSign();
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
 
         self::assertSame(1, $result['Aries'] ?? null, '20 April is the last Aries day');
         self::assertSame(1, $result['Taurus'] ?? null, '21 April is the first Taurus day');
         self::assertSame(2, array_sum($result), 'Two distinct individuals, two births');
+    }
+
+    /**
+     * A birth that carries only a year, in the Gregorian or in another
+     * calendar, has no month and no day and is left out of every sign. Its
+     * julian day would otherwise place it in the sign of the first day of the
+     * year. The precise 15 MAR birth is the control that stays counted.
+     */
+    #[Test]
+    public function getBirthsByZodiacSignLeavesOutBirthsWithoutAMonth(): void
+    {
+        $tree   = $this->importFixtureTree('zodiac-year-only.ged');
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
+
+        self::assertSame(1, $result['Pisces'] ?? null, '15 March is the control birth');
+        self::assertSame(1, array_sum($result), 'The year-only births contribute nothing');
     }
 
     /**
@@ -111,7 +127,7 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getBirthsByZodiacSignConvertsNonGregorianDatesToTheirGregorianSign(): void
     {
         $tree   = $this->importFixtureTree('zodiac-non-gregorian.ged');
-        $result = (new EventRepository($tree))->getBirthsByZodiacSign();
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
 
         self::assertSame(2, $result['Libra'] ?? null, '24 September 1803 (1 Vendémiaire An XII) is Libra');
         self::assertSame(0, $result['Capricornus'] ?? null, 'The native month/day (1/1) is not read as Capricornus');

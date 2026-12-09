@@ -32,6 +32,7 @@ use MagicSunday\Webtrees\Statistic\Model\Record\IndividualCountRecord;
 use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
@@ -150,10 +151,12 @@ final class MarriageRepository
     private array $spouseAgeAtMarriageCache = [];
 
     /**
-     * @param Tree $tree The tree the statistics are computed for
+     * @param Tree        $tree        The tree the statistics are computed for
+     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
         private readonly Tree $tree,
+        private readonly DatedEvents $datedEvents,
     ) {
     }
 
@@ -1111,7 +1114,7 @@ final class MarriageRepository
      */
     public function weddingsByMonth(): array
     {
-        return EventMonthTally::countByMonth($this->tree, 'MARR');
+        return EventMonthTally::countByMonth($this->datedEvents->forFact('MARR'));
     }
 
     /**
@@ -1124,7 +1127,7 @@ final class MarriageRepository
      */
     public function weddingsByCentury(): array
     {
-        return EventCenturyTally::countByCentury($this->tree, 'MARR');
+        return EventCenturyTally::countByCentury($this->datedEvents->forFact('MARR'));
     }
 
     /**

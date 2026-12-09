@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use MagicSunday\Webtrees\Statistic\Aggregator\EventCenturyTally;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -47,7 +48,7 @@ final class EventCenturyTallyIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('century-dedup.ged');
 
-        self::assertSame([19 => 3], EventCenturyTally::countByCentury($tree, 'BIRT'));
+        self::assertSame([19 => 3], EventCenturyTally::countByCentury((new DatedEvents($tree))->forFact('BIRT')));
     }
 
     /**
@@ -59,9 +60,9 @@ final class EventCenturyTallyIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('century-dedup.ged');
 
-        self::assertSame([20 => 1], EventCenturyTally::countByCentury($tree, 'DEAT'));
-        self::assertSame([19 => 1], EventCenturyTally::countByCentury($tree, 'MARR'));
-        self::assertSame([19 => 1], EventCenturyTally::countByCentury($tree, 'DIV'));
+        self::assertSame([20 => 1], EventCenturyTally::countByCentury((new DatedEvents($tree))->forFact('DEAT')));
+        self::assertSame([19 => 1], EventCenturyTally::countByCentury((new DatedEvents($tree))->forFact('MARR')));
+        self::assertSame([19 => 1], EventCenturyTally::countByCentury((new DatedEvents($tree))->forFact('DIV')));
     }
 
     /**
@@ -86,7 +87,7 @@ final class EventCenturyTallyIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(
             [-2 => 1, -1 => 2, 1 => 1],
-            EventCenturyTally::countByCentury($tree, 'BIRT'),
+            EventCenturyTally::countByCentury((new DatedEvents($tree))->forFact('BIRT')),
         );
     }
 }

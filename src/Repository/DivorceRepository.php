@@ -20,6 +20,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\FamiliesWithFact;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
@@ -49,10 +50,12 @@ final readonly class DivorceRepository
     private const int AGE_AT_DIVORCE_MAX = 80;
 
     /**
-     * @param Tree $tree The tree the statistics are computed for
+     * @param Tree        $tree        The tree the statistics are computed for
+     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
         private Tree $tree,
+        private DatedEvents $datedEvents,
     ) {
     }
 
@@ -65,7 +68,7 @@ final readonly class DivorceRepository
      */
     public function divorcesByCentury(): array
     {
-        return EventCenturyTally::countByCentury($this->tree, 'DIV');
+        return EventCenturyTally::countByCentury($this->datedEvents->forFact('DIV'));
     }
 
     /**
@@ -76,7 +79,7 @@ final readonly class DivorceRepository
      */
     public function divorcesByMonth(): array
     {
-        return EventMonthTally::countByMonth($this->tree, 'DIV');
+        return EventMonthTally::countByMonth($this->datedEvents->forFact('DIV'));
     }
 
     /**

@@ -23,6 +23,7 @@ use MagicSunday\Webtrees\Statistic\Repository\IslandRepository;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageMatrixRepository;
 use MagicSunday\Webtrees\Statistic\Repository\NameRepository;
 use MagicSunday\Webtrees\Statistic\Repository\TreeHealthRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -68,7 +69,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'top surnames' => [
                 'name-trends.ged',
                 static function (Tree $tree): array {
-                    $result = (new NameRepository($tree))->topSurnames(20);
+                    $result = (new NameRepository($tree, new DatedEvents($tree)))->topSurnames(20);
 
                     return self::outcome($result, $result !== []);
                 },
@@ -76,7 +77,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'distinct surnames' => [
                 'name-trends.ged',
                 static function (Tree $tree): array {
-                    $result = (new NameRepository($tree))->countDistinctSurnames();
+                    $result = (new NameRepository($tree, new DatedEvents($tree)))->countDistinctSurnames();
 
                     return self::outcome($result, $result > 0);
                 },
@@ -84,7 +85,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'top given names of one sex' => [
                 'name-trends.ged',
                 static function (Tree $tree): array {
-                    $result = (new NameRepository($tree))->topGivenNames('M', 1, 20);
+                    $result = (new NameRepository($tree, new DatedEvents($tree)))->topGivenNames('M', 1, 20);
 
                     return self::outcome($result, $result !== []);
                 },
@@ -92,7 +93,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'top given names of all sexes' => [
                 'name-trends.ged',
                 static function (Tree $tree): array {
-                    $result = (new NameRepository($tree))->topGivenNames(NameRepository::SEX_ALL, 1, 20);
+                    $result = (new NameRepository($tree, new DatedEvents($tree)))->topGivenNames(NameRepository::SEX_ALL, 1, 20);
 
                     return self::outcome($result, $result !== []);
                 },
@@ -100,7 +101,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'name passdown by century' => [
                 'father-son-name-passdown.ged',
                 static function (Tree $tree): array {
-                    $result = (new NameRepository($tree))->sameSexNamePassdownByCentury();
+                    $result = (new NameRepository($tree, new DatedEvents($tree)))->sameSexNamePassdownByCentury();
 
                     return self::outcome($result, ($result->categories !== []) && ($result->series !== []));
                 },
@@ -108,7 +109,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'given names by decade' => [
                 'name-trends.ged',
                 static function (Tree $tree): array {
-                    $result = (new GivenNameTrendsRepository($tree))->countByDecade(20);
+                    $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->countByDecade(20);
 
                     return self::outcome($result, ($result->decades !== []) && ($result->names !== []));
                 },
@@ -149,7 +150,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'source citation coverage' => [
                 'tree-health.ged',
                 static function (Tree $tree): array {
-                    $result = (new TreeHealthRepository($tree))->sourceCitationCoverage();
+                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->sourceCitationCoverage();
 
                     return self::outcome($result, ($result->total > 0) && ($result->value > 0));
                 },
@@ -158,7 +159,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'source citation coverage by century' => [
                 'source-coverage-by-century.ged',
                 static function (Tree $tree): array {
-                    $result = (new TreeHealthRepository($tree))->sourceCitationCoverageByCentury();
+                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->sourceCitationCoverageByCentury();
 
                     return self::outcome($result, $result !== []);
                 },
@@ -167,7 +168,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'missing event gaps' => [
                 'tree-health.ged',
                 static function (Tree $tree): array {
-                    $result = (new TreeHealthRepository($tree))->missingEventGaps();
+                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->missingEventGaps();
 
                     return self::outcome($result, array_sum(array_column($result, 'value')) > 0);
                 },
@@ -176,7 +177,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'average generation length' => [
                 'tree-health.ged',
                 static function (Tree $tree): array {
-                    $result = (new TreeHealthRepository($tree))->averageGenerationLength();
+                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->averageGenerationLength();
 
                     return self::outcome($result, $result !== null);
                 },
@@ -189,7 +190,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'living marital status' => [
                 'marital-status.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree))->classifyLivingIndividuals();
+                    $result = (new FamilyRepository($tree, new DatedEvents($tree)))->classifyLivingIndividuals();
 
                     return self::outcome($result, array_sum($result) > 0);
                 },
@@ -202,7 +203,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'sex ratio anomalies' => [
                 'sex-ratio-anomalies.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree))->getSexRatioAnomalies();
+                    $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSexRatioAnomalies();
 
                     return self::outcome($result, $result !== []);
                 },
@@ -210,7 +211,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'sibling death clusters' => [
                 'sibling-death-clusters.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree))->getSiblingDeathClusters();
+                    $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSiblingDeathClusters();
 
                     return self::outcome($result, $result !== []);
                 },

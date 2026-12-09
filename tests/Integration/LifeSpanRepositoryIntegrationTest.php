@@ -18,6 +18,7 @@ use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
@@ -58,6 +59,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
             $tree,
             $this->statisticsData($tree),
             new IsoCountryMap(),
+            new DatedEvents($tree),
         );
     }
 
@@ -1004,6 +1006,19 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         // Five dated births land in the matrix; the year-only birth is excluded.
         self::assertSame(5, $this->matrixTotal($result->values));
+    }
+
+    /**
+     * A birth that names only a Hebrew year has no month and is left out of the
+     * matrix, although the conversion of its julian day would give it one.
+     */
+    #[Test]
+    public function eventHeatmapByPeriodMonthLeavesOutAMonthLessBirthOfAnotherCalendar(): void
+    {
+        $tree   = $this->importFixtureTree('month-less-hebrew-birth.ged');
+        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+
+        self::assertSame(1, $this->matrixTotal($result->values));
     }
 
     /**

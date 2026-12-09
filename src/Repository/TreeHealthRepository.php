@@ -18,6 +18,7 @@ use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Model\Metric\RateCount;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
@@ -50,10 +51,12 @@ final readonly class TreeHealthRepository
     private const int MIN_CENTURY_SAMPLE = 5;
 
     /**
-     * @param Tree $tree The tree the statistics are computed for
+     * @param Tree        $tree        The tree the statistics are computed for
+     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
         private Tree $tree,
+        private DatedEvents $datedEvents,
     ) {
     }
 
@@ -90,11 +93,12 @@ final readonly class TreeHealthRepository
      * which rely on family lore. Per-century companion to {@see
      * sourceCitationCoverage()}.
      *
-     * Two queries feed the breakdown: one collects the birth year per individual
-     * from {@see DedupedEventDates}, which collapses the multi-row pairs persisted
-     * by webtrees' minimum/maximum date storage to a single row so no individual
-     * is counted twice, the other collects the set of individual ids that have
-     * at least one SOUR citation. The view-side intersection happens in PHP
+     * The birth dates come from the request-scoped {@see DatedEvents} set, which
+     * is built on {@see DedupedEventDates} and collapses the multi-row pairs
+     * persisted by webtrees' minimum/maximum date storage to a single row so no
+     * individual is counted twice. A query of its own collects the set of
+     * individual ids that have at least one SOUR citation. The view-side
+     * intersection happens in PHP
      * rather than as an EXISTS subquery so the planner can hit each table's
      * indices independently. The SOUR-link query joins to `individuals` so
      * polymorphic `l_from` values pointing at families / media / notes are
@@ -115,13 +119,11 @@ final readonly class TreeHealthRepository
      */
     public function sourceCitationCoverageByCentury(): array
     {
-        // Source from DedupedEventDates so each individual's birth collapses to
-        // its single lower-bound representative row — the d_type, d_year and
-        // d_julianday1 are then coherent (taken from one row), which independent
-        // `MIN()`s over a multi-calendar individual would not guarantee.
-        $birthRows = DedupedEventDates::query($this->tree, 'BIRT')
-            ->select(['d_gid', 'd_type', 'd_year', 'd_julianday1'])
-            ->get();
+        // The shared set holds each individual's birth as its single lower-bound
+        // representative row, so the d_type, d_year and d_julianday1 are coherent
+        // (taken from one row), which independent `MIN()`s over a multi-calendar
+        // individual would not guarantee.
+        $births = $this->datedEvents->forFact('BIRT');
 
         // SOUR links anchored at individuals only — join filters out
         // l_from values that reference families, media, notes, or
@@ -147,17 +149,14 @@ final readonly class TreeHealthRepository
 
         $perCentury = [];
 
-        foreach ($birthRows as $birthRow) {
+        foreach ($births->dates() as $birth) {
+            $individualId = $birth->id;
+
             // The century key is the GREGORIAN birth year: native d_year for
             // Gregorian/Julian, the lower-bound julian day converted otherwise.
-            $birthYear = GregorianDate::year(
-                RowCast::string($birthRow, 'd_type'),
-                RowCast::int($birthRow, 'd_year'),
-                RowCast::int($birthRow, 'd_julianday1'),
-            );
+            $birthYear = GregorianDate::year($birth->type, $birth->year, $birth->julianDay);
 
-            $individualId = RowCast::string($birthRow, 'd_gid');
-            $century      = CenturyName::fromYear($birthYear);
+            $century = CenturyName::fromYear($birthYear);
 
             $perCentury[$century] ??= ['total' => 0, 'sourced' => 0];
 

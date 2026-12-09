@@ -14,6 +14,7 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Locale\HistoricalEventCatalog;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -38,6 +39,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
             $tree,
             $this->statisticsData($tree),
             new IsoCountryMap(),
+            new DatedEvents($tree),
         );
     }
 

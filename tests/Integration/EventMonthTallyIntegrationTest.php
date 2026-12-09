@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use MagicSunday\Webtrees\Statistic\Aggregator\EventMonthTally;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -42,7 +43,7 @@ final class EventMonthTallyIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('month-dedup.ged');
 
-        self::assertSame(['MAR' => 1, 'DEC' => 1], EventMonthTally::countByMonth($tree, 'BIRT'));
+        self::assertSame(['MAR' => 1, 'DEC' => 1], EventMonthTally::countByMonth((new DatedEvents($tree))->forFact('BIRT')));
     }
 
     /**
@@ -54,7 +55,21 @@ final class EventMonthTallyIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('month-dedup.ged');
 
-        self::assertSame(['JAN' => 1], EventMonthTally::countByMonth($tree, 'DEAT'));
-        self::assertSame(['JUN' => 1], EventMonthTally::countByMonth($tree, 'DIV'));
+        self::assertSame(['JAN' => 1], EventMonthTally::countByMonth((new DatedEvents($tree))->forFact('DEAT')));
+        self::assertSame(['JUN' => 1], EventMonthTally::countByMonth((new DatedEvents($tree))->forFact('DIV')));
+    }
+
+    /**
+     * A birth that names only a Hebrew year has no month of its own, so it stays
+     * out of the count. Its julian day is the first day of that year, and a
+     * conversion of it would otherwise put the birth into the Gregorian month in
+     * which that Hebrew year starts.
+     */
+    #[Test]
+    public function leavesOutAMonthLessBirthOfAnotherCalendar(): void
+    {
+        $tree = $this->importFixtureTree('month-less-hebrew-birth.ged');
+
+        self::assertSame(['MAR' => 1], EventMonthTally::countByMonth((new DatedEvents($tree))->forFact('BIRT')));
     }
 }

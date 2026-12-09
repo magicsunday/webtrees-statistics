@@ -17,6 +17,7 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -56,7 +57,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 {
     private function repository(Tree $tree): MarriageRepository
     {
-        return new MarriageRepository($tree);
+        return new MarriageRepository($tree, new DatedEvents($tree));
     }
 
     /**

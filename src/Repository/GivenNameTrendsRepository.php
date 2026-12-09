@@ -16,6 +16,7 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use MagicSunday\Webtrees\Statistic\Payload\GivenNameTrendsPayload;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameNormalizer;
@@ -42,10 +43,12 @@ use function usort;
 final readonly class GivenNameTrendsRepository
 {
     /**
-     * @param Tree $tree The tree the statistics are computed for
+     * @param Tree        $tree        The tree the statistics are computed for
+     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
         private Tree $tree,
+        private DatedEvents $datedEvents,
     ) {
     }
 
@@ -270,15 +273,17 @@ final readonly class GivenNameTrendsRepository
     /**
      * Load every individual's primary given name plus its Gregorian birth year.
      *
-     * The birth year comes from the `dates` table via {@see DedupedEventDates}
-     * (one deduplicated lower-bound row per individual) rather than a raw-GEDCOM
-     * scan, so a non-Gregorian/Julian birth (French Republican, Hebrew, ...) is
+     * The birth years come from {@see DatedEvents::gregorianYears()}, one
+     * deduplicated lower-bound entry per individual that the request reads once
+     * (built on {@see DedupedEventDates}), rather than from a raw-GEDCOM scan, so
+     * a non-Gregorian/Julian birth (French Republican, Hebrew, ...) is
      * {@see GregorianDate}-converted to the decade it actually occurred in
      * instead of being read in its native calendar's year (An XII -> decade 10).
      * Only individuals carrying both a primary given name and a dated birth
-     * contribute; the individuals without either are dropped.
+     * contribute. Individuals without a primary given name or without a dated
+     * birth are dropped.
      *
-     * The years and the names are read with a query each and matched by
+     * The names are read with a query of their own and matched to the years by
      * individual in PHP. Joining the deduplicated date set to the name table in
      * SQL makes the database evaluate that set again for every name row, which
      * does not finish on a large tree.
@@ -287,11 +292,7 @@ final readonly class GivenNameTrendsRepository
      */
     private function loadIndividualNamesAndYears(): array
     {
-        $yearByIndividual = [];
-
-        foreach (DedupedEventDates::gregorianYears($this->tree, 'BIRT') as $xref => $year) {
-            $yearByIndividual[$xref] = $year;
-        }
+        $yearByIndividual = $this->datedEvents->gregorianYears('BIRT');
 
         $rows = TreeScope::table($this->tree, 'name')
             ->where('n_num', '=', 0)

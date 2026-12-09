@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use MagicSunday\Webtrees\Statistic\Repository\GivenNameTrendsRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -41,7 +42,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function countByDecadeReturnsTheExpectedSeries(): void
     {
         $tree   = $this->importFixtureTree('name-trends.ged');
-        $result = (new GivenNameTrendsRepository($tree))->countByDecade(10);
+        $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->countByDecade(10);
 
         // Decades span the entire dated population (1850 → 1960) in
         // ten-year steps, including the two gap decades (1870s, 1880s,
@@ -101,7 +102,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function countByDecadeBucketsBceBirthsIntoNegativeDecades(): void
     {
         $tree   = $this->importFixtureTree('name-trends-bce.ged');
-        $result = (new GivenNameTrendsRepository($tree))->countByDecade(10);
+        $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->countByDecade(10);
 
         self::assertSame([-50, -40], $result->decades);
         self::assertSame(['Gaius', 'Marcus'], $result->names);
@@ -122,7 +123,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function countByDecadeConvertsNonGregorianBirthsToTheirGregorianDecade(): void
     {
         $tree   = $this->importFixtureTree('name-trends-non-gregorian.ged');
-        $result = (new GivenNameTrendsRepository($tree))->countByDecade(10);
+        $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->countByDecade(10);
 
         self::assertSame(range(1800, 1900, 10), $result->decades);
         self::assertSame(['Napoleon', 'Moses'], $result->names);
@@ -148,7 +149,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function countByDecadeRespectsTheTopNLimit(): void
     {
         $tree   = $this->importFixtureTree('name-trends.ged');
-        $result = (new GivenNameTrendsRepository($tree))->countByDecade(2);
+        $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->countByDecade(2);
 
         self::assertSame(['Anna', 'Hans'], $result->names);
 
@@ -179,7 +180,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function countByDecadeFoldsSpellingVariantsUnderTheDominantName(): void
     {
         $tree   = $this->importFixtureTree('given-name-fold.ged');
-        $result = (new GivenNameTrendsRepository($tree))->countByDecade(10);
+        $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->countByDecade(10);
 
         self::assertContains('José', $result->names);
         self::assertContains('Sofia', $result->names);
@@ -207,7 +208,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function lastYearByNameReportsMostRecentYearAndActiveFlag(): void
     {
         $tree   = $this->importFixtureTree('name-trends.ged');
-        $result = (new GivenNameTrendsRepository($tree))->lastYearByName(10, 1980);
+        $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->lastYearByName(10, 1980);
 
         self::assertSame(
             [
@@ -234,7 +235,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function lastYearByNameSelectsTopNByFrequencyWithoutBalancing(): void
     {
         $tree   = $this->importFixtureTree('name-trends.ged');
-        $result = (new GivenNameTrendsRepository($tree))->lastYearByName(2, 1984);
+        $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->lastYearByName(2, 1984);
 
         self::assertSame(
             [
@@ -258,7 +259,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function lastYearByNameFoldsSpellingVariantsUnderTheDominantName(): void
     {
         $tree   = $this->importFixtureTree('given-name-fold.ged');
-        $result = (new GivenNameTrendsRepository($tree))->lastYearByName(10, 2000);
+        $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->lastYearByName(10, 2000);
 
         self::assertSame(
             [
@@ -284,7 +285,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function bothCardsStripRegnalAndTitleNoiseFromMessyGivnFields(): void
     {
         $tree = $this->importFixtureTree('given-name-noisy.ged');
-        $repo = new GivenNameTrendsRepository($tree);
+        $repo = new GivenNameTrendsRepository($tree, new DatedEvents($tree));
 
         $trends = $repo->countByDecade(10);
 
@@ -331,7 +332,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function excludesTheNoGivenNamePlaceholder(): void
     {
         $tree = $this->importFixtureTree('given-name-placeholder.ged');
-        $repo = new GivenNameTrendsRepository($tree);
+        $repo = new GivenNameTrendsRepository($tree, new DatedEvents($tree));
 
         $trends = $repo->countByDecade(20);
         self::assertSame(['Anna'], $trends->names);
@@ -355,7 +356,7 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     public function matchesNamesToBirthYearsForDigitOnlyPointers(): void
     {
         $tree   = $this->importFixtureTree('name-trends-numeric-xref.ged');
-        $result = (new GivenNameTrendsRepository($tree))->countByDecade(10);
+        $result = (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->countByDecade(10);
 
         self::assertSame(['Anna'], $result->names);
         self::assertSame([1900, 1910, 1920], $result->decades);

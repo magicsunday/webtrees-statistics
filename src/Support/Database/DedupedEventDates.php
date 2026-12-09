@@ -12,13 +12,11 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Support\Database;
 
 use Fisharebest\Webtrees\Tree;
-use Generator;
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
 /**
  * Builder factory that collapses webtrees' two-row encoding of an imprecise
@@ -59,7 +57,7 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
  * bucket.
  *
  * The returned builder reads like a virtual `event_dates` table with columns
- * `d_gid, d_type, d_year, d_mon, d_day, d_julianday1`; consumers chain their own
+ * `d_gid, d_type, d_year, d_mon, d_day, d_julianday1`; a consumer chains its own
  * `select()` / `groupBy()` to bucket it, and `->count()` reports the number of
  * distinct individuals. The month is exposed as the numeric `d_mon` (1–12, or 0
  * when the date carries no month); consumers translate it to a label, so the
@@ -122,38 +120,6 @@ final readonly class DedupedEventDates
         return DB::connection()
             ->query()
             ->fromSub($representativeRows, 'event_dates');
-    }
-
-    /**
-     * The Gregorian year of each individual's lower-bound date for a fact, keyed
-     * by individual XREF and streamed row by row. Each individual gives one year,
-     * an imprecise date counts with its lower bound, and a date of another
-     * calendar is converted through {@see GregorianDate::year()}. A year before the
-     * common era is kept, a consumer that has no use for it drops it.
-     *
-     * The rows are read with a query of their own and matched in PHP, because
-     * joining the grouped subquery of {@see query()} to the family rows makes the
-     * database evaluate it again for each of them, which is far too slow on a
-     * large tree.
-     *
-     * @param Tree   $tree The tree whose events to read
-     * @param string $fact The GEDCOM fact tag (`BIRT`, `DEAT`, ...)
-     *
-     * @return Generator<string, int> Individual XREF to Gregorian year
-     */
-    public static function gregorianYears(Tree $tree, string $fact): Generator
-    {
-        $rows = self::query($tree, $fact)
-            ->select(['d_gid', 'd_type', 'd_year', 'd_julianday1'])
-            ->cursor();
-
-        foreach ($rows as $row) {
-            yield RowCast::string($row, 'd_gid') => GregorianDate::year(
-                RowCast::string($row, 'd_type'),
-                RowCast::int($row, 'd_year'),
-                RowCast::int($row, 'd_julianday1'),
-            );
-        }
     }
 
     /**

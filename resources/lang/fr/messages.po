@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:913
+#: src/Repository/LifeSpanRepository.php:907
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s sur %3$s personnes ont atteint cet âge)"
@@ -82,8 +82,8 @@ msgstr ""
 "%1$s sous-arbres au total · le plus grand d'entre eux regroupe %2$s%% de "
 "l'ensemble des individus"
 
-#: src/Repository/LifeSpanRepository.php:817
-#: src/Repository/LifeSpanRepository.php:824
+#: src/Repository/LifeSpanRepository.php:811
+#: src/Repository/LifeSpanRepository.php:818
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -95,7 +95,7 @@ msgstr "%1$s ans (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s sur %3$s enfants décédés avant 5 ans"
 
-#: src/Repository/NameRepository.php:658
+#: src/Repository/NameRepository.php:659
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -107,7 +107,7 @@ msgstr ""
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s %% — %2$s sur %3$s individus avec source"
 
-#: src/Repository/NameRepository.php:652
+#: src/Repository/NameRepository.php:653
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -674,7 +674,7 @@ msgstr "Actif"
 msgid "After the partner's death"
 msgstr "Après le décès du partenaire"
 
-#: src/Repository/LifeSpanRepository.php:911
+#: src/Repository/LifeSpanRepository.php:905
 #, php-format
 msgid "Age %s"
 msgstr "Âge %s"
@@ -1575,7 +1575,7 @@ msgstr "Famine dans l'est de la France (1650–1652)"
 msgid "Famine of 1693–1694"
 msgstr "Famine de 1693–1694"
 
-#: src/Repository/NameRepository.php:492
+#: src/Repository/NameRepository.php:493
 msgid "Father → son"
 msgstr "Père → fils"
 
@@ -2292,7 +2292,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "Plus d'époux"
 
-#: src/Repository/NameRepository.php:499
+#: src/Repository/NameRepository.php:500
 msgid "Mother → daughter"
 msgstr "Mère → fille"
 
@@ -3343,9 +3343,9 @@ msgstr "neuf"
 
 #: src/Repository/ChildrenRepository.php:423
 #: src/Repository/ChildrenRepository.php:697
-#: src/Repository/LifeSpanRepository.php:821
-#: src/Repository/LifeSpanRepository.php:828
-#: src/Repository/NameRepository.php:641 src/Repository/NameRepository.php:645
+#: src/Repository/LifeSpanRepository.php:815
+#: src/Repository/LifeSpanRepository.php:822
+#: src/Repository/NameRepository.php:642 src/Repository/NameRepository.php:646
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format

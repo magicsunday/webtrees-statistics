@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use MagicSunday\Webtrees\Statistic\Repository\TreeHealthRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use PHPUnit\Framework\Attributes\Test;
 
 use function date;
@@ -39,7 +40,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function sourceCitationCoverageReturnsTheExpectedRatio(): void
     {
         $tree     = $this->importFixtureTree('tree-health.ged');
-        $coverage = (new TreeHealthRepository($tree))->sourceCitationCoverage();
+        $coverage = (new TreeHealthRepository($tree, new DatedEvents($tree)))->sourceCitationCoverage();
 
         self::assertSame(2, $coverage->value);
         self::assertSame(6, $coverage->total);
@@ -56,7 +57,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function missingEventGapsReturnTheExpectedCounts(): void
     {
         $tree = $this->importFixtureTree('tree-health.ged');
-        $gaps = (new TreeHealthRepository($tree))->missingEventGaps();
+        $gaps = (new TreeHealthRepository($tree, new DatedEvents($tree)))->missingEventGaps();
 
         $birthDateGap = $gaps['BIRT_date'] ?? self::fail('Missing BIRT_date gap row');
         self::assertSame(2, $birthDateGap['value']);
@@ -85,7 +86,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function missingEventGapsCountSpousesWithoutAMarriageEventOrPlace(): void
     {
         $tree = $this->importFixtureTree('tree-health-marriage-gaps.ged');
-        $gaps = (new TreeHealthRepository($tree))->missingEventGaps();
+        $gaps = (new TreeHealthRepository($tree, new DatedEvents($tree)))->missingEventGaps();
 
         $marriageDateGap = $gaps['MARR_date'] ?? self::fail('Missing MARR_date gap row');
         self::assertSame(2, $marriageDateGap['value']);
@@ -164,7 +165,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
         ];
 
         $tree = $this->importGedcomTree('tree-health-death-' . strval($year), implode("\n", $lines));
-        $gaps = (new TreeHealthRepository($tree))->missingEventGaps();
+        $gaps = (new TreeHealthRepository($tree, new DatedEvents($tree)))->missingEventGaps();
 
         $deatDate = $gaps['DEAT_date'] ?? self::fail('Missing DEAT_date gap row');
         self::assertSame(3, $deatDate['value']);
@@ -257,7 +258,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
         $lines[] = '0 TRLR';
 
         $tree = $this->importGedcomTree('tree-health-marriage-' . strval(date('Y')), implode("\n", $lines));
-        $gaps = (new TreeHealthRepository($tree))->missingEventGaps();
+        $gaps = (new TreeHealthRepository($tree, new DatedEvents($tree)))->missingEventGaps();
 
         $marrDate = $gaps['MARR_date'] ?? self::fail('Missing MARR_date gap row');
         self::assertSame(4, $marrDate['value']);
@@ -276,7 +277,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function averageGenerationLengthMatchesTheFixture(): void
     {
         $tree    = $this->importFixtureTree('tree-health.ged');
-        $average = (new TreeHealthRepository($tree))->averageGenerationLength();
+        $average = (new TreeHealthRepository($tree, new DatedEvents($tree)))->averageGenerationLength();
 
         self::assertNotNull($average);
         self::assertEqualsWithDelta(27.0, $average, 0.001);
@@ -294,7 +295,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function averageGenerationLengthCountsBceLineages(): void
     {
         $tree    = $this->importFixtureTree('parenthood-bce.ged');
-        $average = (new TreeHealthRepository($tree))->averageGenerationLength();
+        $average = (new TreeHealthRepository($tree, new DatedEvents($tree)))->averageGenerationLength();
 
         self::assertNotNull($average);
         self::assertEqualsWithDelta(25.0, $average, 0.001);
@@ -319,7 +320,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function sourceCitationCoverageByCenturyKeepsCohortsAboveThreshold(): void
     {
         $tree   = $this->importFixtureTree('source-coverage-by-century.ged');
-        $result = (new TreeHealthRepository($tree))->sourceCitationCoverageByCentury();
+        $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->sourceCitationCoverageByCentury();
 
         self::assertCount(2, $result, 'Both 19th- and 20th-century cohorts meet the minimum sample size; 18th-century is dropped');
 
@@ -345,7 +346,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     {
         $tree = $this->importFixtureTree('tree-health.ged');
 
-        self::assertSame([], (new TreeHealthRepository($tree))->sourceCitationCoverageByCentury());
+        self::assertSame([], (new TreeHealthRepository($tree, new DatedEvents($tree)))->sourceCitationCoverageByCentury());
     }
 
     /**
@@ -361,7 +362,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function sourceCitationCoverageByCenturyBucketsBceBirthsIntoNegativeCenturies(): void
     {
         $tree   = $this->importFixtureTree('source-coverage-bce.ged');
-        $result = (new TreeHealthRepository($tree))->sourceCitationCoverageByCentury();
+        $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->sourceCitationCoverageByCentury();
 
         self::assertCount(1, $result, 'Only the 1st-century-BCE cohort (n=5) clears the minimum sample; no CE cohorts exist');
 

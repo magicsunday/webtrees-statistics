@@ -18,7 +18,7 @@ use function sprintf;
 
 /**
  * The single source of truth for the twelve tropical-zodiac sign boundaries.
- * Both the SQL birth-by-sign tally ({@see \MagicSunday\Webtrees\Statistic\Repository\EventRepository})
+ * Both the birth-by-sign tally ({@see \MagicSunday\Webtrees\Statistic\Repository\EventRepository})
  * and the human-readable per-sign period label
  * ({@see \MagicSunday\Webtrees\Statistic\Support\Locale\ZodiacPeriods}) read these
  * ranges, so the bucket a birth falls into and the period printed next to the
@@ -96,9 +96,8 @@ final class ZodiacSigns
      * year-end (21 Dec – 19 Jan), which the two-clause test handles without a
      * special case because the wrap is expressed as two separate month tails.
      *
-     * Mirrors the boundary test the births-by-sign tally used to inline as a SQL
-     * `CASE`; lifting it here lets a non-Gregorian birth be converted to its
-     * Gregorian month/day first and then classified by the same rule.
+     * A non-Gregorian birth is converted to its Gregorian month/day first and
+     * then classified by this rule, so every calendar lands in the same sign.
      *
      * @param int $month The Gregorian month (1–12)
      * @param int $day   The Gregorian day of month (1–31)

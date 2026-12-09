@@ -11,10 +11,9 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Aggregator;
 
-use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Database\EventDateSet;
 use MagicSunday\Webtrees\Statistic\Support\Locale\MonthName;
 
 use function ksort;
@@ -26,10 +25,11 @@ use function ksort;
  * deaths / divorces by-month cards and the death-seasonality (winter-peak)
  * score: core counts raw `dates` rows, so a month-spanning range date
  * (`BET DEC … AND JAN …`) is double-counted and split across two months.
- * Sourcing the count from {@see DedupedEventDates} collapses each record to its
- * lower-bound row first, and {@see GregorianDate} converts a non-Gregorian/Julian
- * date to its Gregorian month so it is counted in the month it actually occurred
- * in rather than being excluded or read in the foreign calendar's month index.
+ * The set that the count runs over holds one lower-bound row per record,
+ * collapsed by {@see DedupedEventDates}, and {@see GregorianDate} converts a
+ * non-Gregorian/Julian date to its Gregorian month so it is counted in the month
+ * it actually occurred in rather than being excluded or read in the foreign
+ * calendar's month index.
  *
  * Month-less records (year-only / `ABT` dates carry `d_mon = 0`) are dropped, so
  * the result keys are exactly the months that actually occur — matching the
@@ -54,27 +54,25 @@ final readonly class EventMonthTally
      * keyed by the GEDCOM three-letter month code. Month-less records are
      * excluded.
      *
-     * @param Tree   $tree The tree whose events to count
-     * @param string $fact The GEDCOM fact tag (e.g. `BIRT`, `DEAT`, `DIV`)
+     * @param EventDateSet $dates The dated events of the fact (`BIRT`, `DEAT`, `DIV`, ...)
      *
      * @return array<string, int>
      */
-    public static function countByMonth(Tree $tree, string $fact): array
+    public static function countByMonth(EventDateSet $dates): array
     {
-        $rows = DedupedEventDates::query($tree, $fact)
-            ->where('d_mon', '<>', 0)
-            ->select(['d_type', 'd_year', 'd_mon', 'd_day', 'd_julianday1'])
-            ->get();
-
         $byMonth = [];
 
-        foreach ($rows as $row) {
+        foreach ($dates->dates() as $date) {
+            if ($date->month === 0) {
+                continue;
+            }
+
             [, $month] = GregorianDate::fromEventRow(
-                RowCast::string($row, 'd_type'),
-                RowCast::int($row, 'd_year'),
-                RowCast::int($row, 'd_mon'),
-                RowCast::int($row, 'd_day'),
-                RowCast::int($row, 'd_julianday1'),
+                $date->type,
+                $date->year,
+                $date->month,
+                $date->day,
+                $date->julianDay,
             );
 
             $byMonth[$month] = ($byMonth[$month] ?? 0) + 1;
@@ -90,7 +88,7 @@ final readonly class EventMonthTally
 
             // A malformed out-of-range month column (the canonical codes only
             // cover 1–12) carries no calendar month and is dropped, matching the
-            // month-less exclusion the query already applies.
+            // month-less skip of the loop above.
             if ($code === null) {
                 continue;
             }

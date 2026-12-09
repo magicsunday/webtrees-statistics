@@ -25,7 +25,7 @@ use MagicSunday\Webtrees\Statistic\Model\Family\SiblingDeathCluster;
 use MagicSunday\Webtrees\Statistic\Model\FamilyRow;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
-use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
@@ -104,10 +104,12 @@ final readonly class FamilyRepository
     private const int MIN_SIBLINGS_PER_FAMILY = 2;
 
     /**
-     * @param Tree $tree The tree the statistics are computed for
+     * @param Tree        $tree        The tree the statistics are computed for
+     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
         private Tree $tree,
+        private DatedEvents $datedEvents,
     ) {
     }
 
@@ -424,9 +426,9 @@ final readonly class FamilyRepository
      * imprecise date, which webtrees stores as two bound rows, counts once. A
      * death before the year 1 of the common era is left out, because a cluster
      * stands for one calendar year of the common era, unlike the century cohorts
-     * of the lifespan and name cards that keep such years. The rows are read
-     * with a query of their own and matched in PHP instead of being joined to
-     * the family rows, see {@see DedupedEventDates::gregorianYears()}.
+     * of the lifespan and name cards that keep such years. The years come from
+     * the request-scoped {@see DatedEvents::gregorianYears()} set and are
+     * matched in PHP instead of being joined to the family rows.
      *
      * @return array<string, int>
      */
@@ -434,7 +436,7 @@ final readonly class FamilyRepository
     {
         $years = [];
 
-        foreach (DedupedEventDates::gregorianYears($this->tree, 'DEAT') as $xref => $year) {
+        foreach ($this->datedEvents->gregorianYears('DEAT') as $xref => $year) {
             if ($year > 0) {
                 $years[$xref] = $year;
             }
