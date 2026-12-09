@@ -674,7 +674,8 @@ final readonly class LifeSpanRepository
 
             $birthJd = $birthDate->minimumJulianDay();
 
-            if ($birthJd <= 0) {
+            // A birth after today is a typing error and has no age.
+            if (($birthJd <= 0) || ($birthJd > $todayJulianDay)) {
                 continue;
             }
 

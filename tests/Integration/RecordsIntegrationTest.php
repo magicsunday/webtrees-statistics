@@ -98,6 +98,22 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A living person with a birth date in the future is a typing error and
+     * has no age. The ranking and the record must leave that person out, also
+     * when the tree has fewer dated living people than the list length.
+     */
+    #[Test]
+    public function oldestLivingLeavesOutAFutureBirth(): void
+    {
+        $tree       = $this->importFixtureTree('oldest-living-future-birth.ged');
+        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap());
+
+        $xrefs = array_map(static fn (RankingEntry $entry): string => $entry->xref, $repository->topOldestLiving(10));
+
+        self::assertSame(['LB', 'LC'], $xrefs, 'the person born in the future is no oldest living individual');
+    }
+
+    /**
      * Longest-marriage picks F1 (1925 → 1980, 55 years), not F3 (1930 MARR + 06
      * Apr 1930 DIV ≈ 95 days). Confirms that the underlying iterator picks the
      * largest end-julian-day delta.
