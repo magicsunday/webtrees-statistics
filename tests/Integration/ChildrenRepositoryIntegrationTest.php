@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Model\StackedBar\StackedBarSeries;
@@ -26,6 +27,7 @@ use function array_keys;
 use function array_map;
 use function array_slice;
 use function array_sum;
+use function count;
 use function implode;
 use function range;
 
@@ -799,5 +801,33 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame([1.0, null, null, 1.0], $twins->values);
         self::assertSame('no data (n < 200)', $twins->tooltips[1] ?? null);
         self::assertSame('18th Century', $twins->tooltipLabels[1] ?? null);
+    }
+
+    /**
+     * The multiple-birth rate and the sibling age gaps read the dated children
+     * of the tree once between them. The second card after the first costs no
+     * query, and both cards give on a shared repository what they give on a
+     * repository of their own.
+     */
+    #[Test]
+    public function theTwoCardsReadTheDatedChildrenOnlyOnce(): void
+    {
+        $tree       = $this->importFixtureTree('children.ged');
+        $repository = $this->repository($tree);
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        $rate           = $repository->multipleBirthRateByCentury();
+        $afterRate      = count(DB::connection()->getQueryLog());
+        $gaps           = $repository->siblingAgeGapDistribution();
+        $afterSecondOne = count(DB::connection()->getQueryLog());
+
+        DB::connection()->disableQueryLog();
+
+        self::assertGreaterThan(0, $afterRate);
+        self::assertSame($afterRate, $afterSecondOne);
+        self::assertEquals($this->repository($tree)->multipleBirthRateByCentury(), $rate);
+        self::assertSame($this->repository($tree)->siblingAgeGapDistribution(), $gaps);
     }
 }
