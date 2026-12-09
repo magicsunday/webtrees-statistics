@@ -199,7 +199,40 @@ final class FamilyRepositoryClassifierTest extends TestCase
         // I_GHOST is intentionally NOT in $partnerStates → partner unknown.
         $bucket = $this->invokeClassify($rows, []);
 
-        self::assertSame(MaritalBucket::Single, $bucket);
+        self::assertSame(MaritalBucket::Unknown, $bucket);
+    }
+
+    /**
+     * A family with a partner and children but no marriage line says nothing
+     * about the marital status, so the person is unknown and not single.
+     */
+    #[Test]
+    public function familyWithoutAMarriageLineClassifiesAsUnknown(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', 'I2', "\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, ['I2' => false]);
+
+        self::assertSame(MaritalBucket::Unknown, $bucket);
+    }
+
+    /**
+     * A marriage elsewhere decides the bucket, the family without a marriage
+     * line does not pull the person to unknown.
+     */
+    #[Test]
+    public function aMarriageWinsOverAFamilyWithoutAMarriageLine(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', 'I2', "\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n"),
+            new FamilyRow('I1', 'I1', 'I3', "\n0 @F2@ FAM\n1 MARR\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, ['I2' => false, 'I3' => false]);
+
+        self::assertSame(MaritalBucket::Current, $bucket);
     }
 
     /**

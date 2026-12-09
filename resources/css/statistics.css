@@ -112,6 +112,7 @@
     --wmstats-single:                      var(--slate);
     --wmstats-widowed:                     var(--deceased);
     --wmstats-divorced:                    var(--ochre);
+    --wmstats-marital-unknown:             var(--ink-3);
 
     /* LifeSpan age-band donut. Mockup palette: light-to-bold gradient
        sageSoft → sage → ochre → wine that walks the band index from
@@ -942,6 +943,7 @@
 .wt-statistics-chart .wt-stat-marital-dot-single   { background: var(--wmstats-single); }
 .wt-statistics-chart .wt-stat-marital-dot-widowed  { background: var(--wmstats-widowed); }
 .wt-statistics-chart .wt-stat-marital-dot-divorced { background: var(--wmstats-divorced); }
+.wt-statistics-chart .wt-stat-marital-dot-unknown  { background: var(--wmstats-marital-unknown); }
 
 .wt-statistics-chart .wt-stat-marital-lab {
     font-size: 13px;
@@ -965,6 +967,7 @@
 .wt-statistics-chart .wt-stat-marital-fill-single   { background: var(--wmstats-single); }
 .wt-statistics-chart .wt-stat-marital-fill-widowed  { background: var(--wmstats-widowed); }
 .wt-statistics-chart .wt-stat-marital-fill-divorced { background: var(--wmstats-divorced); }
+.wt-statistics-chart .wt-stat-marital-fill-unknown  { background: var(--wmstats-marital-unknown); }
 
 .wt-statistics-chart .wt-stat-marital-val {
     font-family:          var(--mono);

@@ -206,7 +206,7 @@ msgstr ""
 msgid "%s distinct given names (top 15)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:169
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:173
 #, php-format
 msgid "%s distinct occupation"
 msgid_plural "%s distinct occupations"
@@ -214,7 +214,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:168
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:172
 #, php-format
 msgid "%s distinct occupations (top 10)"
 msgstr ""
@@ -224,7 +224,7 @@ msgstr ""
 msgid "%s distinct places"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:190
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:194
 #, php-format
 msgid "%s distinct religion"
 msgid_plural "%s distinct religions"
@@ -232,7 +232,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:189
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:193
 #, php-format
 msgid "%s distinct religions (top 10)"
 msgstr ""
@@ -656,6 +656,13 @@ msgstr ""
 "кремация, а его рождение не старше максимального возраста, допустимого в "
 "дереве."
 
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:132
+msgid ""
+"A person whose families record no marriage or divorce counts as unknown, "
+"because a missing marriage line does not say that the person never married. "
+"A person in no family counts as single."
+msgstr ""
+
 #: resources/views/modules/statistics-chart/tabs/places.phtml:96
 msgid ""
 "A sedentary or sparsely-documented population: most individuals carry only "
@@ -1018,7 +1025,7 @@ msgid ""
 "endogamy"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:228
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:232
 msgid "Chronicle"
 msgstr ""
 
@@ -1057,11 +1064,11 @@ msgstr "Распространённые женские имена"
 msgid "Common given names – male"
 msgstr "Распространённые мужские имена"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:165
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:169
 msgid "Common occupations"
 msgstr "Распространённые профессии"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:186
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:190
 msgid "Common religions"
 msgstr "Распространённые религии"
 
@@ -1120,7 +1127,7 @@ msgstr ""
 msgid "Crimean War (1853–1856)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:141
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:145
 msgid ""
 "Cumulative number of recorded individuals across the documented birth window"
 msgstr ""
@@ -1179,8 +1186,8 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:396
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:432
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:91
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:171
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:193
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:175
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:197
 msgid "Demographics"
 msgstr "Демография"
 
@@ -1296,7 +1303,7 @@ msgstr ""
 "Самопетли на дуге представляют эндогамные браки, где муж и жена носят одну и "
 "ту же фамилию."
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:210
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:214
 msgid ""
 "Each band links a parent's occupation to the occupation of one of their "
 "children. The band's thickness encodes the count: thicker bands mean more "
@@ -1818,7 +1825,7 @@ msgstr ""
 msgid "Great-circle distance between birth and death place"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:146
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:150
 msgid "Growth"
 msgstr "Рост"
 
@@ -1830,7 +1837,7 @@ msgstr ""
 msgid "Habsburg famine of 1770–1772"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:233
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:237
 msgid "Hall of fame across the whole tree"
 msgstr ""
 
@@ -1839,7 +1846,7 @@ msgstr ""
 msgid "Heatmap"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:215
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:219
 msgid "Heritage"
 msgstr ""
 
@@ -1885,7 +1892,7 @@ msgstr ""
 msgid "How names came and went over time"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:139
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:143
 msgid "How the tree grew"
 msgstr "Как росло древо"
 
@@ -2236,15 +2243,15 @@ msgid ""
 "populations"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:160
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:164
 msgid "Occupation and confession"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:213
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:217
 msgid "Occupation inheritance from parent to child"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:162
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:166
 msgid "Occupational and religious affiliation of the recorded individuals"
 msgstr ""
 
@@ -2264,7 +2271,7 @@ msgstr "Самый старый живущий"
 msgid "Oldest wife"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:229
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:233
 msgid ""
 "Oldest, longest marriages, largest families · records that anchor the dataset"
 msgstr ""
@@ -2399,7 +2406,7 @@ msgstr ""
 msgid "Popularity over decades and marriage alliances between families"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:140
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:144
 msgid "Population"
 msgstr "Население"
 
@@ -2551,7 +2558,7 @@ msgstr "Не в браке"
 msgid "Smallpox epidemic of 1870–1873"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:161
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:165
 msgid "Socio-economics"
 msgstr ""
 
@@ -2625,14 +2632,14 @@ msgstr ""
 msgid "Taurus"
 msgstr "Телец"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:175
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:179
 msgid ""
 "The bars count how often each occupation is recorded. A person with several "
 "occupations counts once for each, so the numbers are mentions and not "
 "individuals."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:198
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:202
 msgid ""
 "The bars count how often each religion is recorded, whether as a fact of the "
 "individual or as a detail of another event. A person with several mentions "
@@ -2668,7 +2675,7 @@ msgid ""
 "is highlighted."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:227
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:231
 msgid "The extremes of the tree"
 msgstr ""
 
@@ -2794,7 +2801,7 @@ msgstr "Топ 10 самых старых (живые)"
 msgid "Tradition"
 msgstr "Традиция"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:144
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:148
 msgid "Tree growth over time"
 msgstr "Рост древа во времени"
 
@@ -2802,7 +2809,7 @@ msgstr "Рост древа во времени"
 msgid "Tree health"
 msgstr "Состояние дерева"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:232
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:236
 msgid "Tree records"
 msgstr "Записи дерева"
 
@@ -2924,7 +2931,7 @@ msgstr ""
 msgid "Which names return?"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:214
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:218
 msgid "Which trade a child took up relative to a parent"
 msgstr ""
 

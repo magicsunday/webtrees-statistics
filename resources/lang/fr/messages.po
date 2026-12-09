@@ -202,14 +202,14 @@ msgstr "%s causes distinctes (top 10)"
 msgid "%s distinct given names (top 15)"
 msgstr "%s prénoms distincts (top 15)"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:169
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:173
 #, php-format
 msgid "%s distinct occupation"
 msgid_plural "%s distinct occupations"
 msgstr[0] "%s profession distincte"
 msgstr[1] "%s professions distinctes"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:168
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:172
 #, php-format
 msgid "%s distinct occupations (top 10)"
 msgstr "%s professions distinctes (top 10)"
@@ -219,14 +219,14 @@ msgstr "%s professions distinctes (top 10)"
 msgid "%s distinct places"
 msgstr "%s lieux distincts"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:190
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:194
 #, php-format
 msgid "%s distinct religion"
 msgid_plural "%s distinct religions"
 msgstr[0] "%s religion distincte"
 msgstr[1] "%s religions distinctes"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:189
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:193
 #, php-format
 msgid "%s distinct religions (top 10)"
 msgstr "%s religions distinctes (top 10)"
@@ -614,6 +614,13 @@ msgstr ""
 "inhumation ni aucune crémation n'est enregistré et que sa naissance ne "
 "remonte pas plus loin que l'âge maximal admis par l'arbre."
 
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:132
+msgid ""
+"A person whose families record no marriage or divorce counts as unknown, "
+"because a missing marriage line does not say that the person never married. "
+"A person in no family counts as single."
+msgstr ""
+
 #: resources/views/modules/statistics-chart/tabs/places.phtml:96
 msgid ""
 "A sedentary or sparsely-documented population: most individuals carry only "
@@ -995,7 +1002,7 @@ msgstr ""
 "Schéma des liens : arcs = noms de famille, rubans = mariages entre eux, "
 "boucles = endogamie"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:228
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:232
 msgid "Chronicle"
 msgstr "Chronique"
 
@@ -1031,11 +1038,11 @@ msgstr "Prénoms féminins courants"
 msgid "Common given names – male"
 msgstr "Prénoms masculins courants"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:165
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:169
 msgid "Common occupations"
 msgstr "Professions courantes"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:186
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:190
 msgid "Common religions"
 msgstr "Religions courantes"
 
@@ -1104,7 +1111,7 @@ msgstr "Différence d'âge du couple"
 msgid "Crimean War (1853–1856)"
 msgstr "Guerre de Crimée (1853–1856)"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:141
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:145
 msgid ""
 "Cumulative number of recorded individuals across the documented birth window"
 msgstr ""
@@ -1163,8 +1170,8 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:396
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:432
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:91
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:171
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:193
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:175
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:197
 msgid "Demographics"
 msgstr "Démographie"
 
@@ -1291,7 +1298,7 @@ msgstr ""
 "représentent les mariages endogames où le mari et l'épouse partagent le même "
 "nom de famille."
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:210
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:214
 msgid ""
 "Each band links a parent's occupation to the occupation of one of their "
 "children. The band's thickness encodes the count: thicker bands mean more "
@@ -1921,7 +1928,7 @@ msgstr "Grand smog de Londres (1952)"
 msgid "Great-circle distance between birth and death place"
 msgstr "Distance orthodromique entre le lieu de naissance et le lieu de décès"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:146
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:150
 msgid "Growth"
 msgstr "Croissance"
 
@@ -1933,7 +1940,7 @@ msgstr "Épidémie de SIDA (1981–1996)"
 msgid "Habsburg famine of 1770–1772"
 msgstr "Famille de Habsbourg en 1770–1772"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:233
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:237
 msgid "Hall of fame across the whole tree"
 msgstr "Tableau d'honneur de tout l'arbre"
 
@@ -1942,7 +1949,7 @@ msgstr "Tableau d'honneur de tout l'arbre"
 msgid "Heatmap"
 msgstr "Carte thermique"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:215
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:219
 msgid "Heritage"
 msgstr "Héritage"
 
@@ -1991,7 +1998,7 @@ msgstr ""
 msgid "How names came and went over time"
 msgstr "Comment les noms sont apparus et disparus au fil du temps"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:139
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:143
 msgid "How the tree grew"
 msgstr "Comment l'arbre a grandi"
 
@@ -2351,15 +2358,15 @@ msgstr ""
 "Nombre de lieux distincts par individu · populations sédentaires vs. "
 "migrantes"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:160
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:164
 msgid "Occupation and confession"
 msgstr "Profession et religion"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:213
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:217
 msgid "Occupation inheritance from parent to child"
 msgstr "Transmission du métier de parent à enfant"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:162
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:166
 msgid "Occupational and religious affiliation of the recorded individuals"
 msgstr "Affiliation professionnelle et religieuse des personnes enregistrées"
 
@@ -2379,7 +2386,7 @@ msgstr "Plus âgé vivant"
 msgid "Oldest wife"
 msgstr "Épouse la plus âgée"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:229
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:233
 msgid ""
 "Oldest, longest marriages, largest families · records that anchor the dataset"
 msgstr ""
@@ -2519,7 +2526,7 @@ msgid "Popularity over decades and marriage alliances between families"
 msgstr ""
 "Popularité au fil des décennies et alliances matrimoniales entre familles"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:140
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:144
 msgid "Population"
 msgstr ""
 
@@ -2674,7 +2681,7 @@ msgstr "Célibataire"
 msgid "Smallpox epidemic of 1870–1873"
 msgstr "Épidémie de variole 1870–1873"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:161
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:165
 msgid "Socio-economics"
 msgstr "Socio-économie"
 
@@ -2748,14 +2755,14 @@ msgstr "Révolte des Taiping (1850–1864)"
 msgid "Taurus"
 msgstr "Taureau"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:175
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:179
 msgid ""
 "The bars count how often each occupation is recorded. A person with several "
 "occupations counts once for each, so the numbers are mentions and not "
 "individuals."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:198
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:202
 msgid ""
 "The bars count how often each religion is recorded, whether as a fact of the "
 "individual or as a detail of another event. A person with several mentions "
@@ -2798,7 +2805,7 @@ msgstr ""
 "Un prénom dont le dernier porteur est né au cours des 25 dernières années "
 "est considéré comme toujours en usage et est mis en évidence."
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:227
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:231
 msgid "The extremes of the tree"
 msgstr "Les extrêmes de l'arbre"
 
@@ -2962,7 +2969,7 @@ msgstr "Top 10 des plus âgés (vivants)"
 msgid "Tradition"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:144
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:148
 msgid "Tree growth over time"
 msgstr "Croissance de l'arbre dans le temps"
 
@@ -2970,7 +2977,7 @@ msgstr "Croissance de l'arbre dans le temps"
 msgid "Tree health"
 msgstr "Santé de l'arbre"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:232
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:236
 msgid "Tree records"
 msgstr "Enregistrements de l'arbre"
 
@@ -3092,7 +3099,7 @@ msgstr "Où ils ont vécu et sont morts"
 msgid "Which names return?"
 msgstr "Quels noms reviennent ?"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:214
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:218
 msgid "Which trade a child took up relative to a parent"
 msgstr "Métier qu'un enfant exerce par rapport à celui de ses parents"
 

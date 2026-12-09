@@ -10,16 +10,16 @@
 declare(strict_types=1);
 
 /**
- * Marital-status card body — four rows (married / single / widowed /
- * divorced) rendered as `dot + label + bar + count`, mirroring the
+ * Marital-status card body — five rows (married / single / widowed /
+ * divorced / unknown) rendered as `dot + label + bar + count`, mirroring the
  * mockup's `.gs-marital` layout. Each row's bar fills proportionally
- * to the total of all four buckets so the relative magnitudes read
+ * to the total of all five buckets so the relative magnitudes read
  * at a glance.
  *
  * @var array<int, array{label: string, value: int, class: string}> $data
  *                                                                  Bucket rows from `Statistic::getFamilyStatusData()`. Class
  *                                                                  drives the per-row accent via the `--wmstats-married` / -single
- *                                                                  / -widowed / -divorced CSS variables.
+ *                                                                  / -widowed / -divorced / -marital-unknown CSS variables.
  */
 $total = 0;
 

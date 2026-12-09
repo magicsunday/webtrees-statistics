@@ -52,9 +52,36 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
                 MaritalBucket::Divorced->value => 2,
                 MaritalBucket::Widowed->value  => 1,
                 MaritalBucket::Single->value   => 1,
+                MaritalBucket::Unknown->value  => 0,
             ],
             $buckets,
             'Four bucket counts must match the curated fixture',
+        );
+    }
+
+    /**
+     * A living person in a family that carries no marriage line has no recorded
+     * marital status, so the person is counted as unknown and not as single. A
+     * living person in no family at all stays single. The couple with a marriage
+     * line is married, and the child of the unrecorded couple is in no family as
+     * a partner, so the child is single.
+     */
+    #[Test]
+    public function classifyLivingIndividualsCountsAFamilyWithoutAMarriageLineAsUnknown(): void
+    {
+        $tree    = $this->importFixtureTree('marital-status-unknown.ged');
+        $buckets = (new FamilyRepository($tree))->classifyLivingIndividuals();
+
+        self::assertSame(
+            [
+                MaritalBucket::Current->value  => 2,
+                MaritalBucket::Divorced->value => 0,
+                MaritalBucket::Widowed->value  => 0,
+                MaritalBucket::Single->value   => 2,
+                MaritalBucket::Unknown->value  => 2,
+            ],
+            $buckets,
+            'The unrecorded couple is unknown, the child and the person in no family are single',
         );
     }
 
@@ -81,6 +108,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
                 MaritalBucket::Divorced->value => 1,
                 MaritalBucket::Widowed->value  => 0,
                 MaritalBucket::Single->value   => 0,
+                MaritalBucket::Unknown->value  => 0,
             ],
             $buckets,
             'The remarried individual must classify as Current via the multi-FAMS fan-out',
