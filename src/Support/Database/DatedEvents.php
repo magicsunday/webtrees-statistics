@@ -24,9 +24,9 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
  *
  * The set does not depend on the viewer, because the query applies no privacy
  * filter, so one read serves every consumer of a request. The container creates
- * one instance per request and hands it to every repository that receives it, a
- * repository itself is a read-only value and holds no cache of its own. The sets
- * stay in memory for the rest of the request.
+ * one instance per request and hands it to every repository that receives it,
+ * so the repositories of a request share the sets. The sets stay in memory for
+ * the rest of the request.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
