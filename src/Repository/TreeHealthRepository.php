@@ -93,11 +93,12 @@ final readonly class TreeHealthRepository
      * which rely on family lore. Per-century companion to {@see
      * sourceCitationCoverage()}.
      *
-     * Two queries feed the breakdown: one collects the birth year per individual
-     * from {@see DedupedEventDates}, which collapses the multi-row pairs persisted
-     * by webtrees' minimum/maximum date storage to a single row so no individual
-     * is counted twice, the other collects the set of individual ids that have
-     * at least one SOUR citation. The view-side intersection happens in PHP
+     * The birth dates come from the request-scoped {@see DatedEvents} set, which
+     * is built on {@see DedupedEventDates} and collapses the multi-row pairs
+     * persisted by webtrees' minimum/maximum date storage to a single row so no
+     * individual is counted twice. A query of its own collects the set of
+     * individual ids that have at least one SOUR citation. The view-side
+     * intersection happens in PHP
      * rather than as an EXISTS subquery so the planner can hit each table's
      * indices independently. The SOUR-link query joins to `individuals` so
      * polymorphic `l_from` values pointing at families / media / notes are
@@ -118,10 +119,10 @@ final readonly class TreeHealthRepository
      */
     public function sourceCitationCoverageByCentury(): array
     {
-        // Source from DedupedEventDates so each individual's birth collapses to
-        // its single lower-bound representative row — the d_type, d_year and
-        // d_julianday1 are then coherent (taken from one row), which independent
-        // `MIN()`s over a multi-calendar individual would not guarantee.
+        // The shared set holds each individual's birth as its single lower-bound
+        // representative row, so the d_type, d_year and d_julianday1 are coherent
+        // (taken from one row), which independent `MIN()`s over a multi-calendar
+        // individual would not guarantee.
         $births = $this->datedEvents->forFact('BIRT');
 
         // SOUR links anchored at individuals only — join filters out

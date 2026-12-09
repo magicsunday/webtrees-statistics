@@ -1048,17 +1048,16 @@ final readonly class LifeSpanRepository
      */
     public function eventHeatmapByPeriodMonth(string $fact): HeatmapPayload
     {
-        // Source from the deduplicated lower-bound rows so a range date
-        // (`BET … AND …`), which webtrees stores as two `dates` rows, counts the
-        // individual ONCE in its lower-bound period/month instead of seeding a
-        // second cell from the upper-bound row. Only the degenerate year-0
-        // sentinel is dropped (`d_year <> 0`) — BCE (negative) years are kept and
-        // the adaptive period width below stops a far-back event from ballooning
-        // the matrix into hundreds of empty rows. `d_mon >= 1` keeps only dates
-        // that carry a calendar month (a non-Gregorian month index is converted,
-        // not read literally). The future-lower-bound cut-off moves into PHP
-        // below: it compares the GREGORIAN year, and a non-Gregorian native
-        // `d_year` (Hebrew 5784, An XII) is not comparable to `$currentYear`.
+        // The shared set holds one lower-bound entry per individual, so a range
+        // date (`BET … AND …`), which webtrees stores as two `dates` rows, counts
+        // the individual ONCE in its lower-bound period/month instead of seeding
+        // a second cell from the upper-bound row. The year-0 sentinel never
+        // reaches the set, BCE (negative) years do, and the adaptive period width
+        // below stops a far-back event from ballooning the matrix into hundreds
+        // of empty rows. A date without a month is skipped, a non-Gregorian month
+        // index is converted, not read literally, and a future lower bound is
+        // cut on the GREGORIAN year, because a non-Gregorian native year (Hebrew
+        // 5784, An XII) is not comparable to `$currentYear`.
         $currentYear = getdate()['year'];
 
         /** @var list<array{year: int, month: int}> $events */
