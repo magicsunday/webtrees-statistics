@@ -671,6 +671,70 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * Twins that are linked to two families (a birth and an adoptive family)
+     * are two children, not four. The rate counts each of them once, in the
+     * numerator as in the denominator.
+     */
+    #[Test]
+    public function multipleBirthRateByCenturyCountsTwinsLinkedToTwoFamiliesOnce(): void
+    {
+        $records = [];
+
+        for ($index = 0; $index < 198; ++$index) {
+            $day       = 1 + ($index % 27);
+            $records[] = "0 @C{$index}@ INDI\n1 BIRT\n2 DATE {$day} MAR 1950\n1 FAMC @F{$index}@\n";
+            $records[] = "0 @F{$index}@ FAM\n1 CHIL @C{$index}@\n";
+        }
+
+        $records[] = "0 @TA@ INDI\n1 BIRT\n2 DATE 5 JUN 1950\n1 FAMC @FA@\n1 FAMC @FB@\n";
+        $records[] = "0 @TB@ INDI\n1 BIRT\n2 DATE 5 JUN 1950\n1 FAMC @FA@\n1 FAMC @FB@\n";
+        $records[] = "0 @FA@ FAM\n1 CHIL @TA@\n1 CHIL @TB@\n";
+        $records[] = "0 @FB@ FAM\n1 CHIL @TA@\n1 CHIL @TB@\n";
+
+        $tree   = $this->importGedcomTree('multi-birth-two-families', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $result = $this->repository($tree)->multipleBirthRateByCentury();
+
+        $twins = PayloadNarrowing::firstSeries($result);
+
+        self::assertSame(['20th cent.'], $result->categories);
+        self::assertSame([1.0], $twins->values, 'two children of 200, not four');
+        self::assertStringContainsString('1 twin set', $twins->tooltips[0] ?? '');
+    }
+
+    /**
+     * A twin pair born either side of a century boundary puts each child into
+     * the century of its own birth, the bucket of the denominator, so the rate
+     * of neither century can exceed the share of the children it describes.
+     */
+    #[Test]
+    public function multipleBirthRateByCenturyCountsEachChildInItsOwnCentury(): void
+    {
+        $records = [];
+
+        foreach ([1850, 1950] as $year) {
+            for ($index = 0; $index < 199; ++$index) {
+                $day       = 1 + ($index % 27);
+                $records[] = "0 @C{$year}{$index}@ INDI\n1 BIRT\n2 DATE {$day} MAR {$year}\n1 FAMC @F{$year}{$index}@\n";
+                $records[] = "0 @F{$year}{$index}@ FAM\n1 CHIL @C{$year}{$index}@\n";
+            }
+        }
+
+        $records[] = "0 @TA@ INDI\n1 BIRT\n2 DATE 31 DEC 1900\n1 FAMC @FT@\n";
+        $records[] = "0 @TB@ INDI\n1 BIRT\n2 DATE 1 JAN 1901\n1 FAMC @FT@\n";
+        $records[] = "0 @FT@ FAM\n1 CHIL @TA@\n1 CHIL @TB@\n";
+
+        $tree   = $this->importGedcomTree('multi-birth-century-boundary', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $result = $this->repository($tree)->multipleBirthRateByCentury();
+
+        $twins = PayloadNarrowing::firstSeries($result);
+
+        self::assertSame(['19th cent.', '20th cent.'], $result->categories);
+        self::assertSame([0.5, 0.5], $twins->values, 'one twin child of 200 in each century');
+        self::assertStringContainsString('1 twin set', $twins->tooltips[0] ?? '');
+        self::assertStringNotContainsString('twin set', $twins->tooltips[1] ?? '', 'the set belongs to the century of its first child');
+    }
+
+    /**
      * A century between two qualifying ones stays on the axis as a gap, whether
      * it has too few families or none at all.
      */

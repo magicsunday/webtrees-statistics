@@ -597,21 +597,50 @@ final readonly class ChildrenRepository
             }
         }
 
-        foreach ($clusters as $setChildren) {
-            $size            = count($setChildren);
-            $multiplicityKey = $size >= self::MULTIPLE_BIRTH_CAP ? self::MULTIPLE_BIRTH_CAP : $size;
-            $primaryChild    = $setChildren[0] ?? '';
-            $primaryYear     = $yearByChild[$primaryChild] ?? 0;
+        // A child linked to several families sits in a cluster of each of them.
+        // Larger clusters come first, and a cluster keeps only the children that
+        // no earlier one has counted, so a child enters the numerator once, as
+        // it does in the denominator.
+        usort(
+            $clusters,
+            static fn (array $a, array $b): int => [count($b), $a[0] ?? ''] <=> [count($a), $b[0] ?? ''],
+        );
 
-            // The `?? 0` fallback (unreachable in practice) plus the degenerate
-            // year 0 stay out; BCE (negative) years fold into negative centuries.
-            if ($primaryYear === 0) {
+        /** @var array<string, true> $counted */
+        $counted = [];
+
+        foreach ($clusters as $cluster) {
+            $setChildren = [];
+
+            foreach ($cluster as $childId) {
+                if (!isset($counted[$childId])) {
+                    $setChildren[] = $childId;
+                }
+            }
+
+            $size = count($setChildren);
+
+            if ($size < 2) {
                 continue;
             }
 
-            $primaryCentury = CenturyName::fromYear($primaryYear);
-            $multiplicityCountsByCentury[$primaryCentury][$multiplicityKey]
-                = ($multiplicityCountsByCentury[$primaryCentury][$multiplicityKey] ?? 0) + $size;
+            $multiplicityKey = $size >= self::MULTIPLE_BIRTH_CAP ? self::MULTIPLE_BIRTH_CAP : $size;
+
+            // Every child is counted in the century of its own birth, the bucket
+            // of the denominator, so a set that spans a century boundary splits
+            // its children between the two. The set itself belongs to the
+            // century of its first child.
+            foreach ($setChildren as $childId) {
+                $counted[$childId] = true;
+
+                // Every child of a cluster has a dated birth, the fallback of 0 is
+                // unreachable and only satisfies the array shape.
+                $childCentury = CenturyName::fromYear($yearByChild[$childId] ?? 0);
+                $multiplicityCountsByCentury[$childCentury][$multiplicityKey]
+                    = ($multiplicityCountsByCentury[$childCentury][$multiplicityKey] ?? 0) + 1;
+            }
+
+            $primaryCentury = CenturyName::fromYear($yearByChild[$setChildren[0] ?? ''] ?? 0);
             $multiplicitySetsByCentury[$primaryCentury][$multiplicityKey]
                 = ($multiplicitySetsByCentury[$primaryCentury][$multiplicityKey] ?? 0) + 1;
         }
@@ -747,7 +776,9 @@ final readonly class ChildrenRepository
             I18N::number($rate, 2),
         );
 
-        if ($count === 0) {
+        // A century can hold children of a set that began in the century before,
+        // and then names no set of its own.
+        if (($count === 0) || ($setCount === 0)) {
             return $head;
         }
 
