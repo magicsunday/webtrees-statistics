@@ -14,17 +14,37 @@ declare(strict_types=1);
  *
  * Boots webtrees against the running site's own database and times every
  * Statistic method a tab template calls, reporting wall-clock milliseconds and
- * the SQL query count per card. A card that runs few queries but burns many
- * milliseconds is doing the work in the database (or PHP), which is the
- * signature of an optimiser trap such as a LATERAL-re-evaluated derived join.
+ * the SQL query count per card, and the memory peak of the process per tab. A
+ * card that runs few queries but burns many milliseconds is doing the work in
+ * the database (or PHP), which is the signature of an optimiser trap such as a
+ * LATERAL-re-evaluated derived join.
  *
  * Run it inside the PHP container that serves the site (it reads that site's
  * data/config.ini.php), e.g.:
  *
- *     php dev/profile-tabs.php <TreeName> [tab]
+ *     php dev/profile-tabs.php [options] <TreeName> [tab]
  *
  *   <TreeName>  required — the tree to profile (matched by gedcom name)
  *   [tab]       optional — one of: overview names life-span family places tree-health
+ *
+ * Options:
+ *
+ *   --guest           run without a login, so the privacy paths of a visitor
+ *                     are measured. Without it the first administrator logs in.
+ *   --card=NAME       run only the named card. NAME is the label of a row, with
+ *                     or without its argument list (getTopSurnames or
+ *                     getTopSurnames(15)). Repeat the option for several cards.
+ *   --skip=NAME       leave the named card out, the same spelling as --card.
+ *                     Repeat the option for several cards.
+ *   --timeout=SECONDS limit each card to SECONDS of database time. A card over
+ *                     the limit is reported as not finished and the run goes on.
+ *                     The limit is a statement limit of the database (MariaDB
+ *                     max_statement_time, MySQL max_execution_time of a
+ *                     SELECT), so time spent in PHP is not covered.
+ *
+ * The memory peak is the peak of this process since the start of the tab, so
+ * run one tab per process to read the peak of that tab alone. The reader that
+ * the tabs share per request lives for the whole run and counts into it.
  *
  * Override the webtrees root with WEBTREES_ROOT=/path when the layout differs
  * from the default `<root>/vendor/magicsunday/webtrees-statistics/dev`.
@@ -39,10 +59,12 @@ use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Services\ModuleService;
 use Fisharebest\Webtrees\Services\TreeService;
 use Fisharebest\Webtrees\Services\UserService;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Webtrees;
+use MagicSunday\Webtrees\Statistic\Module;
 use MagicSunday\Webtrees\Statistic\Statistic;
 
 // This dev script lives in the global namespace, so `use function` for global
@@ -84,20 +106,117 @@ DB::connect(
 I18N::init('en-US');
 (new Gedcom())->registerTags(Registry::elementFactory(), true);
 
-// Log in as an administrator so the profiled methods see the same privacy
-// universe the viewing maintainer does.
-foreach ((new UserService())->all() as $user) {
-    if ($user->getPreference(UserInterface::PREF_IS_ADMINISTRATOR) === '1') {
-        Auth::login($user);
-        break;
+/**
+ * Reads a repeatable long option of getopt() as a list of strings.
+ *
+ * @param array<string, string|false|list<string|false>> $options The result of getopt()
+ * @param string                                          $name    The option name
+ *
+ * @return list<string>
+ */
+function listOption(array $options, string $name): array
+{
+    $value = $options[$name] ?? [];
+    $items = is_array($value) ? $value : [$value];
+    $list  = [];
+
+    foreach ($items as $item) {
+        if (is_string($item) && ($item !== '')) {
+            $list[] = $item;
+        }
     }
+
+    return $list;
 }
 
-$treeName = $argv[1] ?? '';
+/**
+ * Applies the per-card statement limit and says how it was set.
+ *
+ * @param int $seconds The limit in seconds, 0 for none
+ *
+ * @return string The note to print, empty when no limit was asked for
+ */
+function applyTimeLimit(int $seconds): string
+{
+    if ($seconds <= 0) {
+        return '';
+    }
+
+    $connection = DB::connection();
+    $row        = $connection->selectOne('SELECT VERSION() AS version');
+    $version    = is_object($row) ? (string) ($row->version ?? '') : '';
+
+    if (stripos($version, 'MariaDB') !== false) {
+        $connection->statement('SET SESSION max_statement_time = ' . $seconds);
+
+        return sprintf('time limit %d s per card (MariaDB max_statement_time)', $seconds);
+    }
+
+    if ($connection->getDriverName() === 'mysql') {
+        $connection->statement('SET SESSION max_execution_time = ' . ($seconds * 1000));
+
+        return sprintf('time limit %d s per card (MySQL max_execution_time, SELECT only)', $seconds);
+    }
+
+    return 'time limit ignored, this database has no statement limit';
+}
+
+/**
+ * Tells whether an error is the database cutting a statement at the time limit.
+ *
+ * @param Throwable $exception The error of a card
+ *
+ * @return bool
+ */
+function isTimeLimitError(Throwable $exception): bool
+{
+    $message = strtolower($exception->getMessage());
+
+    return str_contains($message, 'query was interrupted')
+        || str_contains($message, 'maximum statement execution time')
+        || str_contains($message, 'query execution was interrupted');
+}
+
+/**
+ * Reduces a card label to its method name, so `getTopSurnames(15)` matches
+ * `getTopSurnames`.
+ *
+ * @param string $label The label of a row or a name given on the command line
+ *
+ * @return string
+ */
+function cardName(string $label): string
+{
+    $position = strpos($label, '(');
+
+    return ($position === false) ? $label : substr($label, 0, $position);
+}
+
+$options  = getopt('', ['guest', 'card:', 'skip:', 'timeout:'], $firstOperand);
+$operands = array_slice($argv ?? [], $firstOperand);
+$treeName = $operands[0] ?? '';
+$only     = $operands[1] ?? '';
 
 if ($treeName === '') {
-    fwrite(STDERR, "Usage: php dev/profile-tabs.php <TreeName> [tab]\n");
+    fwrite(STDERR, "Usage: php dev/profile-tabs.php [--guest] [--card=NAME] [--skip=NAME] [--timeout=SECONDS] <TreeName> [tab]\n");
     exit(1);
+}
+
+$guest        = array_key_exists('guest', $options);
+$onlyCards    = array_map(cardName(...), listOption($options, 'card'));
+$skipCards    = array_map(cardName(...), listOption($options, 'skip'));
+$timeoutValue = listOption($options, 'timeout')[0] ?? '0';
+$timeout      = ctype_digit($timeoutValue) ? (int) $timeoutValue : 0;
+
+if (!$guest) {
+    // Log in as an administrator so the profiled methods see the same privacy
+    // universe the viewing maintainer does.
+    foreach ((new UserService())->all() as $user) {
+        if ($user->getPreference(UserInterface::PREF_IS_ADMINISTRATOR) === '1') {
+            Auth::login($user);
+            break;
+        }
+    }
 }
 
 $tree = null;
@@ -121,6 +240,37 @@ $individuals = DB::table('individuals')->where('i_file', '=', $tree->id())->coun
 $families    = DB::table('families')->where('f_file', '=', $tree->id())->count();
 
 fwrite(STDERR, sprintf("Tree: %s  individuals=%d families=%d\n", $tree->name(), $individuals, $families));
+
+$userId = Auth::id();
+
+fwrite(
+    STDERR,
+    sprintf("User: %s\n", ($userId === null) ? 'guest (no login)' : Auth::user()->userName() . ' (id ' . $userId . ')')
+);
+
+// Run the boot code of the module, so the harness binds exactly what the site
+// binds and cannot drift from it (the normalizer binding, the view namespace).
+$module = null;
+
+foreach ((new ModuleService())->all() as $candidate) {
+    if ($candidate instanceof Module) {
+        $module = $candidate;
+        break;
+    }
+}
+
+if ($module === null) {
+    fwrite(STDERR, "The statistics module is not installed in this webtrees.\n");
+    exit(1);
+}
+
+$module->boot();
+
+$limitNote = applyTimeLimit($timeout);
+
+if ($limitNote !== '') {
+    fwrite(STDERR, $limitNote . "\n");
+}
 
 $statistic = Registry::container()->get(Statistic::class);
 
@@ -229,8 +379,8 @@ $tabs = [
     ],
 ];
 
-$only  = $argv[2] ?? '';
-$grand = 0.0;
+$grand       = 0.0;
+$notFinished = 0;
 
 foreach ($tabs as $tabName => $methods) {
     if (($only !== '') && ($only !== $tabName)) {
@@ -241,7 +391,20 @@ foreach ($tabs as $tabName => $methods) {
 
     $tabMs = 0.0;
 
+    memory_reset_peak_usage();
+
     foreach ($methods as $label => $method) {
+        $name = cardName($label);
+
+        if (($onlyCards !== []) && !in_array($name, $onlyCards, true)) {
+            continue;
+        }
+
+        if (in_array($name, $skipCards, true)) {
+            fwrite(STDERR, sprintf("  %-42s skipped\n", $label));
+            continue;
+        }
+
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
 
@@ -250,8 +413,13 @@ foreach ($tabs as $tabName => $methods) {
         try {
             $method();
             $error = '';
-        } catch (\Throwable $exception) {
-            $error = ' ERR: ' . $exception->getMessage();
+        } catch (Throwable $exception) {
+            if (isTimeLimitError($exception)) {
+                ++$notFinished;
+                $error = sprintf(' NOT FINISHED (over %d s)', $timeout);
+            } else {
+                $error = ' ERR: ' . $exception->getMessage();
+            }
         }
 
         $milliseconds = (microtime(true) - $start) * 1000;
@@ -271,6 +439,11 @@ foreach ($tabs as $tabName => $methods) {
     $grand += $tabMs;
 
     fwrite(STDERR, sprintf("  %-42s %9.1f ms (TAB TOTAL)\n", '', $tabMs));
+    fwrite(STDERR, sprintf("  %-42s %9.1f MB (MEMORY PEAK)\n", '', memory_get_peak_usage(true) / 1048576));
 }
 
 fwrite(STDERR, sprintf("\nGRAND TOTAL: %.1f ms\n", $grand));
+
+if ($notFinished > 0) {
+    fwrite(STDERR, sprintf("NOT FINISHED: %d card(s) over the time limit\n", $notFinished));
+}
