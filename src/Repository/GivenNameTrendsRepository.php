@@ -19,6 +19,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameKeys;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameNormalizer;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
@@ -40,16 +41,32 @@ use function usort;
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
  * @link    https://github.com/magicsunday/webtrees-statistics/
  */
-final readonly class GivenNameTrendsRepository
+final class GivenNameTrendsRepository
 {
+    /**
+     * The given name and the Gregorian birth year of every individual that has
+     * both, read once for the decade series and the last-year list.
+     *
+     * @var list<array{givn: string, year: int}>|null
+     */
+    private ?array $individualNamesAndYears = null;
+
+    /**
+     * The tokens and fold keys of every given-name value this repository has
+     * seen, so each distinct value is split and folded once however many rows
+     * and cards read it.
+     */
+    private readonly GivenNameKeys $givenNameKeys;
+
     /**
      * @param Tree        $tree        The tree the statistics are computed for
      * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
-        private Tree $tree,
-        private DatedEvents $datedEvents,
+        private readonly Tree $tree,
+        private readonly DatedEvents $datedEvents,
     ) {
+        $this->givenNameKeys = new GivenNameKeys();
     }
 
     /**
@@ -80,8 +97,7 @@ final readonly class GivenNameTrendsRepository
         foreach ($rows as $entry) {
             $keys = [];
 
-            foreach (GivenNameNormalizer::tokens($entry['givn']) as $token) {
-                $key                    = GivenNameNormalizer::foldKey($token);
+            foreach ($this->givenNameKeys->keyed($entry['givn']) as ['token' => $token, 'key' => $key]) {
                 $keys[]                 = $key;
                 $perKeyTotal[$key]      = ($perKeyTotal[$key] ?? 0) + 1;
                 $rawByKey[$key][$token] = ($rawByKey[$key][$token] ?? 0) + 1;
@@ -191,8 +207,7 @@ final readonly class GivenNameTrendsRepository
         $rawByKey = [];
 
         foreach ($rows as $entry) {
-            foreach (GivenNameNormalizer::tokens($entry['givn']) as $token) {
-                $key                    = GivenNameNormalizer::foldKey($token);
+            foreach ($this->givenNameKeys->keyed($entry['givn']) as ['token' => $token, 'key' => $key]) {
                 $perKeyTotal[$key]      = ($perKeyTotal[$key] ?? 0) + 1;
                 $perKeyLastYear[$key]   = max($perKeyLastYear[$key] ?? $entry['year'], $entry['year']);
                 $rawByKey[$key][$token] = ($rawByKey[$key][$token] ?? 0) + 1;
@@ -286,12 +301,17 @@ final readonly class GivenNameTrendsRepository
      * The names are read with a query of their own and matched to the years by
      * individual in PHP. Joining the deduplicated date set to the name table in
      * SQL makes the database evaluate that set again for every name row, which
-     * does not finish on a large tree.
+     * does not finish on a large tree. The list is kept, so the decade series and
+     * the last-year list share one read.
      *
      * @return list<array{givn: string, year: int}>
      */
     private function loadIndividualNamesAndYears(): array
     {
+        if ($this->individualNamesAndYears !== null) {
+            return $this->individualNamesAndYears;
+        }
+
         $yearByIndividual = $this->datedEvents->gregorianYears('BIRT');
 
         $rows = TreeScope::table($this->tree, 'name')
@@ -330,6 +350,6 @@ final readonly class GivenNameTrendsRepository
             ];
         }
 
-        return $out;
+        return $this->individualNamesAndYears = $out;
     }
 }

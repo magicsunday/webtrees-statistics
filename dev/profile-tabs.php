@@ -299,6 +299,7 @@ $tabs = [
         'getTopMaleGivenNames(15)'        => fn () => $statistic->getTopMaleGivenNames(15),
         'getTopFemaleGivenNames(15)'      => fn () => $statistic->getTopFemaleGivenNames(15),
         'getGivenNameTrends(10)'          => fn () => $statistic->getGivenNameTrends(10),
+        'getGivenNameLastYear(10)'        => fn () => $statistic->getGivenNameLastYear(10),
         'getSurnameMarriageMatrix(8)'     => fn () => $statistic->getSurnameMarriageMatrix(8),
         'getSameSexNamePassdownByCentury' => fn () => $statistic->getSameSexNamePassdownByCentury(),
     ],
