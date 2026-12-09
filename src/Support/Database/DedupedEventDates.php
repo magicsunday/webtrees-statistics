@@ -57,7 +57,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
  * bucket.
  *
  * The returned builder reads like a virtual `event_dates` table with columns
- * `d_gid, d_type, d_year, d_mon, d_day, d_julianday1`; consumers chain their own
+ * `d_gid, d_type, d_year, d_mon, d_day, d_julianday1`; a consumer chains its own
  * `select()` / `groupBy()` to bucket it, and `->count()` reports the number of
  * distinct individuals. The month is exposed as the numeric `d_mon` (1–12, or 0
  * when the date carries no month); consumers translate it to a label, so the

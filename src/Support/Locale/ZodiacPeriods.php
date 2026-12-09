@@ -17,7 +17,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\ZodiacSigns;
 /**
  * Builds the localised date-range label printed next to each zodiac sign, e.g.
  * "21 Mar – 20 Apr". The day numbers and the inclusive boundaries come from
- * {@see ZodiacSigns} — the very source the SQL birth-by-sign tally buckets on —
+ * {@see ZodiacSigns} — the very source the birth-by-sign tally buckets on —
  * so the period shown to the reader can never contradict the bucket a birth
  * lands in. The month is rendered as the active locale's abbreviated name via
  * {@see MonthName::abbreviated()}; the day/month order and any punctuation are

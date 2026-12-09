@@ -96,7 +96,10 @@ final readonly class EventRepository
         $counts = array_fill_keys(ZodiacSigns::keys(), 0);
 
         foreach ($this->datedEvents->forFact('BIRT')->dates() as $birth) {
-            if (($birth->month === 0) || ($birth->day === 0)) {
+            if (
+                ($birth->month === 0)
+                || ($birth->day === 0)
+            ) {
                 continue;
             }
 

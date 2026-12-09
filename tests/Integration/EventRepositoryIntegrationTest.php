@@ -53,9 +53,8 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame(1, $result['Taurus'] ?? null, '1 MAY');
         self::assertSame(2, $result['Capricornus'] ?? null, '25 DEC + 15 JAN');
 
-        // The day-less June birth never enters any sign — query
-        // condition `d_day != 0 AND d_mon != 0` ensures the
-        // undated-day individual contributes nothing.
+        // The day-less June birth never enters any sign, because the tally
+        // skips a birth without a day.
         self::assertSame(5, array_sum($result));
     }
 
