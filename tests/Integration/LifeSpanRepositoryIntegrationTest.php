@@ -13,6 +13,7 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use DateTimeImmutable;
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
@@ -1399,5 +1400,57 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame([null, null, null, 40.0], $female->values);
         self::assertSame('no data (n < 5)', $male->tooltips[1] ?? null);
         self::assertSame('no data (n < 5)', $female->tooltips[2] ?? null);
+    }
+
+    /**
+     * The five cards that tally the birth and death pairs read them once
+     * between them. Every card after the first costs no query, and each card
+     * gives on a shared repository what it gives on a repository of its own.
+     */
+    #[Test]
+    public function theCardsOfTheBirthAndDeathPairsReadThemOnlyOnce(): void
+    {
+        $tree       = $this->importFixtureTree('life-span.ged');
+        $repository = $this->repository($tree);
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        $distribution = $repository->ageAtDeathDistribution();
+        $afterFirst   = count(DB::connection()->getQueryLog());
+        $byCentury    = $repository->deathAgeDistributionByCentury();
+        $survival     = $repository->survivalFunctionByCentury();
+        $mean         = $repository->averageLifespanBySexAndCentury();
+        $pyramid      = $repository->deathsByCenturyAgeBandSex();
+        $afterAll     = count(DB::connection()->getQueryLog());
+
+        DB::connection()->disableQueryLog();
+
+        self::assertGreaterThan(0, $afterFirst);
+        self::assertSame($afterFirst, $afterAll);
+        self::assertSame($this->repository($tree)->ageAtDeathDistribution(), $distribution);
+        self::assertSame($this->repository($tree)->deathAgeDistributionByCentury(), $byCentury);
+        self::assertEquals($this->repository($tree)->survivalFunctionByCentury(), $survival);
+        self::assertEquals($this->repository($tree)->averageLifespanBySexAndCentury(), $mean);
+        self::assertEquals($this->repository($tree)->deathsByCenturyAgeBandSex(), $pyramid);
+    }
+
+    /**
+     * The two cards that split the lifespans by sex count only individuals
+     * recorded as male or female, so a tree without a recorded sex leaves both
+     * empty although its birth and death pairs are complete.
+     */
+    #[Test]
+    public function theSexCardsLeaveOutIndividualsWithoutARecordedSex(): void
+    {
+        $tree       = $this->importFixtureTree('life-span-unknown-sex.ged');
+        $repository = $this->repository($tree);
+        $mean       = $repository->averageLifespanBySexAndCentury();
+        $pyramid    = $repository->deathsByCenturyAgeBandSex();
+
+        self::assertSame([], $mean->categories);
+        self::assertSame([], $mean->series);
+        self::assertSame([], $pyramid->groups);
+        self::assertSame([], $pyramid->data);
     }
 }
