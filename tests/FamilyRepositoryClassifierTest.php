@@ -186,9 +186,9 @@ final class FamilyRepositoryClassifierTest extends TestCase
     }
 
     /**
-     * Orphaned spouse XREF (partner record absent from individuals table) does
-     * NOT class the survivor as current or widowed; abstention keeps the bucket
-     * count conservative.
+     * An orphaned spouse XREF (partner record absent from the individuals table)
+     * classes the survivor neither as current nor as widowed. The person is
+     * unknown unless another family decides.
      */
     #[Test]
     public function orphanedSpouseXrefAbstainsFromClassification(): void
@@ -199,7 +199,90 @@ final class FamilyRepositoryClassifierTest extends TestCase
         // I_GHOST is intentionally NOT in $partnerStates → partner unknown.
         $bucket = $this->invokeClassify($rows, []);
 
-        self::assertSame(MaritalBucket::Single, $bucket);
+        self::assertSame(MaritalBucket::Unknown, $bucket);
+    }
+
+    /**
+     * A family with a partner and children but no marriage line says nothing
+     * about the marital status, so the person is unknown and not single.
+     */
+    #[Test]
+    public function familyWithoutAMarriageLineClassifiesAsUnknown(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', 'I2', "\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, ['I2' => false]);
+
+        self::assertSame(MaritalBucket::Unknown, $bucket);
+    }
+
+    /**
+     * A marriage elsewhere decides the bucket, the family without a marriage
+     * line does not pull the person to unknown.
+     */
+    #[Test]
+    public function aMarriageWinsOverAFamilyWithoutAMarriageLine(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', 'I2', "\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n"),
+            new FamilyRow('I1', 'I1', 'I3', "\n0 @F2@ FAM\n1 MARR\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, ['I2' => false, 'I3' => false]);
+
+        self::assertSame(MaritalBucket::Current, $bucket);
+    }
+
+    /**
+     * A marriage line without any partner reference leaves the person unknown,
+     * because the marriage cannot be judged without the partner.
+     */
+    #[Test]
+    public function marriageWithoutPartnerReferenceClassifiesAsUnknown(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', null, "\n0 @F1@ FAM\n1 MARR\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, []);
+
+        self::assertSame(MaritalBucket::Unknown, $bucket);
+    }
+
+    /**
+     * A divorce elsewhere decides the bucket, the family without a marriage
+     * line does not pull the person to unknown.
+     */
+    #[Test]
+    public function aDivorceWinsOverAFamilyWithoutAMarriageLine(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', 'I2', "\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n"),
+            new FamilyRow('I1', 'I1', 'I3', "\n0 @F2@ FAM\n1 MARR\n1 DIV\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, ['I2' => false, 'I3' => false]);
+
+        self::assertSame(MaritalBucket::Divorced, $bucket);
+    }
+
+    /**
+     * A deceased spouse elsewhere decides the bucket, the family without a
+     * marriage line does not pull the person to unknown.
+     */
+    #[Test]
+    public function aWidowhoodWinsOverAFamilyWithoutAMarriageLine(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', 'I2', "\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n"),
+            new FamilyRow('I1', 'I1', 'I3', "\n0 @F2@ FAM\n1 MARR\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, ['I2' => false, 'I3' => true]);
+
+        self::assertSame(MaritalBucket::Widowed, $bucket);
     }
 
     /**

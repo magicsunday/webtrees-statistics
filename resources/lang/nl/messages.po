@@ -200,14 +200,14 @@ msgstr "%s verschillende oorzaken (top 10)"
 msgid "%s distinct given names (top 15)"
 msgstr "%s verschillende voornamen (top 15)"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:169
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:173
 #, php-format
 msgid "%s distinct occupation"
 msgid_plural "%s distinct occupations"
 msgstr[0] "%s verschillend beroep"
 msgstr[1] "%s verschillende beroepen"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:168
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:172
 #, php-format
 msgid "%s distinct occupations (top 10)"
 msgstr "%s verschillende beroepen (top 10)"
@@ -217,14 +217,14 @@ msgstr "%s verschillende beroepen (top 10)"
 msgid "%s distinct places"
 msgstr "%s verschillende plaatsen"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:190
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:194
 #, php-format
 msgid "%s distinct religion"
 msgid_plural "%s distinct religions"
 msgstr[0] "%s verschillende religie"
 msgstr[1] "%s verschillende religies"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:189
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:193
 #, php-format
 msgid "%s distinct religions (top 10)"
 msgstr "%s verschillende religies (top 10)"
@@ -612,6 +612,14 @@ msgstr ""
 "crematie is vastgelegd en de geboorte niet langer geleden is dan de maximale "
 "leeftijd die de stamboom toelaat."
 
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:132
+msgid ""
+"A person whose families record no marriage or divorce, or whose marriage "
+"names no known partner, counts as unknown, because a missing marriage line "
+"does not say that the person never married. A person in no family or in a "
+"family marked as not married counts as single."
+msgstr ""
+
 #: resources/views/modules/statistics-chart/tabs/places.phtml:96
 msgid ""
 "A sedentary or sparsely-documented population: most individuals carry only "
@@ -994,7 +1002,7 @@ msgstr ""
 "Peesdiagram: bogen = achternamen, linten = huwelijken tussen hen, lussen = "
 "endogamie"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:228
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:232
 msgid "Chronicle"
 msgstr "Kroniek"
 
@@ -1030,11 +1038,11 @@ msgstr "Veelvoorkomende voornamen – vrouw"
 msgid "Common given names – male"
 msgstr "Veelvoorkomende voornamen – man"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:165
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:169
 msgid "Common occupations"
 msgstr "Veelvoorkomende beroepen"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:186
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:190
 msgid "Common religions"
 msgstr "Veelvoorkomende religies"
 
@@ -1101,7 +1109,7 @@ msgstr "Leeftijdsverschil paren"
 msgid "Crimean War (1853–1856)"
 msgstr "Krimoorlog (1853–1856)"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:141
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:145
 msgid ""
 "Cumulative number of recorded individuals across the documented birth window"
 msgstr ""
@@ -1160,8 +1168,8 @@ msgstr "Diepste lijn in vergelijking met de langste partnerschapsketen"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:396
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:432
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:91
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:171
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:193
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:175
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:197
 msgid "Demographics"
 msgstr "Demografie"
 
@@ -1287,7 +1295,7 @@ msgstr ""
 "vertegenwoordigen endogame huwelijken waarbij echtgenoot en echtgenote "
 "dezelfde achternaam delen."
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:210
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:214
 msgid ""
 "Each band links a parent's occupation to the occupation of one of their "
 "children. The band's thickness encodes the count: thicker bands mean more "
@@ -1906,7 +1914,7 @@ msgstr "Grote smog van Londen (1952)"
 msgid "Great-circle distance between birth and death place"
 msgstr "Grootcirkelafstand tussen geboorte- en overlijdensplaats"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:146
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:150
 msgid "Growth"
 msgstr "Groei"
 
@@ -1918,7 +1926,7 @@ msgstr "HIV/AIDS-epidemie (1981–1996)"
 msgid "Habsburg famine of 1770–1772"
 msgstr "Habsburgse hongersnood (1770–1772)"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:233
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:237
 msgid "Hall of fame across the whole tree"
 msgstr "Eregalerij voor de hele stamboom"
 
@@ -1927,7 +1935,7 @@ msgstr "Eregalerij voor de hele stamboom"
 msgid "Heatmap"
 msgstr "Warmtekaart"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:215
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:219
 msgid "Heritage"
 msgstr "Erfgoed"
 
@@ -1975,7 +1983,7 @@ msgstr ""
 msgid "How names came and went over time"
 msgstr "Hoe namen verschenen en verdwenen door de tijd"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:139
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:143
 msgid "How the tree grew"
 msgstr "Hoe de stamboom groeide"
 
@@ -2336,15 +2344,15 @@ msgstr ""
 "Aantal verschillende plaatsen per persoon · sedentair vs. migrerende "
 "populaties"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:160
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:164
 msgid "Occupation and confession"
 msgstr "Beroep en religie"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:213
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:217
 msgid "Occupation inheritance from parent to child"
 msgstr "Beroepsoverdracht van ouder op kind"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:162
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:166
 msgid "Occupational and religious affiliation of the recorded individuals"
 msgstr "Beroep en religie van de geregistreerde personen"
 
@@ -2364,7 +2372,7 @@ msgstr "Oudste levende"
 msgid "Oldest wife"
 msgstr "Oudste echtgenote"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:229
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:233
 msgid ""
 "Oldest, longest marriages, largest families · records that anchor the dataset"
 msgstr ""
@@ -2502,7 +2510,7 @@ msgstr "Pools-Sovjetoorlog (1919–1921)"
 msgid "Popularity over decades and marriage alliances between families"
 msgstr "Populariteit per decennium en huwelijksbanden tussen gezinnen"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:140
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:144
 msgid "Population"
 msgstr "Bevolking"
 
@@ -2656,7 +2664,7 @@ msgstr "Alleenstaand"
 msgid "Smallpox epidemic of 1870–1873"
 msgstr "Pokkenepidemie van 1870–1873"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:161
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:165
 msgid "Socio-economics"
 msgstr "Sociaal-economische kenmerken"
 
@@ -2730,14 +2738,14 @@ msgstr "Taiping-opstand (1850–1864)"
 msgid "Taurus"
 msgstr "Stier"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:175
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:179
 msgid ""
 "The bars count how often each occupation is recorded. A person with several "
 "occupations counts once for each, so the numbers are mentions and not "
 "individuals."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:198
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:202
 msgid ""
 "The bars count how often each religion is recorded, whether as a fact of the "
 "individual or as a detail of another event. A person with several mentions "
@@ -2779,7 +2787,7 @@ msgstr ""
 "geraakt aan de andere. Een naam waarvan de meest recente drager in de "
 "afgelopen 25 jaar is geboren, geldt als nog in gebruik en wordt gemarkeerd."
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:227
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:231
 msgid "The extremes of the tree"
 msgstr "De uitersten van de stamboom"
 
@@ -2938,7 +2946,7 @@ msgstr "Top 10 oudsten (levend)"
 msgid "Tradition"
 msgstr "Traditie"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:144
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:148
 msgid "Tree growth over time"
 msgstr "Stamboomgroei over de tijd"
 
@@ -2946,7 +2954,7 @@ msgstr "Stamboomgroei over de tijd"
 msgid "Tree health"
 msgstr "Stamboomkwaliteit"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:232
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:236
 msgid "Tree records"
 msgstr "Stamboomgegevens"
 
@@ -3070,7 +3078,7 @@ msgstr "Waar zij leefden en stierven"
 msgid "Which names return?"
 msgstr "Welke namen keren terug?"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:214
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:218
 msgid "Which trade a child took up relative to a parent"
 msgstr "Welk beroep een kind koos in verhouding tot dat van een ouder"
 

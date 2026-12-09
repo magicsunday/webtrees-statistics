@@ -176,7 +176,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
         $tree = $this->importGedcomTree('living-partner-' . strval($year), implode("\n", $lines));
 
         self::assertSame(
-            ['current' => 0, 'divorced' => 0, 'widowed' => 1, 'single' => 0],
+            ['current' => 0, 'divorced' => 0, 'widowed' => 1, 'single' => 0, 'unknown' => 0],
             (new FamilyRepository($tree))->classifyLivingIndividuals(),
         );
     }

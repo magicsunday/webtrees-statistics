@@ -272,8 +272,8 @@ final readonly class Statistic
     /**
      * Marital-status breakdown for the donut chart. Each living individual is
      * classified into exactly one bucket by the family repository using
-     * precedence current > divorced > widowed > single, so the four slices sum
-     * to the living-individual total without clamping.
+     * precedence current > divorced > widowed > unknown > single, so the five
+     * slices sum to the living-individual total without clamping.
      *
      * @return list<array{label: string, value: int, class: string}>
      */
@@ -301,6 +301,11 @@ final readonly class Statistic
                 'label' => I18N::translate('Divorced'),
                 'value' => $buckets[MaritalBucket::Divorced->value] ?? 0,
                 'class' => 'divorced',
+            ],
+            [
+                'label' => I18N::translate('Unknown'),
+                'value' => $buckets[MaritalBucket::Unknown->value] ?? 0,
+                'class' => 'unknown',
             ],
         ];
     }

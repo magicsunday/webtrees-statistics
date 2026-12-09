@@ -205,7 +205,7 @@ msgstr "%s odlišných příčin (top 10)"
 msgid "%s distinct given names (top 15)"
 msgstr "%s odlišných křestních jmen (top 15)"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:169
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:173
 #, php-format
 msgid "%s distinct occupation"
 msgid_plural "%s distinct occupations"
@@ -213,7 +213,7 @@ msgstr[0] "%s odlišné povolání"
 msgstr[1] "%s odlišná povolání"
 msgstr[2] "%s odlišných povolání"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:168
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:172
 #, php-format
 msgid "%s distinct occupations (top 10)"
 msgstr "%s odlišných povolání (top 10)"
@@ -223,7 +223,7 @@ msgstr "%s odlišných povolání (top 10)"
 msgid "%s distinct places"
 msgstr "%s odlišných míst"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:190
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:194
 #, php-format
 msgid "%s distinct religion"
 msgid_plural "%s distinct religions"
@@ -231,7 +231,7 @@ msgstr[0] "%s odlišné vyznání"
 msgstr[1] "%s odlišná vyznání"
 msgstr[2] "%s odlišných vyznání"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:189
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:193
 #, php-format
 msgid "%s distinct religions (top 10)"
 msgstr "%s odlišných vyznání (top 10)"
@@ -654,6 +654,14 @@ msgstr ""
 "Osoba se považuje za žijící, pokud není zaznamenáno úmrtí, pohřeb ani "
 "kremace a narození není starší než nejvyšší věk, který strom připouští."
 
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:132
+msgid ""
+"A person whose families record no marriage or divorce, or whose marriage "
+"names no known partner, counts as unknown, because a missing marriage line "
+"does not say that the person never married. A person in no family or in a "
+"family marked as not married counts as single."
+msgstr ""
+
 #: resources/views/modules/statistics-chart/tabs/places.phtml:96
 msgid ""
 "A sedentary or sparsely-documented population: most individuals carry only "
@@ -1026,7 +1034,7 @@ msgstr ""
 "Chordový diagram: oblouky = příjmení, stuhy = sňatky mezi nimi, smyčky = "
 "endogamie"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:228
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:232
 msgid "Chronicle"
 msgstr "Kronika"
 
@@ -1065,11 +1073,11 @@ msgstr "Častá křestní jména – ženská"
 msgid "Common given names – male"
 msgstr "Častá křestní jména – mužská"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:165
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:169
 msgid "Common occupations"
 msgstr "Častá povolání"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:186
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:190
 msgid "Common religions"
 msgstr "Častá vyznání"
 
@@ -1135,7 +1143,7 @@ msgstr "Věkový rozdíl páru"
 msgid "Crimean War (1853–1856)"
 msgstr "Krymská válka (1853–1856)"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:141
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:145
 msgid ""
 "Cumulative number of recorded individuals across the documented birth window"
 msgstr "Kumulativní počet zaznamenaných osob v dokumentovaném období narození"
@@ -1192,8 +1200,8 @@ msgstr "Nejhlubší linie proti nejdelšímu řetězci partnerství"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:396
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:432
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:91
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:171
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:193
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:175
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:197
 msgid "Demographics"
 msgstr "Demografie"
 
@@ -1317,7 +1325,7 @@ msgstr ""
 "jednoho oblouku představují endogamní sňatky, kde manžel i manželka mají "
 "stejné příjmení."
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:210
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:214
 msgid ""
 "Each band links a parent's occupation to the occupation of one of their "
 "children. The band's thickness encodes the count: thicker bands mean more "
@@ -1909,7 +1917,7 @@ msgstr "Velký smog v Londýně (1952)"
 msgid "Great-circle distance between birth and death place"
 msgstr "Vzdálenost po ortodromě mezi místem narození a úmrtí"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:146
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:150
 msgid "Growth"
 msgstr "Růst"
 
@@ -1921,7 +1929,7 @@ msgstr "Epidemie HIV/AIDS (1981–1996)"
 msgid "Habsburg famine of 1770–1772"
 msgstr "Habsburský hladomor 1770–1772"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:233
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:237
 msgid "Hall of fame across the whole tree"
 msgstr "Síň slávy celého stromu"
 
@@ -1930,7 +1938,7 @@ msgstr "Síň slávy celého stromu"
 msgid "Heatmap"
 msgstr "Teplotní mapa"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:215
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:219
 msgid "Heritage"
 msgstr "Dědictví"
 
@@ -1978,7 +1986,7 @@ msgstr ""
 msgid "How names came and went over time"
 msgstr "Jak jména v čase přicházela a mizela"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:139
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:143
 msgid "How the tree grew"
 msgstr "Jak strom rostl"
 
@@ -2328,15 +2336,15 @@ msgid ""
 "populations"
 msgstr "Počet odlišných míst na osobu · usedlé vs. migrující populace"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:160
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:164
 msgid "Occupation and confession"
 msgstr "Povolání a vyznání"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:213
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:217
 msgid "Occupation inheritance from parent to child"
 msgstr "Dědění povolání z rodiče na dítě"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:162
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:166
 msgid "Occupational and religious affiliation of the recorded individuals"
 msgstr "Profesní a náboženská příslušnost zaznamenaných osob"
 
@@ -2356,7 +2364,7 @@ msgstr "Nejstarší žijící"
 msgid "Oldest wife"
 msgstr "Nejstarší manželka"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:229
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:233
 msgid ""
 "Oldest, longest marriages, largest families · records that anchor the dataset"
 msgstr ""
@@ -2492,7 +2500,7 @@ msgstr "Polsko-sovětská válka (1919–1921)"
 msgid "Popularity over decades and marriage alliances between families"
 msgstr "Obliba v průběhu desetiletí a sňatkové vazby mezi rodinami"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:140
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:144
 msgid "Population"
 msgstr "Populace"
 
@@ -2645,7 +2653,7 @@ msgstr "Svobodný/á"
 msgid "Smallpox epidemic of 1870–1873"
 msgstr "Epidemie neštovic 1870–1873"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:161
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:165
 msgid "Socio-economics"
 msgstr "Socioekonomika"
 
@@ -2719,14 +2727,14 @@ msgstr "Povstání tchaj-pchingů (1850–1864)"
 msgid "Taurus"
 msgstr "Býk"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:175
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:179
 msgid ""
 "The bars count how often each occupation is recorded. A person with several "
 "occupations counts once for each, so the numbers are mentions and not "
 "individuals."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:198
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:202
 msgid ""
 "The bars count how often each religion is recorded, whether as a fact of the "
 "individual or as a detail of another event. A person with several mentions "
@@ -2767,7 +2775,7 @@ msgstr ""
 "ta, která vyšla z užívání dávno, na druhém. Jméno, jehož poslední nositel se "
 "narodil v posledních 25 letech, se považuje za stále užívané a je zvýrazněno."
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:227
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:231
 msgid "The extremes of the tree"
 msgstr "Extrémy stromu"
 
@@ -2919,7 +2927,7 @@ msgstr "Top 10 nejstarších (žijící)"
 msgid "Tradition"
 msgstr "Tradice"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:144
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:148
 msgid "Tree growth over time"
 msgstr "Růst stromu v čase"
 
@@ -2927,7 +2935,7 @@ msgstr "Růst stromu v čase"
 msgid "Tree health"
 msgstr "Zdraví stromu"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:232
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:236
 msgid "Tree records"
 msgstr "Záznamy stromu"
 
@@ -3049,7 +3057,7 @@ msgstr "Kde žili a zemřeli"
 msgid "Which names return?"
 msgstr "Která jména se vracejí?"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:214
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:218
 msgid "Which trade a child took up relative to a parent"
 msgstr "Jaké řemeslo si dítě zvolilo vzhledem k rodiči"
 

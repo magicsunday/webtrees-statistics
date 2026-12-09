@@ -12,7 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Enum;
 
 /**
- * One of four mutually-exclusive marital states that every living individual is
+ * One of five mutually-exclusive marital states that every living individual is
  * sorted into. Cases are listed in highest-precedence-first order so the
  * marital classifier can walk them top-to-bottom and keep the first match that
  * fits a row.
@@ -26,5 +26,6 @@ enum MaritalBucket: string
     case Current  = 'current';
     case Divorced = 'divorced';
     case Widowed  = 'widowed';
+    case Unknown  = 'unknown';
     case Single   = 'single';
 }

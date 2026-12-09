@@ -44,12 +44,14 @@ use function usort;
 
 /**
  * Classifies every living individual in a tree into exactly one marital state
- * (current, widowed, divorced, single) using the same per-family decision order
+ * (current, widowed, divorced, unknown, single) using the same per-family decision order
  * webtrees core uses in {@see
  * \Fisharebest\Webtrees\Census\AbstractCensusColumnCondition}:
  *
- *  1. A family that has neither a marriage tag nor a divorce tag is treated
- *     as a non-marital relationship → 'single' (no contribution).
+ *  1. A family that has neither a marriage tag nor a divorce tag says nothing
+ *     about the marital status and leaves the person 'unknown', unless it
+ *     carries `_NMR` (explicitly not married), which leaves the person
+ *     'single'. A person in no family is 'single'.
  *  2. A family carrying any divorce-end tag (DIV, ANUL) classes the survivor
  *     as 'divorced'.
  *  3. A family carrying a true marriage tag (MARR) with a deceased spouse
@@ -58,7 +60,7 @@ use function usort;
  *     classes both spouses as 'current'.
  *
  * A person is living by the shared definition of {@see LivingIndividuals}, so
- * the four bucket counts sum exactly to the living count of
+ * the bucket counts sum exactly to the living count of
  * {@see countLivingAndDeceased()} without clamping, and a spouse is deceased
  * when that definition does not hold. Marriage and divorce tag sets are
  * intentionally tighter than the
@@ -67,7 +69,7 @@ use function usort;
  * but still married); both would invert the bucket semantics if used as-is.
  *
  * Across-family precedence applied per individual (highest wins): current >
- * divorced > widowed. This matches the typical user expectation that a
+ * divorced > widowed > unknown > single. This matches the typical user expectation that a
  * remarried person is 'currently married' rather than carrying a status from a
  * prior family.
  *
@@ -127,8 +129,8 @@ final readonly class FamilyRepository
      * Return the per-bucket count of living individuals.
      *
      * Precedence is applied per individual: current > divorced > widowed >
-     * single. The four bucket counts sum to the number of living individuals
-     * (no clamping).
+     * unknown > single. The five bucket counts sum to the number of living
+     * individuals (no clamping).
      *
      * @return array<value-of<MaritalBucket>, int>
      */
@@ -149,6 +151,7 @@ final readonly class FamilyRepository
             MaritalBucket::Divorced->value => 0,
             MaritalBucket::Widowed->value  => 0,
             MaritalBucket::Single->value   => 0,
+            MaritalBucket::Unknown->value  => 0,
         ];
 
         foreach ($byIndividual as $familyRows) {
@@ -586,6 +589,7 @@ final readonly class FamilyRepository
         $hasCurrent  = false;
         $hasDivorced = false;
         $hasWidowed  = false;
+        $hasUnknown  = false;
 
         foreach ($familyRows as $row) {
             if ($row->familyGedcom === null) {
@@ -597,10 +601,15 @@ final readonly class FamilyRepository
             $isMarriage = GedcomScanner::hasAnyTagAnchored($row->familyGedcom, self::MARRIAGE_TAGS);
             $isDivorced = GedcomScanner::hasAnyTagAnchored($row->familyGedcom, self::DIVORCE_TAGS);
 
-            // A family that is neither a marriage nor an ended marriage does
-            // not contribute to any bucket — the individual stays in
-            // whatever bucket their other families assign, or in 'single'.
+            // A family that is neither a marriage nor an ended marriage tells
+            // nothing about the marital status, unless it says explicitly that
+            // the couple was never married. Such a family leaves the person
+            // unknown, and a person in no family stays single.
             if (!$isMarriage && !$isDivorced) {
+                if (!GedcomScanner::hasAnyTagAnchored($row->familyGedcom, ['_NMR'])) {
+                    $hasUnknown = true;
+                }
+
                 continue;
             }
 
@@ -611,12 +620,16 @@ final readonly class FamilyRepository
             }
 
             if ($partnerId === null) {
+                $hasUnknown = true;
+
                 continue;
             }
 
             if (!array_key_exists($partnerId, $partnerStates)) {
                 // Orphaned XREF (deleted INDI record): partner state is
                 // unknown, so do not commit to either widowed or current.
+                $hasUnknown = true;
+
                 continue;
             }
 
@@ -637,6 +650,10 @@ final readonly class FamilyRepository
 
         if ($hasWidowed) {
             return MaritalBucket::Widowed;
+        }
+
+        if ($hasUnknown) {
+            return MaritalBucket::Unknown;
         }
 
         return MaritalBucket::Single;

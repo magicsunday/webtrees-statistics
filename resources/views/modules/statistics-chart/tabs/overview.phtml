@@ -127,7 +127,11 @@ echo Card::for($module, I18N::translate('Marital status'))
     ->withEyebrow(I18N::translate('Status'))
     ->withAccent(Accent::Wine)
     ->withIllustration(Illustration::Rings)
-    ->withInfo($livingDefinition)
+    ->withInfo(
+        $livingDefinition . ' ' . I18N::translate(
+            'A person whose families record no marriage or divorce, or whose marriage names no known partner, counts as unknown, because a missing marriage line does not say that the person never married. A person in no family or in a family marked as not married counts as single.'
+        )
+    )
     ->withSpan(4)
     ->withBodyHtml(
         Component::maritalCard($module)
