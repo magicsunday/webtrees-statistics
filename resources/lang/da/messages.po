@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:913
+#: src/Repository/LifeSpanRepository.php:907
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s af %3$s personer nåede denne alder)"
@@ -79,8 +79,8 @@ msgstr ""
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr ""
 
-#: src/Repository/LifeSpanRepository.php:817
-#: src/Repository/LifeSpanRepository.php:824
+#: src/Repository/LifeSpanRepository.php:811
+#: src/Repository/LifeSpanRepository.php:818
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -92,7 +92,7 @@ msgstr "%1$s år (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s af %3$s børn døde før 5-årsalderen"
 
-#: src/Repository/NameRepository.php:658
+#: src/Repository/NameRepository.php:659
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -103,7 +103,7 @@ msgstr "%1$s %% — %2$s af %3$s døtre deler mindst ét fornavn med moren"
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s %% — %2$s af %3$s personer med kilde"
 
-#: src/Repository/NameRepository.php:652
+#: src/Repository/NameRepository.php:653
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -666,7 +666,7 @@ msgstr ""
 msgid "After the partner's death"
 msgstr "Efter partnerens død"
 
-#: src/Repository/LifeSpanRepository.php:911
+#: src/Repository/LifeSpanRepository.php:905
 #, php-format
 msgid "Age %s"
 msgstr "Alder %s"
@@ -1486,7 +1486,7 @@ msgstr ""
 msgid "Famine of 1693–1694"
 msgstr ""
 
-#: src/Repository/NameRepository.php:492
+#: src/Repository/NameRepository.php:493
 msgid "Father → son"
 msgstr "Far → søn"
 
@@ -2127,7 +2127,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "Flest ægtefæller"
 
-#: src/Repository/NameRepository.php:499
+#: src/Repository/NameRepository.php:500
 msgid "Mother → daughter"
 msgstr "Mor → datter"
 
@@ -3097,9 +3097,9 @@ msgstr ""
 
 #: src/Repository/ChildrenRepository.php:423
 #: src/Repository/ChildrenRepository.php:697
-#: src/Repository/LifeSpanRepository.php:821
-#: src/Repository/LifeSpanRepository.php:828
-#: src/Repository/NameRepository.php:641 src/Repository/NameRepository.php:645
+#: src/Repository/LifeSpanRepository.php:815
+#: src/Repository/LifeSpanRepository.php:822
+#: src/Repository/NameRepository.php:642 src/Repository/NameRepository.php:646
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format
