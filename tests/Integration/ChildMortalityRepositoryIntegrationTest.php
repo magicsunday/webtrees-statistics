@@ -11,10 +11,12 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\DB;
 use MagicSunday\Webtrees\Statistic\Repository\ChildMortalityRepository;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
+use function count;
 
 /**
  * End-to-end test of {@see ChildMortalityRepository} backed by
@@ -311,5 +313,33 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         self::assertSame(5, $byCentury[18]['total']);
         self::assertSame(3, $byCentury[18]['died']);
         self::assertSame(60.0, $byCentury[18]['rate']);
+    }
+
+    /**
+     * The summary and the per-century breakdown count the same pairs, so the
+     * second card after the first costs no query and both cards give on a shared
+     * repository what they give on a repository of their own.
+     */
+    #[Test]
+    public function theTwoCardsReadTheBirthDeathPairsOnlyOnce(): void
+    {
+        $tree = $this->importFixtureTree('child-mortality.ged');
+        $repo = new ChildMortalityRepository($tree);
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        $summary      = $repo->summary();
+        $afterSummary = count(DB::connection()->getQueryLog());
+
+        $centuries      = $repo->byBirthCentury();
+        $afterCenturies = count(DB::connection()->getQueryLog());
+
+        DB::connection()->disableQueryLog();
+
+        self::assertGreaterThan(0, $afterSummary);
+        self::assertSame($afterSummary, $afterCenturies);
+        self::assertEquals((new ChildMortalityRepository($tree))->summary(), $summary);
+        self::assertSame((new ChildMortalityRepository($tree))->byBirthCentury(), $centuries);
     }
 }

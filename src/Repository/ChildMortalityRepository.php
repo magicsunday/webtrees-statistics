@@ -43,7 +43,7 @@ use function round;
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
  * @link    https://github.com/magicsunday/webtrees-statistics/
  */
-final readonly class ChildMortalityRepository
+final class ChildMortalityRepository
 {
     /**
      * WHO/UN standard "under-5 mortality" threshold expressed in julian days.
@@ -63,10 +63,20 @@ final readonly class ChildMortalityRepository
     private const int MIN_COHORT_SIZE = 5;
 
     /**
+     * The counters of the whole tree and of each birth century, kept as plain
+     * integers so that neither a list of pairs nor the rows of the query stay in
+     * memory. Computed on first use and shared by the summary and the
+     * per-century breakdown.
+     *
+     * @var array{total: int, died: int, centuries: array<int, array{total: int, died: int}>}|null
+     */
+    private ?array $tally = null;
+
+    /**
      * @param Tree $tree The tree the statistics are computed for
      */
     public function __construct(
-        private Tree $tree,
+        private readonly Tree $tree,
     ) {
     }
 
@@ -77,7 +87,9 @@ final readonly class ChildMortalityRepository
      */
     public function summary(): ?ChildMortalitySummary
     {
-        return $this->computeRate($this->fetchBirthDeathPairs());
+        $tally = $this->tally();
+
+        return $this->summaryOf($tally['total'], $tally['died']);
     }
 
     /**
@@ -94,36 +106,20 @@ final readonly class ChildMortalityRepository
      */
     public function byBirthCentury(): array
     {
-        $perCentury = [];
-
-        foreach ($this->fetchBirthDeathPairs() as $pair) {
-            $birthYear = $pair['birthYear'];
-
-            if ($birthYear === 0) {
-                continue;
-            }
-
-            $century = CenturyName::fromYear($birthYear);
-
-            $perCentury[$century] ??= [];
-
-            $perCentury[$century][] = [
-                'birthJd' => $pair['birthJd'],
-                'deathJd' => $pair['deathJd'],
-            ];
-        }
+        $perCentury = $this->tally()['centuries'];
 
         ksort($perCentury);
+
         $out = [];
 
-        foreach ($perCentury as $century => $pairs) {
-            $summary = $this->computeRate($pairs);
-
-            if (!$summary instanceof ChildMortalitySummary) {
+        foreach ($perCentury as $century => $counts) {
+            if ($counts['total'] < self::MIN_COHORT_SIZE) {
                 continue;
             }
 
-            if ($summary->total < self::MIN_COHORT_SIZE) {
+            $summary = $this->summaryOf($counts['total'], $counts['died']);
+
+            if (!$summary instanceof ChildMortalitySummary) {
                 continue;
             }
 
@@ -139,43 +135,13 @@ final readonly class ChildMortalityRepository
     }
 
     /**
-     * Compute the child-mortality summary for a list of BIRT + DEAT julian-day
-     * pairs. Pairs whose death julian-day precedes the birth (recording error)
-     * are dropped so they cannot inflate the rate; the caller has already
-     * filtered out individuals without both anchors. Returns null when no valid
-     * pair survives the inner filter so the view can render a "no data"
-     * placeholder rather than a misleading "0 %".
-     *
-     * @param iterable<array{birthJd: int, deathJd: int}> $pairs Iterable of valid BIRT + DEAT julian-day pairs
+     * Build the summary of a count of valid pairs and a count of those that
+     * died before the fifth birthday. Returns null when no valid pair exists so
+     * the view can render a "no data" placeholder rather than a misleading
+     * "0 %".
      */
-    private function computeRate(iterable $pairs): ?ChildMortalitySummary
+    private function summaryOf(int $total, int $died): ?ChildMortalitySummary
     {
-        $total = 0;
-        $died  = 0;
-
-        foreach ($pairs as $pair) {
-            $birthJd = $pair['birthJd'];
-            $deathJd = $pair['deathJd'];
-
-            if ($birthJd <= 0) {
-                continue;
-            }
-
-            if ($deathJd <= 0) {
-                continue;
-            }
-
-            if ($deathJd < $birthJd) {
-                continue;
-            }
-
-            ++$total;
-
-            if (($deathJd - $birthJd) < self::UNDER_FIVE_THRESHOLD_DAYS) {
-                ++$died;
-            }
-        }
-
         if ($total === 0) {
             return null;
         }
@@ -188,19 +154,27 @@ final readonly class ChildMortalityRepository
     }
 
     /**
-     * Pull every individual's BIRT julian-day, DEAT julian-day, and BIRT year
-     * from the `dates` table via a self-join, one row per individual. Every
-     * calendar participates: the julian days are calendar-neutral so the
+     * Count the valid BIRT + DEAT pairs of the tree in one pass, overall and per
+     * birth century. A pair whose death julian-day precedes the birth (recording
+     * error) or that lacks either julian-day is left out so it cannot inflate
+     * the rate. The tree-wide count includes a pair whose birth year converts to
+     * 0, the per-century count skips it because it belongs to no century.
+     *
+     * Every calendar participates: the julian days are calendar-neutral so the
      * under-five span is correct whatever calendar each date was written in, and
      * the birth year is converted to its Gregorian value via {@see GregorianDate}
      * so a non-Gregorian birth lands in the cohort century it actually belongs
      * to. A `GROUP BY` on the individual collapses the two-row encoding of a
      * day-precise range so the cohort counts each child once.
      *
-     * @return list<array{birthJd: int, deathJd: int, birthYear: int}>
+     * @return array{total: int, died: int, centuries: array<int, array{total: int, died: int}>}
      */
-    private function fetchBirthDeathPairs(): array
+    private function tally(): array
     {
+        if ($this->tally !== null) {
+            return $this->tally;
+        }
+
         // A day-precise `BET`/`FROM` range survives the full-date filter — both
         // stored rows carry a non-zero day — so the self-join would pair the
         // one child against both birth (and both death) rows. Group by the
@@ -214,26 +188,48 @@ final readonly class ChildMortalityRepository
                 DateAggregate::min('birth', 'd_year', 'birth_year'),
                 DateAggregate::min('death', 'd_julianday1', 'death_jd'),
             ])
-            ->get();
+            ->cursor();
 
-        $pairs = [];
+        $total     = 0;
+        $died      = 0;
+        $centuries = [];
 
         foreach ($rows as $row) {
-            $birthJd   = RowCast::int($row, 'birth_jd');
-            $deathJd   = RowCast::int($row, 'death_jd');
+            $birthJd = RowCast::int($row, 'birth_jd');
+            $deathJd = RowCast::int($row, 'death_jd');
+
+            if (($birthJd <= 0) || ($deathJd <= 0) || ($deathJd < $birthJd)) {
+                continue;
+            }
+
+            $isUnderFive = ($deathJd - $birthJd) < self::UNDER_FIVE_THRESHOLD_DAYS;
+
+            ++$total;
+
+            if ($isUnderFive) {
+                ++$died;
+            }
+
             $birthYear = GregorianDate::year(
                 RowCast::string($row, 'birth_type'),
                 RowCast::int($row, 'birth_year'),
                 $birthJd,
             );
 
-            $pairs[] = [
-                'birthJd'   => $birthJd,
-                'deathJd'   => $deathJd,
-                'birthYear' => $birthYear,
-            ];
+            if ($birthYear === 0) {
+                continue;
+            }
+
+            $century = CenturyName::fromYear($birthYear);
+
+            $centuries[$century]['total'] = ($centuries[$century]['total'] ?? 0) + 1;
+            $centuries[$century]['died']  = ($centuries[$century]['died'] ?? 0) + ($isUnderFive ? 1 : 0);
         }
 
-        return $pairs;
+        return $this->tally = [
+            'total'     => $total,
+            'died'      => $died,
+            'centuries' => $centuries,
+        ];
     }
 }

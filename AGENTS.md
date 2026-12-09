@@ -207,7 +207,7 @@ which is the shared 3.0 order `Support < Enum < Model, Configuration < Contract 
 | `KinshipRepository` | Known-ancestor distribution + average pedigree completeness (Lacy 1989) |
 | `GenerationDepthRepository` | Tree-wide deepest-line summary backed by the `GenerationDepth` support helper |
 | `IslandRepository` | Connected-component analysis of the parent/child graph — ranks the largest unconnected sub-trees and the dominant-island share for the tree-health STRUCTURE TYPE section |
-| `ChildMortalityRepository` | Under-5 mortality rate per birth century |
+| `ChildMortalityRepository` | Under-5 mortality summary and rate per birth century, both read from one pass over the birth and death pairs that keeps only integer counters in the instance |
 | `PlaceDispersionRepository` | Geographic-dispersion metric — tree-wide average of distinct `2 PLAC` counts per individual, plus the per-individual count distribution |
 | `MarriageMatrixRepository` | Symmetric surname-marriage chord matrix |
 | `AbstractGedcomTagTopNRepository` | Shared scaffolding (`top()`, `countDistinct()`, cache, INDI-iteration template) for the Top-N tag repos below. It reduces each INDI row to the facts the viewer may see before the subclasses harvest values. |
