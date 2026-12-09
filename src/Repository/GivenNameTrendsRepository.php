@@ -13,11 +13,11 @@ namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Tree;
-use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use MagicSunday\Webtrees\Statistic\Payload\GivenNameTrendsPayload;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
+use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameNormalizer;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
@@ -272,40 +272,39 @@ final readonly class GivenNameTrendsRepository
      *
      * The birth year comes from the `dates` table via {@see DedupedEventDates}
      * (one deduplicated lower-bound row per individual) rather than a raw-GEDCOM
-     * scan, so a non-Gregorian/Julian birth (French Republican, Hebrew, …) is
+     * scan, so a non-Gregorian/Julian birth (French Republican, Hebrew, ...) is
      * {@see GregorianDate}-converted to the decade it actually occurred in
-     * instead of being read in its native calendar's year (An XII → decade 10).
+     * instead of being read in its native calendar's year (An XII -> decade 10).
      * Only individuals carrying both a primary given name and a dated birth
-     * contribute; the join drops the rest.
+     * contribute; the individuals without either are dropped.
+     *
+     * The years and the names are read with a query each and matched by
+     * individual in PHP. Joining the deduplicated date set to the name table in
+     * SQL makes the database evaluate that set again for every name row, which
+     * does not finish on a large tree.
      *
      * @return list<array{givn: string, year: int}>
      */
     private function loadIndividualNamesAndYears(): array
     {
-        $treeId = $this->tree->id();
+        $yearByIndividual = [];
 
-        $rows = DedupedEventDates::query($this->tree, 'BIRT')
-            ->join('name', static function (JoinClause $join) use ($treeId): void {
-                $join
-                    ->on('name.n_id', '=', 'event_dates.d_gid')
-                    ->where('name.n_file', '=', $treeId)
-                    ->where('name.n_num', '=', 0)
-                    ->where('name.n_type', '<>', '_MARNM');
-            })
-            ->whereNotNull('name.n_givn')
-            ->where('name.n_givn', '<>', '')
-            ->select([
-                'name.n_givn AS givn',
-                'event_dates.d_type AS d_type',
-                'event_dates.d_year AS d_year',
-                'event_dates.d_julianday1 AS d_julianday1',
-            ])
-            ->get();
+        foreach (DedupedEventDates::gregorianYears($this->tree, 'BIRT') as $xref => $year) {
+            $yearByIndividual[$xref] = $year;
+        }
+
+        $rows = TreeScope::table($this->tree, 'name')
+            ->where('n_num', '=', 0)
+            ->where('n_type', '<>', '_MARNM')
+            ->whereNotNull('n_givn')
+            ->where('n_givn', '<>', '')
+            ->select(['n_id', 'n_givn'])
+            ->cursor();
 
         $out = [];
 
         foreach ($rows as $row) {
-            $givn = RowCast::string($row, 'givn');
+            $givn = RowCast::string($row, 'n_givn');
 
             // Skip the "no given name" placeholder (`@P.N.`); it is not a real
             // name and would otherwise rank as a band of its own in both the
@@ -318,13 +317,15 @@ final readonly class GivenNameTrendsRepository
                 continue;
             }
 
+            $xref = RowCast::string($row, 'n_id');
+
+            if (!isset($yearByIndividual[$xref])) {
+                continue;
+            }
+
             $out[] = [
                 'givn' => $givn,
-                'year' => GregorianDate::year(
-                    RowCast::string($row, 'd_type'),
-                    RowCast::int($row, 'd_year'),
-                    RowCast::int($row, 'd_julianday1'),
-                ),
+                'year' => $yearByIndividual[$xref],
             ];
         }
 

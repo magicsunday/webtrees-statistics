@@ -47,6 +47,7 @@ final readonly class TreeScope
         'families'    => 'f_file',
         'dates'       => 'd_file',
         'link'        => 'l_file',
+        'name'        => 'n_file',
         'places'      => 'p_file',
         'sources'     => 's_file',
         'media'       => 'm_file',
