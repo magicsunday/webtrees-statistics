@@ -16,6 +16,7 @@ use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRepository;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use PHPUnit\Framework\Attributes\Test;
@@ -84,7 +85,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $buckets = (new FamilyRepository($tree))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new DatedEvents($tree)))->classifyLivingIndividuals();
 
         self::assertSame(5, array_sum($buckets));
     }
@@ -100,7 +101,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(
             ['living' => 5, 'deceased' => 4],
-            (new FamilyRepository($tree))->countLivingAndDeceased(),
+            (new FamilyRepository($tree, new DatedEvents($tree)))->countLivingAndDeceased(),
         );
     }
 
@@ -113,7 +114,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap()))->livingByAgeBand();
+        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree)))->livingByAgeBand();
 
         self::assertSame(
             3,
@@ -131,7 +132,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $entries = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap()))->topOldestLiving(10);
+        $entries = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree)))->topOldestLiving(10);
 
         self::assertSame(
             ['I7', 'I2'],
@@ -177,7 +178,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(
             ['current' => 0, 'divorced' => 0, 'widowed' => 1, 'single' => 0, 'unknown' => 0],
-            (new FamilyRepository($tree))->classifyLivingIndividuals(),
+            (new FamilyRepository($tree, new DatedEvents($tree)))->classifyLivingIndividuals(),
         );
     }
 

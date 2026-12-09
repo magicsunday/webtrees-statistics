@@ -16,6 +16,7 @@ use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\DivorceRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
@@ -36,7 +37,7 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
     private function repository(Tree $tree): DivorceRepository
     {
-        return new DivorceRepository($tree);
+        return new DivorceRepository($tree, new DatedEvents($tree));
     }
 
     /**

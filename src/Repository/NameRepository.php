@@ -25,7 +25,7 @@ use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Payload\LineChartPayload;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CenturySpan;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
-use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameNormalizer;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
@@ -36,7 +36,6 @@ use function array_intersect;
 use function array_keys;
 use function array_map;
 use function count;
-use function iterator_to_array;
 use function round;
 use function usort;
 
@@ -109,10 +108,12 @@ final class NameRepository
     private array $givenNameFoldCache = [];
 
     /**
-     * @param Tree $tree The tree whose names to aggregate
+     * @param Tree        $tree        The tree whose names to aggregate
+     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
         private readonly Tree $tree,
+        private readonly DatedEvents $datedEvents,
     ) {
     }
 
@@ -452,7 +453,7 @@ final class NameRepository
         // Resolve every child's lower-bound birth year once, keyed by xref, and
         // look the century up in PHP instead of joining the grouped subquery per
         // family row.
-        $birthYears = iterator_to_array(DedupedEventDates::gregorianYears($this->tree, 'BIRT'), true);
+        $birthYears = $this->datedEvents->gregorianYears('BIRT');
 
         $fatherSon      = $this->passdownPairsByCentury(Sex::Male->spouseColumn(), Sex::Male->value, $birthYears);
         $motherDaughter = $this->passdownPairsByCentury(Sex::Female->spouseColumn(), Sex::Female->value, $birthYears);
@@ -534,7 +535,7 @@ final class NameRepository
      *
      * The child's birth century is resolved from `$birthYears` — the
      * deduplicated lower-bound year per individual read by
-     * {@see DedupedEventDates::gregorianYears()} — so an imprecise `BET`/`FROM` birth — two
+     * {@see DatedEvents::gregorianYears()} — so an imprecise `BET`/`FROM` birth — two
      * stored rows — places the pair in its lower-bound century once rather than
      * counting it twice and, on a century-straddling range, inventing a phantom
      * second-century slot. A child whose xref is absent from the map has no

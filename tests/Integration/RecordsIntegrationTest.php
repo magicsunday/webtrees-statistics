@@ -23,6 +23,7 @@ use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParenthoodRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_filter;
@@ -71,7 +72,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestDeceasedPicksTheLongestLifespan(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap()))->oldestDeceasedRecord();
+        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree)))->oldestDeceasedRecord();
 
         self::assertNotNull($record);
         self::assertSame('I1', $record->individual->xref());
@@ -89,7 +90,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestLivingSkipsImplausibleAgeAndPicksTheOldestPlausible(): void
     {
         $tree   = $this->importFixtureTree('oldest-living-record.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap()))->oldestLivingRecord();
+        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree)))->oldestLivingRecord();
 
         self::assertNotNull($record);
         self::assertSame('LB', $record->individual->xref(), 'the 1700 birth exceeds the alive-age cap and is skipped; LB is the oldest plausible living individual');
@@ -106,7 +107,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestLivingLeavesOutAFutureBirth(): void
     {
         $tree       = $this->importFixtureTree('oldest-living-future-birth.ged');
-        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap());
+        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree));
 
         $xrefs = array_map(static fn (RankingEntry $entry): string => $entry->xref, $repository->topOldestLiving(10));
 
@@ -122,7 +123,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function longestMarriagePicksFiftyFiveYearMarriage(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree))->longestMarriageRecord();
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->longestMarriageRecord();
 
         self::assertNotNull($record);
         self::assertSame('F1', $record->family->xref());
@@ -139,7 +140,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function longestMarriageFallsBackPastAnImplausibleSpan(): void
     {
         $tree   = $this->importFixtureTree('record-implausible-marriage-duration.ged');
-        $record = (new MarriageRepository($tree))->longestMarriageRecord();
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->longestMarriageRecord();
 
         self::assertNotNull($record);
         self::assertSame('F1', $record->family->xref());
@@ -154,7 +155,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function shortestMarriagePicksTheNinetyFiveDayMarriage(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree))->shortestMarriageRecord();
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->shortestMarriageRecord();
 
         self::assertNotNull($record);
         self::assertSame('F3', $record->family->xref());
@@ -171,7 +172,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function marriageDurationRecordsBreakTieByLowestXref(): void
     {
         $tree = $this->importFixtureTree('record-tie-marriage-duration.ged');
-        $repo = new MarriageRepository($tree);
+        $repo = new MarriageRepository($tree, new DatedEvents($tree));
 
         $longest = $repo->longestMarriageRecord();
         self::assertNotNull($longest);
@@ -291,7 +292,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function mostSpousesPicksThePolygamist(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree))->mostSpousesRecord();
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->mostSpousesRecord();
 
         self::assertNotNull($record);
         self::assertSame('I18', $record->individual->xref());
@@ -309,7 +310,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function mostSpousesRecordBreaksTieByLowestXref(): void
     {
         $tree   = $this->importFixtureTree('record-tie-spouses-children.ged');
-        $record = (new MarriageRepository($tree))->mostSpousesRecord();
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->mostSpousesRecord();
 
         self::assertNotNull($record);
         self::assertSame('M1', $record->individual->xref());
@@ -342,7 +343,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function youngestHusbandAtMarriagePicksTheTwentyFiveYearOld(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree))->youngestSpouseAtMarriageRecord('M');
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->youngestSpouseAtMarriageRecord('M');
 
         self::assertNotNull($record);
         self::assertSame('I3', $record->individual->xref());
@@ -358,7 +359,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestHusbandAtMarriagePicksTheThirtyYearOld(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree))->oldestSpouseAtMarriageRecord('M');
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->oldestSpouseAtMarriageRecord('M');
 
         self::assertNotNull($record);
         self::assertSame('I5', $record->individual->xref());
@@ -372,7 +373,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function youngestWifeAtMarriagePicksTheTwentyYearOld(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree))->youngestSpouseAtMarriageRecord('F');
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->youngestSpouseAtMarriageRecord('F');
 
         self::assertNotNull($record);
         self::assertSame('I4', $record->individual->xref());
@@ -386,7 +387,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestWifeAtMarriagePicksTheTwentyFiveYearOld(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree))->oldestSpouseAtMarriageRecord('F');
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->oldestSpouseAtMarriageRecord('F');
 
         self::assertNotNull($record);
         self::assertSame('I6', $record->individual->xref());
@@ -406,7 +407,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestHusbandRecordIgnoresRangedMarriageUpperBound(): void
     {
         $tree   = $this->importFixtureTree('spouse-record-ranged-marriage.ged');
-        $record = (new MarriageRepository($tree))->oldestSpouseAtMarriageRecord('M');
+        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->oldestSpouseAtMarriageRecord('M');
 
         self::assertNotNull($record);
         self::assertSame('I1', $record->individual->xref(), 'The ranged marriage must not invent a 60-year-old husband');
@@ -466,7 +467,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function topOldestLivingBreaksTiesByXref(): void
     {
         $tree       = $this->importFixtureTree('oldest-ties.ged');
-        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap());
+        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree));
 
         $xrefs = array_map(static fn (RankingEntry $entry): string => $entry->xref, $repository->topOldestLiving(2));
 
@@ -483,7 +484,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function theOldestLivingQueryOrdersEqualBirthDaysByXref(): void
     {
         $tree       = $this->importFixtureTree('oldest-ties.ged');
-        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap());
+        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree));
 
         Capsule::connection()->enableQueryLog();
         $repository->topOldestLiving(2);
@@ -508,7 +509,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestLivingRecordBreaksTiesByXref(): void
     {
         $tree   = $this->importFixtureTree('oldest-ties.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap()))->oldestLivingRecord();
+        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree)))->oldestLivingRecord();
 
         self::assertNotNull($record);
         self::assertSame('T1', $record->individual->xref(), 'equal birth dates are resolved by XREF');
@@ -524,7 +525,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestDeceasedRecordPrefersMoreWholeYearsOverTheXrefOfAnEqualSpan(): void
     {
         $tree   = $this->importFixtureTree('oldest-deceased-years.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap()))->oldestDeceasedRecord();
+        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree)))->oldestDeceasedRecord();
 
         self::assertNotNull($record);
         self::assertSame('D2', $record->individual->xref(), 'the shown age decides before the XREF');
@@ -540,7 +541,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestDeceasedRecordPrefersTheLongerSpanOverTheXrefOfEqualYears(): void
     {
         $tree   = $this->importFixtureTree('oldest-deceased-span.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap()))->oldestDeceasedRecord();
+        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree)))->oldestDeceasedRecord();
 
         self::assertNotNull($record);
         self::assertSame('D2', $record->individual->xref(), 'the exact span decides before the XREF');
@@ -555,7 +556,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestDeceasedRecordBreaksTiesByXref(): void
     {
         $tree   = $this->importFixtureTree('oldest-ties.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsDataWithTiesInReverseXrefOrder($tree), new IsoCountryMap()))->oldestDeceasedRecord();
+        $record = (new LifeSpanRepository($tree, $this->statisticsDataWithTiesInReverseXrefOrder($tree), new IsoCountryMap(), new DatedEvents($tree)))->oldestDeceasedRecord();
 
         self::assertNotNull($record);
         self::assertSame('D1', $record->individual->xref(), 'equal lifespans are resolved by XREF');

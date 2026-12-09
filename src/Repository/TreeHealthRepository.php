@@ -18,6 +18,7 @@ use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Model\Metric\RateCount;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
@@ -50,10 +51,12 @@ final readonly class TreeHealthRepository
     private const int MIN_CENTURY_SAMPLE = 5;
 
     /**
-     * @param Tree $tree The tree the statistics are computed for
+     * @param Tree        $tree        The tree the statistics are computed for
+     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
         private Tree $tree,
+        private DatedEvents $datedEvents,
     ) {
     }
 
@@ -119,9 +122,7 @@ final readonly class TreeHealthRepository
         // its single lower-bound representative row — the d_type, d_year and
         // d_julianday1 are then coherent (taken from one row), which independent
         // `MIN()`s over a multi-calendar individual would not guarantee.
-        $birthRows = DedupedEventDates::query($this->tree, 'BIRT')
-            ->select(['d_gid', 'd_type', 'd_year', 'd_julianday1'])
-            ->get();
+        $births = $this->datedEvents->forFact('BIRT');
 
         // SOUR links anchored at individuals only — join filters out
         // l_from values that reference families, media, notes, or
@@ -147,17 +148,14 @@ final readonly class TreeHealthRepository
 
         $perCentury = [];
 
-        foreach ($birthRows as $birthRow) {
+        foreach ($births->dates() as $birth) {
+            $individualId = $birth->id;
+
             // The century key is the GREGORIAN birth year: native d_year for
             // Gregorian/Julian, the lower-bound julian day converted otherwise.
-            $birthYear = GregorianDate::year(
-                RowCast::string($birthRow, 'd_type'),
-                RowCast::int($birthRow, 'd_year'),
-                RowCast::int($birthRow, 'd_julianday1'),
-            );
+            $birthYear = GregorianDate::year($birth->type, $birth->year, $birth->julianDay);
 
-            $individualId = RowCast::string($birthRow, 'd_gid');
-            $century      = CenturyName::fromYear($birthYear);
+            $century = CenturyName::fromYear($birthYear);
 
             $perCentury[$century] ??= ['total' => 0, 'sourced' => 0];
 

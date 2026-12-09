@@ -11,13 +11,11 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
-use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Aggregator\EventCenturyTally;
 use MagicSunday\Webtrees\Statistic\Aggregator\EventMonthTally;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Calc\ZodiacSigns;
-use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 
 use function array_fill_keys;
 
@@ -35,10 +33,10 @@ use function array_fill_keys;
 final readonly class EventRepository
 {
     /**
-     * @param Tree $tree The tree the statistics are computed for
+     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
-        private Tree $tree,
+        private DatedEvents $datedEvents,
     ) {
     }
 
@@ -54,7 +52,7 @@ final readonly class EventRepository
      */
     public function eventsByCentury(string $fact): array
     {
-        return EventCenturyTally::countByCentury($this->tree, $fact);
+        return EventCenturyTally::countByCentury($this->datedEvents->forFact($fact));
     }
 
     /**
@@ -69,7 +67,7 @@ final readonly class EventRepository
      */
     public function eventsByMonth(string $fact): array
     {
-        return EventMonthTally::countByMonth($this->tree, $fact);
+        return EventMonthTally::countByMonth($this->datedEvents->forFact($fact));
     }
 
     /**
@@ -95,21 +93,19 @@ final readonly class EventRepository
      */
     public function getBirthsByZodiacSign(): array
     {
-        $rows = DedupedEventDates::query($this->tree, 'BIRT')
-            ->where('d_mon', '<>', 0)
-            ->where('d_day', '<>', 0)
-            ->select(['d_type', 'd_year', 'd_mon', 'd_day', 'd_julianday1'])
-            ->get();
-
         $counts = array_fill_keys(ZodiacSigns::keys(), 0);
 
-        foreach ($rows as $row) {
+        foreach ($this->datedEvents->forFact('BIRT')->dates() as $birth) {
+            if (($birth->month === 0) || ($birth->day === 0)) {
+                continue;
+            }
+
             [, $month, $day] = GregorianDate::fromEventRow(
-                RowCast::string($row, 'd_type'),
-                RowCast::int($row, 'd_year'),
-                RowCast::int($row, 'd_mon'),
-                RowCast::int($row, 'd_day'),
-                RowCast::int($row, 'd_julianday1'),
+                $birth->type,
+                $birth->year,
+                $birth->month,
+                $birth->day,
+                $birth->julianDay,
             );
 
             $sign          = ZodiacSigns::signFor($month, $day);

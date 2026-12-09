@@ -41,8 +41,8 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\HistogramTrim;
 use MagicSunday\Webtrees\Statistic\Support\Calc\MortalityAnomalies;
 use MagicSunday\Webtrees\Statistic\Support\Database\BirthDeathPairsQuery;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
-use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
@@ -164,14 +164,16 @@ final readonly class LifeSpanRepository
     private const int MIN_DEATHS_PER_COUNTRY = 2;
 
     /**
-     * @param Tree           $tree   The tree the statistics are computed for
-     * @param StatisticsData $data   Core accessor that already exposes the queries we need
-     * @param IsoCountryMap  $isoMap Resolves death-place strings to ISO-3166-1 alpha-2 country codes
+     * @param Tree           $tree        The tree the statistics are computed for
+     * @param StatisticsData $data        Core accessor that already exposes the queries we need
+     * @param IsoCountryMap  $isoMap      Resolves death-place strings to ISO-3166-1 alpha-2 country codes
+     * @param DatedEvents    $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
         private Tree $tree,
         private StatisticsData $data,
         private IsoCountryMap $isoMap,
+        private DatedEvents $datedEvents,
     ) {
     }
 
@@ -217,18 +219,10 @@ final readonly class LifeSpanRepository
      */
     public function birthsByDecade(): array
     {
-        $rows = DedupedEventDates::query($this->tree, 'BIRT')
-            ->select(['d_type', 'd_year', 'd_julianday1'])
-            ->get();
-
         $byDecade = [];
 
-        foreach ($rows as $row) {
-            $year = GregorianDate::year(
-                RowCast::string($row, 'd_type'),
-                RowCast::int($row, 'd_year'),
-                RowCast::int($row, 'd_julianday1'),
-            );
+        foreach ($this->datedEvents->forFact('BIRT')->dates() as $birth) {
+            $year = GregorianDate::year($birth->type, $birth->year, $birth->julianDay);
 
             $decade            = intdiv($year, 10) * 10;
             $byDecade[$decade] = ($byDecade[$decade] ?? 0) + 1;
@@ -496,7 +490,7 @@ final readonly class LifeSpanRepository
      */
     public function deathWinterPeakScore(): ?WinterPeakScore
     {
-        $monthCounts = EventMonthTally::countByMonth($this->tree, 'DEAT');
+        $monthCounts = EventMonthTally::countByMonth($this->datedEvents->forFact('DEAT'));
 
         // The tally already drops month-less deaths and counts each
         // deceased individual once (a ranged DEAT would otherwise split
@@ -1067,22 +1061,21 @@ final readonly class LifeSpanRepository
         // `d_year` (Hebrew 5784, An XII) is not comparable to `$currentYear`.
         $currentYear = getdate()['year'];
 
-        $rows = DedupedEventDates::query($this->tree, $fact)
-            ->where('d_mon', '>=', 1)
-            ->select(['d_type', 'd_year', 'd_mon', 'd_day', 'd_julianday1'])
-            ->get();
-
         /** @var list<array{year: int, month: int}> $events */
         $events = [];
         $years  = [];
 
-        foreach ($rows as $row) {
+        foreach ($this->datedEvents->forFact($fact)->dates() as $date) {
+            if ($date->month < 1) {
+                continue;
+            }
+
             [$year, $month] = GregorianDate::fromEventRow(
-                RowCast::string($row, 'd_type'),
-                RowCast::int($row, 'd_year'),
-                RowCast::int($row, 'd_mon'),
-                RowCast::int($row, 'd_day'),
-                RowCast::int($row, 'd_julianday1'),
+                $date->type,
+                $date->year,
+                $date->month,
+                $date->day,
+                $date->julianDay,
             );
 
             // Drop a non-physical future lower bound (a typo dated past today),

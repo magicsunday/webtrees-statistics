@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use MagicSunday\Webtrees\Statistic\Repository\EventRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
@@ -43,7 +44,7 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getBirthsByZodiacSignBucketsAndDropsUndatedDays(): void
     {
         $tree   = $this->importFixtureTree('events.ged');
-        $result = (new EventRepository($tree))->getBirthsByZodiacSign();
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
 
         // Every sign always present so the chart stays stable.
         self::assertCount(12, $result);
@@ -71,7 +72,7 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getBirthsByZodiacSignCountsEachRangedBirthOnce(): void
     {
         $tree   = $this->importFixtureTree('zodiac-dedup.ged');
-        $result = (new EventRepository($tree))->getBirthsByZodiacSign();
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
 
         self::assertSame(1, $result['Capricornus'] ?? null, 'Ranged birth counts once in its lower-bound sign');
         self::assertSame(0, $result['Aquarius'] ?? null, 'Upper bound never spawns a second tally');
@@ -90,7 +91,7 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getBirthsByZodiacSignPlacesTheAriesTaurusBoundaryPerWikipedia(): void
     {
         $tree   = $this->importFixtureTree('zodiac-boundary.ged');
-        $result = (new EventRepository($tree))->getBirthsByZodiacSign();
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
 
         self::assertSame(1, $result['Aries'] ?? null, '20 April is the last Aries day');
         self::assertSame(1, $result['Taurus'] ?? null, '21 April is the first Taurus day');
@@ -111,7 +112,7 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getBirthsByZodiacSignConvertsNonGregorianDatesToTheirGregorianSign(): void
     {
         $tree   = $this->importFixtureTree('zodiac-non-gregorian.ged');
-        $result = (new EventRepository($tree))->getBirthsByZodiacSign();
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
 
         self::assertSame(2, $result['Libra'] ?? null, '24 September 1803 (1 Vendémiaire An XII) is Libra');
         self::assertSame(0, $result['Capricornus'] ?? null, 'The native month/day (1/1) is not read as Capricornus');

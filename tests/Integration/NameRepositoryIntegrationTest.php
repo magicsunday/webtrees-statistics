@@ -15,6 +15,7 @@ use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Enum\Sex;
 use MagicSunday\Webtrees\Statistic\Repository\NameRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
@@ -43,7 +44,7 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
     private function repository(Tree $tree): NameRepository
     {
-        return new NameRepository($tree);
+        return new NameRepository($tree, new DatedEvents($tree));
     }
 
     /**

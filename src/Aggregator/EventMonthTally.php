@@ -11,10 +11,9 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Aggregator;
 
-use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Database\EventDateSet;
 use MagicSunday\Webtrees\Statistic\Support\Locale\MonthName;
 
 use function ksort;
@@ -54,27 +53,25 @@ final readonly class EventMonthTally
      * keyed by the GEDCOM three-letter month code. Month-less records are
      * excluded.
      *
-     * @param Tree   $tree The tree whose events to count
-     * @param string $fact The GEDCOM fact tag (e.g. `BIRT`, `DEAT`, `DIV`)
+     * @param EventDateSet $dates The dated events of the fact (`BIRT`, `DEAT`, `DIV`, ...)
      *
      * @return array<string, int>
      */
-    public static function countByMonth(Tree $tree, string $fact): array
+    public static function countByMonth(EventDateSet $dates): array
     {
-        $rows = DedupedEventDates::query($tree, $fact)
-            ->where('d_mon', '<>', 0)
-            ->select(['d_type', 'd_year', 'd_mon', 'd_day', 'd_julianday1'])
-            ->get();
-
         $byMonth = [];
 
-        foreach ($rows as $row) {
+        foreach ($dates->dates() as $date) {
+            if ($date->month === 0) {
+                continue;
+            }
+
             [, $month] = GregorianDate::fromEventRow(
-                RowCast::string($row, 'd_type'),
-                RowCast::int($row, 'd_year'),
-                RowCast::int($row, 'd_mon'),
-                RowCast::int($row, 'd_day'),
-                RowCast::int($row, 'd_julianday1'),
+                $date->type,
+                $date->year,
+                $date->month,
+                $date->day,
+                $date->julianDay,
             );
 
             $byMonth[$month] = ($byMonth[$month] ?? 0) + 1;
