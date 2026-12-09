@@ -146,6 +146,33 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
+     * A qualified death date that names a day (after, before, between) is stored
+     * with that day, so the date index cannot tell it from an exact date and it
+     * counts like one, as in the statistics of webtrees core. The card text says
+     * so. Three children with such a death and one with an exact death, all
+     * within five years of the birth, and one exact survivor give four deaths
+     * among five children.
+     */
+    #[Test]
+    public function summaryCountsQualifiedDeathDatesThatNameADay(): void
+    {
+        $records = '';
+
+        foreach (['AFT 5 MAY 1901', 'BEF 5 MAY 1901', 'BET 5 MAY 1901 AND 5 JUN 1901', '5 MAY 1901'] as $index => $death) {
+            $records .= "0 @D{$index}@ INDI\n1 BIRT\n2 DATE 1 MAR 1900\n1 DEAT\n2 DATE {$death}\n";
+        }
+
+        $records .= "0 @S1@ INDI\n1 BIRT\n2 DATE 1 MAR 1900\n1 DEAT\n2 DATE 1 MAR 1920\n";
+
+        $tree   = $this->importGedcomTree('child-mortality-qualified', "0 HEAD\n1 CHAR UTF-8\n" . $records . "0 TRLR\n");
+        $result = (new ChildMortalityRepository($tree))->summary();
+
+        self::assertNotNull($result);
+        self::assertSame(5, $result->total);
+        self::assertSame(4, $result->died);
+    }
+
+    /**
      * A day-precise `BET 5 JAN 1900 AND 20 JAN 1900` birth survives the
      * full-date filter — both stored rows carry a non-zero day and month — so
      * it slips past the year-only / modifier guard that catches the coarser

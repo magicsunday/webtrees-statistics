@@ -50,16 +50,17 @@ final readonly class BirthDeathPairsQuery
      * Pass `$requireFullDate = true` when the consumer evaluates the
      * BIRT-to-DEAT diff day-precisely (e.g. the child-mortality under-5
      * threshold). The flag drops year-only / month-only records and the BEF /
-     * AFT / ABT / BET..AND / FROM..TO modifier rows that webtrees writes with
-     * `d_day = 0` plus a synthesised default julian-day — the modifier rows
-     * would otherwise produce phantom under-5 entries from the 01.01.YYYY
-     * anchor, and BET..AND / FROM..TO would additionally double-count the same
-     * individual via their two-row encoding. The flag only catches the
-     * `d_day = 0` ranges, though: a DAY-precise range (`BET 5 JAN AND 20 JAN`)
-     * writes two rows that both carry a non-zero day and survive it, so a
-     * consumer that joins this template still has to collapse per individual
-     * (e.g. `GROUP BY i_id` with `MIN(d_julianday1)`) to avoid the
-     * double-count. Year-granularity consumers (mean lifespan, age
+     * AFT / ABT / BET..AND / FROM..TO modifier rows that have no day, which
+     * webtrees writes with `d_day = 0` plus a synthesised default julian-day.
+     * Those rows would otherwise produce phantom under-5 entries from the
+     * 01.01.YYYY anchor, and BET..AND / FROM..TO would additionally double-count
+     * the same individual via their two-row encoding. The flag only catches the
+     * `d_day = 0` rows, though. A qualified date that names a day (`AFT 5 MAY
+     * 1901`) is stored like an exact date and passes, and a DAY-precise range
+     * (`BET 5 JAN AND 20 JAN`) writes two rows that both carry a non-zero day
+     * and survive it, so a consumer that joins this template still has to
+     * collapse per individual (e.g. `GROUP BY i_id` with `MIN(d_julianday1)`)
+     * to avoid the double-count. Year-granularity consumers (mean lifespan, age
      * distribution) leave the flag at its `false` default so their cohorts keep
      * the historical-era modifier rows.
      */
