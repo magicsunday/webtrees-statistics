@@ -426,9 +426,9 @@ final readonly class FamilyRepository
      * imprecise date, which webtrees stores as two bound rows, counts once. A
      * death before the year 1 of the common era is left out, because a cluster
      * stands for one calendar year of the common era, unlike the century cohorts
-     * of the lifespan and name cards that keep such years. The rows are read
-     * with a query of their own and matched in PHP instead of being joined to
-     * the family rows, see {@see DatedEvents::gregorianYears()}.
+     * of the lifespan and name cards that keep such years. The years come from
+     * the request-scoped {@see DatedEvents::gregorianYears()} set and are
+     * matched in PHP instead of being joined to the family rows.
      *
      * @return array<string, int>
      */

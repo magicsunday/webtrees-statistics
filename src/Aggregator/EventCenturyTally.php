@@ -26,9 +26,9 @@ use function ksort;
  * noun. Replaces webtrees core's `StatisticsData::countEventsByCentury()`
  * for the births / deaths / weddings / divorces histograms: core counts raw
  * `dates` rows, so a range date (`BET..AND` / `FROM..TO`) is double-counted and
- * may split across two centuries. Sourcing the count from
- * {@see DedupedEventDates} collapses each record to its lower-bound row first,
- * and {@see GregorianDate} converts a non-Gregorian/Julian date (French
+ * may split across two centuries. The set that the count runs over holds one
+ * lower-bound row per record, collapsed by {@see DedupedEventDates}, and
+ * {@see GregorianDate} converts a non-Gregorian/Julian date (French
  * Republican, Hebrew, …) to its Gregorian year so it lands in the century it
  * actually occurred in rather than being excluded.
  *

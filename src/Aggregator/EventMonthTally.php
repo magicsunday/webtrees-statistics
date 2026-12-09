@@ -25,8 +25,8 @@ use function ksort;
  * deaths / divorces by-month cards and the death-seasonality (winter-peak)
  * score: core counts raw `dates` rows, so a month-spanning range date
  * (`BET DEC … AND JAN …`) is double-counted and split across two months.
- * Sourcing the count from {@see DedupedEventDates} collapses each record to its
- * lower-bound row first, and {@see GregorianDate} converts a non-Gregorian/Julian
+ * The set that the count runs over holds one lower-bound row per record,
+ * collapsed by {@see DedupedEventDates}, and {@see GregorianDate} converts a non-Gregorian/Julian
  * date to its Gregorian month so it is counted in the month it actually occurred
  * in rather than being excluded or read in the foreign calendar's month index.
  *
