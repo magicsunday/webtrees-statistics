@@ -236,6 +236,56 @@ final class FamilyRepositoryClassifierTest extends TestCase
     }
 
     /**
+     * A marriage line without any partner reference leaves the person unknown,
+     * because the marriage cannot be judged without the partner.
+     */
+    #[Test]
+    public function marriageWithoutPartnerReferenceClassifiesAsUnknown(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', null, "\n0 @F1@ FAM\n1 MARR\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, []);
+
+        self::assertSame(MaritalBucket::Unknown, $bucket);
+    }
+
+    /**
+     * A divorce elsewhere decides the bucket, the family without a marriage
+     * line does not pull the person to unknown.
+     */
+    #[Test]
+    public function aDivorceWinsOverAFamilyWithoutAMarriageLine(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', 'I2', "\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n"),
+            new FamilyRow('I1', 'I1', 'I3', "\n0 @F2@ FAM\n1 MARR\n1 DIV\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, ['I2' => false, 'I3' => false]);
+
+        self::assertSame(MaritalBucket::Divorced, $bucket);
+    }
+
+    /**
+     * A deceased spouse elsewhere decides the bucket, the family without a
+     * marriage line does not pull the person to unknown.
+     */
+    #[Test]
+    public function aWidowhoodWinsOverAFamilyWithoutAMarriageLine(): void
+    {
+        $rows = [
+            new FamilyRow('I1', 'I1', 'I2', "\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n"),
+            new FamilyRow('I1', 'I1', 'I3', "\n0 @F2@ FAM\n1 MARR\n"),
+        ];
+
+        $bucket = $this->invokeClassify($rows, ['I2' => false, 'I3' => true]);
+
+        self::assertSame(MaritalBucket::Widowed, $bucket);
+    }
+
+    /**
      * A `_NMR` family (Brothers-Keeper "not married") must NOT be treated as a
      * marriage even though Gedcom::MARRIAGE_EVENTS lists it. The survivor stays
      * in the single bucket.
