@@ -200,7 +200,7 @@ which is the shared 3.0 order `Support < Enum < Model, Configuration < Contract 
 | `LifeSpanRepository` | Age-at-death histogram, oldest deceased / living, age-band donut, seasonality scoring, lifespan-by-sex×century, mortality-anomaly years (rolling-window z-score, annotated with coinciding historical events) |
 | `MarriageRepository` | Age at marriage M+F, duration, couple age-gap, weddings century+month |
 | `DivorceRepository` | Divorces by century / month, age at divorce M+F, divorce rate per MARR cohort |
-| `ChildrenRepository` | Children-per-family histogram, sibling-age-gap, family-size composition by decade, average family size by century, multiple-birth rate by century, childless donut, first-children-by-month |
+| `ChildrenRepository` | Children-per-family histogram, sibling-age-gap, family-size composition by decade, average family size by century, multiple-birth rate by century, childless donut, first-children-by-month, the multiple-birth rate and the sibling age gaps read the dated children once per repository instance |
 | `FamilyRankingRepository` | Top-10 largest families, top-10 families by grandchild count, most-children-per-person record, largest-family record (entity podiums as `list<RankingEntry>`) |
 | `ParenthoodRepository` | Age-at-first-child distributions per sex, parent-of-first-child records |
 | `EndogamyRepository` | Couple-pairs sharing a common ancestor within a configurable depth; emits a typed `EndogamyRate` |

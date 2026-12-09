@@ -31,13 +31,13 @@ use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\MonthName;
 
+use function array_column;
 use function array_combine;
 use function array_fill_keys;
 use function array_filter;
 use function array_keys;
 use function array_map;
 use function array_sum;
-use function array_values;
 use function count;
 use function intdiv;
 use function ksort;
@@ -59,7 +59,7 @@ use function usort;
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
  * @link    https://github.com/magicsunday/webtrees-statistics/
  */
-final readonly class ChildrenRepository
+final class ChildrenRepository
 {
     /**
      * Children-per-family histogram is integer-bucketed: 0 child, 1 child, 2
@@ -111,12 +111,20 @@ final readonly class ChildrenRepository
     private const int MULTI_BIRTH_MAX_DAY_GAP = 1;
 
     /**
+     * The lower-bound birth of every dated child by family and child, read once
+     * for the multiple-birth rate and the sibling age gaps.
+     *
+     * @var array<string, array<string, array{jd: int, type: string, year: int}>>|null
+     */
+    private ?array $datedChildren = null;
+
+    /**
      * @param Tree           $tree The tree the statistics are computed for
      * @param StatisticsData $data Core accessor (averageChildrenPerFamily, countFamiliesWithNoChildren)
      */
     public function __construct(
-        private Tree $tree,
-        private StatisticsData $data,
+        private readonly Tree $tree,
+        private readonly StatisticsData $data,
     ) {
     }
 
@@ -469,72 +477,27 @@ final readonly class ChildrenRepository
      */
     public function multipleBirthRateByCentury(): LineChartPayload
     {
-        $rows = TreeScope::table($this->tree, 'link')
-            ->where('l_type', '=', 'FAMC')
-            ->join('dates AS birth', static function (JoinClause $join): void {
-                DateJoin::on($join, 'birth', 'l_file', 'l_from', 'BIRT', null, true);
-            })
-            ->select([
-                'l_from AS child_id',
-                'l_to AS family_id',
-                'birth.d_type AS birth_type',
-                'birth.d_year AS birth_year',
-                'birth.d_julianday1 AS birth_jd',
-            ])
-            ->get();
-
         /** @var array<string, int> $yearByChild */
         $yearByChild = [];
 
         /** @var array<string, array<string, int>> $perFamily Family id → child id → lower-bound birth julian day */
         $perFamily = [];
 
-        foreach ($rows as $row) {
-            $childId = RowCast::string($row, 'child_id');
-            $famId   = RowCast::string($row, 'family_id');
-            $birthJd = RowCast::int($row, 'birth_jd');
+        foreach ($this->datedChildren() as $famId => $births) {
+            foreach ($births as $childId => $birth) {
+                // Bucket by the GREGORIAN birth year: native d_year for
+                // Gregorian/Julian, the julian day converted otherwise. Only the
+                // degenerate unparseable year 0 is then dropped — BCE (negative)
+                // years fold into negative centuries through CenturyName::fromYear().
+                $year = GregorianDate::year($birth['type'], $birth['year'], $birth['jd']);
 
-            if ($childId === '') {
-                continue;
+                if ($year === 0) {
+                    continue;
+                }
+
+                $yearByChild[$childId]       = $year;
+                $perFamily[$famId][$childId] = $birth['jd'];
             }
-
-            if ($famId === '') {
-                continue;
-            }
-
-            // The julian day is the date-presence guard (positive for every real
-            // date, BCE included; 0 is the date-less sentinel).
-            if ($birthJd <= 0) {
-                continue;
-            }
-
-            // Collapse to one BIRT row per child: a child dated in two calendars
-            // (a same-day Gregorian/Julian transcription) or with a day-precise
-            // `BET`/`FROM` range writes more than one row, and without this the
-            // cluster walk below would read those rows as separate siblings and
-            // fabricate a multiple birth out of a singleton. Keep the lower-bound
-            // (minimum julian day) row so each child clusters once and its bucket
-            // year is read from that same row.
-            if (isset($perFamily[$famId][$childId]) && ($birthJd >= $perFamily[$famId][$childId])) {
-                continue;
-            }
-
-            // Bucket by the GREGORIAN birth year: native d_year for
-            // Gregorian/Julian, the julian day converted otherwise. Only the
-            // degenerate unparseable year 0 is then dropped — BCE (negative)
-            // years fold into negative centuries through CenturyName::fromYear().
-            $year = GregorianDate::year(
-                RowCast::string($row, 'birth_type'),
-                RowCast::int($row, 'birth_year'),
-                $birthJd,
-            );
-
-            if ($year === 0) {
-                continue;
-            }
-
-            $yearByChild[$childId]       = $year;
-            $perFamily[$famId][$childId] = $birthJd;
         }
 
         /** @var array<int, int> $totalsByCentury */
@@ -555,7 +518,7 @@ final readonly class ChildrenRepository
         $clusters = [];
 
         foreach ($perFamily as $childJds) {
-            // One entry per child (the per-child collapse above), reshaped into
+            // One entry per child (the per-child collapse of {@see datedChildren()}), reshaped into
             // the {id, jd} pairs the walk sorts on.
             $children = [];
 
@@ -818,7 +781,7 @@ final readonly class ChildrenRepository
      * at JD = same → phantom 0-year bucket entry. Filtering on `d_day > 0 AND
      * d_mon > 0` cuts those out. A DAY-precise range (`BET 30 DEC 1850 AND 31
      * DEC 1850`), however, writes two rows that BOTH carry a non-zero day and
-     * therefore survive that gate; the per-child collapse below keeps only that
+     * therefore survive that gate; the per-child collapse of {@see datedChildren()} keeps only that
      * child's lower-bound row, so its two rows cannot form a phantom self-gap or
      * double-count the gaps to real siblings. Mixed families (some full-date,
      * some not) still contribute the surviving pairs — those overshoot the real
@@ -828,57 +791,14 @@ final readonly class ChildrenRepository
      */
     public function siblingAgeGapDistribution(): array
     {
-        $rows = TreeScope::table($this->tree, 'link')
-            ->where('l_type', '=', 'FAMC')
-            ->join('dates AS birth', static function (JoinClause $join): void {
-                DateJoin::on($join, 'birth', 'l_file', 'l_from', 'BIRT', null, true);
-            })
-            ->select(['l_to AS family_id', 'l_from AS child_id', 'birth.d_julianday1 AS birth_jd'])
-            ->orderBy('l_to')
-            ->orderBy('birth.d_julianday1')
-            ->get();
-
-        /** @var array<string, array<string, int>> $perFamily Family id → child id → lower-bound birth julian day */
-        $perFamily = [];
-
-        foreach ($rows as $row) {
-            $famId   = RowCast::string($row, 'family_id');
-            $childId = RowCast::string($row, 'child_id');
-            $birthJd = RowCast::int($row, 'birth_jd');
-
-            if ($famId === '') {
-                continue;
-            }
-
-            if ($childId === '') {
-                continue;
-            }
-
-            if ($birthJd <= 0) {
-                continue;
-            }
-
-            // Collapse to one BIRT row per child: a day-precise `BET`/`FROM`
-            // range (both bounds carry a non-zero day, so the full-date gate
-            // keeps them) or a cross-calendar dual-dating writes more than one
-            // row. Without this the gap walk reads one child's rows as a phantom
-            // self-gap and double-counts the gaps to real siblings. Keep the
-            // lower-bound (minimum julian day) row.
-            if (isset($perFamily[$famId][$childId]) && ($birthJd >= $perFamily[$famId][$childId])) {
-                continue;
-            }
-
-            $perFamily[$famId][$childId] = $birthJd;
-        }
-
         $buckets = $this->initSiblingBuckets();
 
-        foreach ($perFamily as $jdsByChild) {
-            if (count($jdsByChild) < 2) {
+        foreach ($this->datedChildren() as $births) {
+            if (count($births) < 2) {
                 continue;
             }
 
-            $jds = array_values($jdsByChild);
+            $jds = array_column($births, 'jd');
             sort($jds);
             $counter = count($jds);
 
@@ -1019,6 +939,72 @@ final readonly class ChildrenRepository
                 DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
             ])
             ->get();
+    }
+
+    /**
+     * Read the dated children of every family once: one entry per family and
+     * child with the lower-bound birth, collapsed from the several rows that a
+     * day-precise `BET`/`FROM` range or a cross-calendar dual-dating writes. A
+     * child without a full birth date, a link without a family or a child and a
+     * date without a julian day are left out, since the julian day is the
+     * date-presence guard (positive for every real date, BCE included, and 0 for
+     * the date-less sentinel).
+     *
+     * @return array<string, array<string, array{jd: int, type: string, year: int}>>
+     */
+    private function datedChildren(): array
+    {
+        if ($this->datedChildren !== null) {
+            return $this->datedChildren;
+        }
+
+        $rows = TreeScope::table($this->tree, 'link')
+            ->where('l_type', '=', 'FAMC')
+            ->join('dates AS birth', static function (JoinClause $join): void {
+                DateJoin::on($join, 'birth', 'l_file', 'l_from', 'BIRT', null, true);
+            })
+            ->select([
+                'l_from AS child_id',
+                'l_to AS family_id',
+                'birth.d_type AS birth_type',
+                'birth.d_year AS birth_year',
+                'birth.d_julianday1 AS birth_jd',
+            ])
+            ->cursor();
+
+        $perFamily = [];
+
+        foreach ($rows as $row) {
+            $childId = RowCast::string($row, 'child_id');
+            $famId   = RowCast::string($row, 'family_id');
+            $birthJd = RowCast::int($row, 'birth_jd');
+
+            if ($childId === '') {
+                continue;
+            }
+
+            if ($famId === '') {
+                continue;
+            }
+
+            if ($birthJd <= 0) {
+                continue;
+            }
+
+            // Keep the lower-bound (minimum julian day) row of each child, so a
+            // second row of the same child cannot read as a separate sibling.
+            if (isset($perFamily[$famId][$childId]) && ($birthJd >= $perFamily[$famId][$childId]['jd'])) {
+                continue;
+            }
+
+            $perFamily[$famId][$childId] = [
+                'jd'   => $birthJd,
+                'type' => RowCast::string($row, 'birth_type'),
+                'year' => RowCast::int($row, 'birth_year'),
+            ];
+        }
+
+        return $this->datedChildren = $perFamily;
     }
 
     /**
