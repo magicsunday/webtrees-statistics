@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:912
+#: src/Repository/LifeSpanRepository.php:913
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s sur %3$s personnes ont atteint cet âge)"
@@ -52,7 +52,7 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr "%1$s sur %2$s"
 
-#: src/Repository/ChildrenRepository.php:744
+#: src/Repository/ChildrenRepository.php:773
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s sur %2$s enfants (%3$s %%)"
@@ -82,8 +82,8 @@ msgstr ""
 "%1$s sous-arbres au total · le plus grand d'entre eux regroupe %2$s%% de "
 "l'ensemble des individus"
 
-#: src/Repository/LifeSpanRepository.php:816
-#: src/Repository/LifeSpanRepository.php:823
+#: src/Repository/LifeSpanRepository.php:817
+#: src/Repository/LifeSpanRepository.php:824
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -453,14 +453,14 @@ msgid_plural "%s persons"
 msgstr[0] "%s personne"
 msgstr[1] "%s personnes"
 
-#: src/Repository/ChildrenRepository.php:766
+#: src/Repository/ChildrenRepository.php:797
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
 msgstr[0] "%s quadruplé"
 msgstr[1] "%s quadruplés"
 
-#: src/Repository/ChildrenRepository.php:756
+#: src/Repository/ChildrenRepository.php:787
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -502,14 +502,14 @@ msgid_plural "%s siblings"
 msgstr[0] "%s frère ou sœur"
 msgstr[1] "%s frères ou sœurs"
 
-#: src/Repository/ChildrenRepository.php:765
+#: src/Repository/ChildrenRepository.php:796
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
 msgstr[0] "%s triplé"
 msgstr[1] "%s triplés"
 
-#: src/Repository/ChildrenRepository.php:764
+#: src/Repository/ChildrenRepository.php:795
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -666,7 +666,7 @@ msgstr "Actif"
 msgid "After the partner's death"
 msgstr "Après le décès du partenaire"
 
-#: src/Repository/LifeSpanRepository.php:910
+#: src/Repository/LifeSpanRepository.php:911
 #, php-format
 msgid "Age %s"
 msgstr "Âge %s"
@@ -1745,9 +1745,11 @@ msgid ""
 "higher rate than a poorly-recorded earlier one, so the curve may stay flat "
 "or even rise where historical mortality actually fell. Individuals with only "
 "a birth or only a death date are excluded, since survival cannot be "
-"determined without both anchors. Per-century cohorts below 5 children are "
-"suppressed because a single dead child would swing the rate by more than 10 "
-"percentage points."
+"determined without both anchors. Dates written with a day and a qualifier "
+"such as before, after or between count like exact dates, and a range counts "
+"with the earliest of its bounds that names a day. Per-century cohorts below "
+"5 children are suppressed because a single dead child would swing the rate "
+"by more than 10 percentage points."
 msgstr ""
 "Pour chaque individu dont on connaît à la fois la date de naissance et celle "
 "du décès, le widget calcule le nombre de jours vécus ; un décès survenu "
@@ -2304,7 +2306,7 @@ msgstr "Mouvement"
 msgid "Movements"
 msgstr "Mouvements"
 
-#: src/Repository/ChildrenRepository.php:711
+#: src/Repository/ChildrenRepository.php:740
 msgid "Multiple births"
 msgstr "Naissances multiples"
 
@@ -2521,11 +2523,11 @@ msgstr ""
 msgid "Population"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:710
+#: src/Repository/ChildrenRepository.php:739
 msgid "Quadruplets"
 msgstr "Quadruplés"
 
-#: src/Repository/ChildrenRepository.php:704
+#: src/Repository/ChildrenRepository.php:733
 msgid "Quintuplets and above"
 msgstr "Quintuplés et plus"
 
@@ -2976,11 +2978,11 @@ msgstr "Enregistrements de l'arbre"
 msgid "Tree type"
 msgstr "Type d'arbre"
 
-#: src/Repository/ChildrenRepository.php:709
+#: src/Repository/ChildrenRepository.php:738
 msgid "Triplets"
 msgstr "Triplés"
 
-#: src/Repository/ChildrenRepository.php:708
+#: src/Repository/ChildrenRepository.php:737
 msgid "Twins"
 msgstr "Jumeaux"
 
@@ -3135,11 +3137,11 @@ msgstr ""
 msgid "Winter-peak score"
 msgstr "Score de pic hivernal"
 
-#: src/Repository/ChildrenRepository.php:878
+#: src/Repository/ChildrenRepository.php:909
 msgid "With children"
 msgstr "Avec enfants"
 
-#: src/Repository/ChildrenRepository.php:879
+#: src/Repository/ChildrenRepository.php:910
 msgid "Without children"
 msgstr "Sans enfants"
 
@@ -3332,9 +3334,9 @@ msgid "nine"
 msgstr "neuf"
 
 #: src/Repository/ChildrenRepository.php:423
-#: src/Repository/ChildrenRepository.php:668
-#: src/Repository/LifeSpanRepository.php:820
-#: src/Repository/LifeSpanRepository.php:827
+#: src/Repository/ChildrenRepository.php:697
+#: src/Repository/LifeSpanRepository.php:821
+#: src/Repository/LifeSpanRepository.php:828
 #: src/Repository/NameRepository.php:641 src/Repository/NameRepository.php:645
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384

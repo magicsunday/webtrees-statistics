@@ -59,11 +59,13 @@ final readonly class DateJoin
      *
      * Pass `$requireFullDate = true` when the consumer evaluates the julian-day
      * diff day-precisely (same-day match, sub-year diffs, JD-sort within the
-     * same year). Year-only records (`d_day = 0`), month-only records (`d_day =
-     * 0, d_mon > 0`) AND modifier-affected rows (BEF / AFT / ABT / BET..AND /
-     * FROM..TO — webtrees writes them with `d_day = 0` and synthesises a
-     * default julian-day = 01.01.YYYY which would otherwise leak into the JD
-     * comparison) all fall away in one stroke. Equivalent to manually emitting
+     * same year). Year-only records (`d_day = 0`) and month-only records
+     * (`d_day = 0, d_mon > 0`) fall away, and with them every qualified date
+     * (BEF / AFT / ABT / BET..AND / FROM..TO) that has no day, because webtrees
+     * synthesises a default julian day for it. A qualified date that names a day
+     * is stored with that day, like an exact date, so it passes the filter. A
+     * range writes one row per bound, and a bound without a day is dropped by
+     * the filter on its own. Equivalent to manually emitting
      * `->where($alias.'.d_day', '>', 0)->where($alias.'.d_mon', '>', 0)` at
      * every call site.
      */
