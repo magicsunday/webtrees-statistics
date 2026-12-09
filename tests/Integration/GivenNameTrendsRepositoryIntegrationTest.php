@@ -343,4 +343,29 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
         self::assertSame(['Anna'], array_column($lastYear, 'name'));
         self::assertNotContains('@P.N.', array_column($lastYear, 'name'));
     }
+
+    /**
+     * Individuals whose pointers are digits only are matched to their birth
+     * year like any other: PHP turns a digit-only key into an integer, and the
+     * match of a name to its birth year must still find it. A leading zero keeps
+     * the pointer a string, a ranged birth counts with its lower bound and an
+     * individual without a birth is left out.
+     */
+    #[Test]
+    public function matchesNamesToBirthYearsForDigitOnlyPointers(): void
+    {
+        $tree   = $this->importFixtureTree('name-trends-numeric-xref.ged');
+        $result = (new GivenNameTrendsRepository($tree))->countByDecade(10);
+
+        self::assertSame(['Anna'], $result->names);
+        self::assertSame([1900, 1910, 1920], $result->decades);
+        self::assertSame(
+            [
+                1900 => 1,
+                1910 => 1,
+                1920 => 1,
+            ],
+            $result->series['Anna'] ?? null,
+        );
+    }
 }
