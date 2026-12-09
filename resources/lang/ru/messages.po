@@ -1678,9 +1678,9 @@ msgid ""
 "a birth or only a death date are excluded, since survival cannot be "
 "determined without both anchors. Dates written with a day and a qualifier "
 "such as before, after or between count like exact dates, and a range counts "
-"with its earlier day. Per-century cohorts below 5 children are suppressed "
-"because a single dead child would swing the rate by more than 10 percentage "
-"points."
+"with the earliest of its bounds that names a day. Per-century cohorts below "
+"5 children are suppressed because a single dead child would swing the rate "
+"by more than 10 percentage points."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:165

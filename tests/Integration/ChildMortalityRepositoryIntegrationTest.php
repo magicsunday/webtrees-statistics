@@ -148,17 +148,20 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     /**
      * A qualified death date that names a day (after, before, between) is stored
      * with that day, so the date index cannot tell it from an exact date and it
-     * counts like one. A range counts with its earlier day. The card text says
-     * so. Three children with such a death, one with an exact death and one with
-     * a wide range that starts within five years of the birth and ends later,
-     * and one exact survivor, give five deaths among six children.
+     * counts like one. A range counts with the earliest of its bounds that names
+     * a day, so a bound without a day is left out. The card text says so. Three
+     * children with such a death, one with an exact death and one with a wide
+     * range that starts within five years of the birth and ends later count as
+     * deaths. A range whose lower bound names no day counts with its upper bound,
+     * which lies beyond five years, and an exact death after twenty years is a
+     * survivor too. That gives five deaths among seven children.
      */
     #[Test]
     public function summaryCountsQualifiedDeathDatesThatNameADay(): void
     {
         $records = '';
 
-        foreach (['AFT 5 MAY 1901', 'BEF 5 MAY 1901', 'BET 5 MAY 1901 AND 5 JUN 1901', '5 MAY 1901', 'BET 5 MAY 1901 AND 5 MAY 1920'] as $index => $death) {
+        foreach (['AFT 5 MAY 1901', 'BEF 5 MAY 1901', 'BET 5 MAY 1901 AND 5 JUN 1901', '5 MAY 1901', 'BET 5 MAY 1901 AND 5 MAY 1920', 'BET JAN 1901 AND 5 JUN 1906'] as $index => $death) {
             $records .= "0 @D{$index}@ INDI\n1 BIRT\n2 DATE 1 MAR 1900\n1 DEAT\n2 DATE {$death}\n";
         }
 
@@ -168,7 +171,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         $result = (new ChildMortalityRepository($tree))->summary();
 
         self::assertNotNull($result);
-        self::assertSame(6, $result->total);
+        self::assertSame(7, $result->total);
         self::assertSame(5, $result->died);
     }
 

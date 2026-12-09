@@ -64,8 +64,8 @@ final readonly class DateJoin
      * (BEF / AFT / ABT / BET..AND / FROM..TO) that has no day, because webtrees
      * synthesises a default julian day for it. A qualified date that names a day
      * is stored with that day, like an exact date, so it passes the filter. A
-     * range with two different days writes two such rows. Equivalent to
-     * manually emitting
+     * range writes one row per bound, and a bound without a day is dropped by
+     * the filter on its own. Equivalent to manually emitting
      * `->where($alias.'.d_day', '>', 0)->where($alias.'.d_mon', '>', 0)` at
      * every call site.
      */
