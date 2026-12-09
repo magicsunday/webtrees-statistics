@@ -11,12 +11,14 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\DB;
 use MagicSunday\Webtrees\Statistic\Repository\GivenNameTrendsRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
+use function count;
 use function sprintf;
 
 /**
@@ -367,6 +369,36 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
                 1920 => 1,
             ],
             $result->series['Anna'] ?? null,
+        );
+    }
+
+    /**
+     * The decade series and the last-year list read the names and the birth
+     * years once between them. The second card after the first costs no query,
+     * and its result is the one it gives on a repository of its own.
+     */
+    #[Test]
+    public function theTwoCardsReadTheNamesAndYearsOnlyOnce(): void
+    {
+        $tree = $this->importFixtureTree('name-trends.ged');
+        $repo = new GivenNameTrendsRepository($tree, new DatedEvents($tree));
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        $repo->countByDecade(10);
+        $afterFirstCard = count(DB::connection()->getQueryLog());
+
+        $shared          = $repo->lastYearByName(10, 1980);
+        $afterSecondCard = count(DB::connection()->getQueryLog());
+
+        DB::connection()->disableQueryLog();
+
+        self::assertGreaterThan(0, $afterFirstCard);
+        self::assertSame($afterFirstCard, $afterSecondCard);
+        self::assertSame(
+            (new GivenNameTrendsRepository($tree, new DatedEvents($tree)))->lastYearByName(10, 1980),
+            $shared,
         );
     }
 }

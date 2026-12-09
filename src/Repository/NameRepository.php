@@ -27,14 +27,15 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\CenturySpan;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameKeys;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameNormalizer;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 
+use function array_column;
 use function array_filter;
 use function array_intersect;
 use function array_keys;
-use function array_map;
 use function count;
 use function round;
 use function usort;
@@ -108,6 +109,13 @@ final class NameRepository
     private array $givenNameFoldCache = [];
 
     /**
+     * The tokens and fold keys of every given-name value this repository has
+     * seen, so each distinct value is split and folded once however many rows,
+     * sexes and cards read it.
+     */
+    private readonly GivenNameKeys $givenNameKeys;
+
+    /**
      * @param Tree        $tree        The tree whose names to aggregate
      * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
@@ -115,6 +123,7 @@ final class NameRepository
         private readonly Tree $tree,
         private readonly DatedEvents $datedEvents,
     ) {
+        $this->givenNameKeys = new GivenNameKeys();
     }
 
     /**
@@ -403,8 +412,7 @@ final class NameRepository
             // spelling variants (diacritics / case) into one group, so
             // "José"/"Jose" count once. The dominant raw spelling becomes the
             // display label.
-            foreach (GivenNameNormalizer::tokens(RowCast::string($row, 'n_givn')) as $token) {
-                $key                     = GivenNameNormalizer::foldKey($token);
+            foreach ($this->givenNameKeys->keyed(RowCast::string($row, 'n_givn')) as ['token' => $token, 'key' => $key]) {
                 $currentKeys[$key]       = true;
                 $rawByFold[$key][$token] = ($rawByFold[$key][$token] ?? 0) + 1;
             }
@@ -679,9 +687,6 @@ final class NameRepository
      */
     private function givenNameTokens(string $givn): array
     {
-        return array_map(
-            GivenNameNormalizer::foldKey(...),
-            GivenNameNormalizer::tokens($givn),
-        );
+        return array_column($this->givenNameKeys->keyed($givn), 'key');
     }
 }
