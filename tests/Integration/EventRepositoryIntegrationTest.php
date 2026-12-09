@@ -99,6 +99,22 @@ final class EventRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A birth that carries only a year, in the Gregorian or in another
+     * calendar, has no month and no day and is left out of every sign. Its
+     * julian day would otherwise place it in the sign of the first day of the
+     * year. The precise 15 MAR birth is the control that stays counted.
+     */
+    #[Test]
+    public function getBirthsByZodiacSignLeavesOutBirthsWithoutAMonth(): void
+    {
+        $tree   = $this->importFixtureTree('zodiac-year-only.ged');
+        $result = (new EventRepository(new DatedEvents($tree)))->getBirthsByZodiacSign();
+
+        self::assertSame(1, $result['Pisces'] ?? null, '15 March is the control birth');
+        self::assertSame(1, array_sum($result), 'The year-only births contribute nothing');
+    }
+
+    /**
      * The reported-bug class for the month/day cards (issue #135): a birth
      * written in the French Republican calendar must be classified by its
      * GREGORIAN month and day, not the foreign calendar's index.
