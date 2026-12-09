@@ -26,9 +26,10 @@ use function ksort;
  * score: core counts raw `dates` rows, so a month-spanning range date
  * (`BET DEC … AND JAN …`) is double-counted and split across two months.
  * The set that the count runs over holds one lower-bound row per record,
- * collapsed by {@see DedupedEventDates}, and {@see GregorianDate} converts a non-Gregorian/Julian
- * date to its Gregorian month so it is counted in the month it actually occurred
- * in rather than being excluded or read in the foreign calendar's month index.
+ * collapsed by {@see DedupedEventDates}, and {@see GregorianDate} converts a
+ * non-Gregorian/Julian date to its Gregorian month so it is counted in the month
+ * it actually occurred in rather than being excluded or read in the foreign
+ * calendar's month index.
  *
  * Month-less records (year-only / `ABT` dates carry `d_mon = 0`) are dropped, so
  * the result keys are exactly the months that actually occur — matching the
@@ -87,7 +88,7 @@ final readonly class EventMonthTally
 
             // A malformed out-of-range month column (the canonical codes only
             // cover 1–12) carries no calendar month and is dropped, matching the
-            // month-less exclusion the query already applies.
+            // month-less skip of the loop above.
             if ($code === null) {
                 continue;
             }
