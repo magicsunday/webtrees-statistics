@@ -78,7 +78,7 @@ use function usort;
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
  * @link    https://github.com/magicsunday/webtrees-statistics/
  */
-final readonly class LifeSpanRepository
+final class LifeSpanRepository
 {
     /**
      * 10-year buckets up to "100+" — caps the histogram so the long-tail
@@ -164,16 +164,24 @@ final readonly class LifeSpanRepository
     private const int MIN_DEATHS_PER_COUNTRY = 2;
 
     /**
+     * The lifespan observations of the tree, read once for the cards that tally
+     * the birth and death pairs.
+     *
+     * @var list<array{century: int, years: int, sex: string}>|null
+     */
+    private ?array $lifespanObservations = null;
+
+    /**
      * @param Tree           $tree        The tree the statistics are computed for
      * @param StatisticsData $data        Core accessor that already exposes the queries we need
      * @param IsoCountryMap  $isoMap      Resolves death-place strings to ISO-3166-1 alpha-2 country codes
      * @param DatedEvents    $datedEvents The dated events of the tree, read once per request
      */
     public function __construct(
-        private Tree $tree,
-        private StatisticsData $data,
-        private IsoCountryMap $isoMap,
-        private DatedEvents $datedEvents,
+        private readonly Tree $tree,
+        private readonly StatisticsData $data,
+        private readonly IsoCountryMap $isoMap,
+        private readonly DatedEvents $datedEvents,
     ) {
     }
 
@@ -737,37 +745,22 @@ final readonly class LifeSpanRepository
      */
     public function averageLifespanBySexAndCentury(): LineChartPayload
     {
-        $maxAge = LivingIndividuals::maxAliveAge($this->tree);
-
         // Per-birth-century × sex aggregation. Sums of whole years divided
-        // by sample counts produce the cohort mean; both numerator
-        // and denominator live in PHP because MySQL's per-row
-        // century classification (floor((d_year - 1) / 100) + 1)
-        // would clutter the SQL more than the PHP fold does.
-        $rows = BirthDeathPairsQuery::for($this->tree)
-            ->whereIn('i_sex', ['M', 'F'])
-            ->select([
-                'i_sex AS sex',
-                ...$this->aggregatedPairColumns(),
-            ])
-            ->groupBy('individuals.i_id', 'individuals.i_sex')
-            ->get();
-
+        // by sample counts produce the cohort mean, both numerator and
+        // denominator live in PHP.
         /** @var array<int, array{M: array{sum: int, n: int}, F: array{sum: int, n: int}}> $cohorts */
         $cohorts = [];
 
-        foreach ($rows as $row) {
-            $cohort = $this->birthDeathCohortOrNull($row, $maxAge);
+        foreach ($this->lifespanObservations() as $observation) {
+            $sex = $observation['sex'];
 
-            if ($cohort === null) {
+            if (($sex !== 'M') && ($sex !== 'F')) {
                 continue;
             }
 
-            $sex = $row->sex === 'F' ? 'F' : 'M';
-
-            $cohorts[$cohort['century']] ??= ['M' => ['sum' => 0, 'n' => 0], 'F' => ['sum' => 0, 'n' => 0]];
-            $cohorts[$cohort['century']][$sex]['sum'] += $cohort['years'];
-            ++$cohorts[$cohort['century']][$sex]['n'];
+            $cohorts[$observation['century']] ??= ['M' => ['sum' => 0, 'n' => 0], 'F' => ['sum' => 0, 'n' => 0]];
+            $cohorts[$observation['century']][$sex]['sum'] += $observation['years'];
+            ++$cohorts[$observation['century']][$sex]['n'];
         }
 
         if ($cohorts === []) {
@@ -947,17 +940,6 @@ final readonly class LifeSpanRepository
      */
     public function deathsByCenturyAgeBandSex(): PopulationPyramidPayload
     {
-        $maxAge = LivingIndividuals::maxAliveAge($this->tree);
-
-        $rows = BirthDeathPairsQuery::for($this->tree)
-            ->whereIn('i_sex', ['M', 'F'])
-            ->select([
-                'i_sex AS sex',
-                ...$this->aggregatedPairColumns(),
-            ])
-            ->groupBy('individuals.i_id', 'individuals.i_sex')
-            ->get();
-
         $bands = $this->ageBandLabels();
 
         // Two flat `[century][band] => count` tallies kept separate per sex.
@@ -971,19 +953,19 @@ final readonly class LifeSpanRepository
         /** @var array<int, bool> $seenCenturies */
         $seenCenturies = [];
 
-        foreach ($rows as $row) {
-            $cohort = $this->birthDeathCohortOrNull($row, $maxAge);
+        foreach ($this->lifespanObservations() as $observation) {
+            $sex = $observation['sex'];
 
-            if ($cohort === null) {
+            if (($sex !== 'M') && ($sex !== 'F')) {
                 continue;
             }
 
-            $century = $cohort['century'];
-            $band    = $this->ageBandLabel($cohort['years']);
+            $century = $observation['century'];
+            $band    = $this->ageBandLabel($observation['years']);
 
             $seenCenturies[$century] = true;
 
-            if ($row->sex === 'F') {
+            if ($sex === 'F') {
                 $female[$century][$band] = ($female[$century][$band] ?? 0) + 1;
             } else {
                 $male[$century][$band] = ($male[$century][$band] ?? 0) + 1;
@@ -1141,10 +1123,9 @@ final readonly class LifeSpanRepository
     }
 
     /**
-     * Column set every cohort query selects on top of {@see
-     * BirthDeathPairsQuery} so the per-individual aggregation stays consistent
-     * across `deathAgeDistributionByCentury`, `averageLifespanBySexAndCentury`
-     * and `survivalFunctionByCentury`.
+     * Column set that the lifespan observation query selects on top of {@see
+     * BirthDeathPairsQuery}, so the per-individual aggregation collapses the
+     * range rows of a date.
      *
      * Webtrees writes TWO rows into the `dates` table for every BET..AND /
      * FROM..TO date (one per range bound), so a JOIN without `GROUP BY
@@ -1172,9 +1153,9 @@ final readonly class LifeSpanRepository
 
     /**
      * Decode one row from {@see BirthDeathPairsQuery} into a `[century, years]`
-     * tuple, applying every date-validity guard that every cohort metric on
-     * this repository shares. Returns null when the row should be skipped — the
-     * degenerate unparseable year 0, missing julian-day anchors, death-before-
+     * tuple, applying every date-validity guard of a lifespan observation.
+     * Returns null when the row should be skipped:
+     * the degenerate unparseable year 0, missing julian-day anchors, death-before-
      * birth, or a lifespan above the plausibility ceiling. A death on the day of
      * birth is a valid lifespan of zero years. BCE (negative) birth years are
      * kept and fold into negative centuries through {@see
@@ -1223,13 +1204,19 @@ final readonly class LifeSpanRepository
 
     /**
      * One observation per individual with a plausible birth and death date:
-     * the Gregorian birth century and the lifespan in whole years. A death
-     * before the first birthday is a valid observation of zero years.
+     * the Gregorian birth century, the lifespan in whole years and the sex. A
+     * death before the first birthday is a valid observation of zero years. The
+     * cards that tally the birth and death pairs share one read of them, the
+     * sex-aware ones filter on the sex.
      *
-     * @return list<array{century: int, years: int}>
+     * @return list<array{century: int, years: int, sex: string}>
      */
     private function lifespanObservations(): array
     {
+        if ($this->lifespanObservations !== null) {
+            return $this->lifespanObservations;
+        }
+
         $maxAge = LivingIndividuals::maxAliveAge($this->tree);
 
         // Collapse the two-row range-date encoding to one lifespan per
@@ -1237,9 +1224,12 @@ final readonly class LifeSpanRepository
         // day and MAX of the death julian day), so a ranged BIRT or DEAT counts
         // the person once instead of once per range bound.
         $rows = BirthDeathPairsQuery::for($this->tree)
-            ->select($this->aggregatedPairColumns())
-            ->groupBy('individuals.i_id')
-            ->get();
+            ->select([
+                'i_sex AS sex',
+                ...$this->aggregatedPairColumns(),
+            ])
+            ->groupBy('individuals.i_id', 'individuals.i_sex')
+            ->cursor();
 
         $observations = [];
 
@@ -1250,10 +1240,14 @@ final readonly class LifeSpanRepository
                 continue;
             }
 
-            $observations[] = $cohort;
+            $observations[] = [
+                'century' => $cohort['century'],
+                'years'   => $cohort['years'],
+                'sex'     => RowCast::string($row, 'sex'),
+            ];
         }
 
-        return $observations;
+        return $this->lifespanObservations = $observations;
     }
 
     /**
