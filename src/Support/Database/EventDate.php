@@ -12,7 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Support\Database;
 
 /**
- * One lower-bound date of an individual, as {@see EventDateSet::dates()} hands
+ * One lower-bound date of a record, as {@see EventDateSet::dates()} hands
  * it out. The month and day are 0 when the date carries none, and the year and
  * the julian day are the native values of the calendar that the type names.
  *
@@ -23,7 +23,7 @@ namespace MagicSunday\Webtrees\Statistic\Support\Database;
 final readonly class EventDate
 {
     /**
-     * @param string $id        Individual XREF
+     * @param string $id        Record XREF, an individual or a family
      * @param string $type      Calendar type of the date (`@#DGREGORIAN@` and the like)
      * @param int    $year      Native year
      * @param int    $month     Native month, 0 when the date has none

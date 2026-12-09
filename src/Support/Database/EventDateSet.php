@@ -16,10 +16,10 @@ use Generator;
 use function count;
 
 /**
- * The deduplicated lower-bound dates of one fact, one entry per individual,
- * kept as parallel lists so a large tree holds a few integers per individual
- * and no object. The entry at one position of every list belongs to the same
- * individual. The columns are those that
+ * The deduplicated lower-bound dates of one fact, one entry per record (an
+ * individual, or a family for a marriage or divorce), kept as parallel lists so
+ * a large tree holds a few integers per record and no object. The entry at one
+ * position of every list belongs to the same record. The columns are those that
  * {@see DedupedEventDates::query()} exposes, the month and day are 0 when the
  * date carries none, and the year and julian day are the native values of the
  * calendar named by the type.
@@ -31,7 +31,7 @@ use function count;
 final readonly class EventDateSet
 {
     /**
-     * @param list<string> $ids        Individual XREFs
+     * @param list<string> $ids        Record XREFs, individuals or families
      * @param list<string> $types      Calendar type of each date (`@#DGREGORIAN@` and the like)
      * @param list<int>    $years      Native year of each date
      * @param list<int>    $months     Native month of each date, 0 when it has none
@@ -69,7 +69,7 @@ final readonly class EventDateSet
     }
 
     /**
-     * The number of individuals with a dated event of the fact.
+     * The number of records with a dated event of the fact.
      */
     public function count(): int
     {

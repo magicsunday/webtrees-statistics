@@ -20,9 +20,8 @@ use function ksort;
 
 /**
  * Integration test of the per-request read of the deduplicated dates, against
- * the fixture of the deduplication test (`deduped-event-dates.ged`). Seven
- * individuals carry a dated birth, one of them a Hebrew date and several a range
- * or a partial date, and one individual carries a dated death.
+ * the fixture of the deduplication test (`deduped-event-dates.ged`), which
+ * holds precise, ranged, partial and Hebrew-calendar births and one dated death.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0

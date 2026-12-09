@@ -57,7 +57,7 @@ final class DatedEvents
     }
 
     /**
-     * The dated events of a fact, one lower-bound entry per individual.
+     * The dated events of a fact, one lower-bound entry per record.
      *
      * @param string $fact The GEDCOM fact tag (`BIRT`, `DEAT`, `MARR`, `DIV`)
      */
