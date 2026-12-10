@@ -145,9 +145,9 @@ final readonly class DivorceRepository
      * `divorced / total` within that decade. Output is keyed by integer decade
      * start (1900, 1910, …); the value is a fraction 0.0–1.0 rounded to 4
      * decimals. The display layer renders the suffix via
-     * `I18N::translate('%ss', $cohort)`. A family counts as divorced when the
-     * viewer may see the family and one of its `DIV` facts, with or without a
-     * date, see {@see FamiliesWithFact::ids()}.
+     * `I18N::translate('%ss', $cohort)`. A family counts as divorced only when
+     * the viewer may see the family and one of its `DIV` facts, with or without
+     * a date, see {@see FamiliesWithFact::ids()}.
      *
      * Three filters keep the result tight on real trees that span many
      * centuries:
