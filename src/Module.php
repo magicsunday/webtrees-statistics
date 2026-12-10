@@ -73,7 +73,9 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
      * `application/octet-stream`, and Firefox then rejects with
      * `NS_ERROR_CORRUPTED_CONTENT`) nor `GEOJSON` — core has only plain `JSON`,
      * so the world-map payload would carry the same generic type behind a
-     * one-year cache header.
+     * one-year cache header. The GeoJSON type is the older `vnd.geo+json`, not
+     * the `geo+json` of RFC 7946, because the core compression middleware
+     * compresses only the older name and the world map is the largest file.
      *
      * Placed on the class instead of on the trait so a future webtrees core
      * release that adds an identically-named constant to its own
@@ -83,7 +85,7 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
      * @var array<string, string>
      */
     public const array ASSET_MIME_TYPES = [
-        'GEOJSON' => 'application/geo+json',
+        'GEOJSON' => 'application/vnd.geo+json',
         'WOFF'    => 'font/woff',
         'WOFF2'   => 'font/woff2',
     ];
