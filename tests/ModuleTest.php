@@ -14,8 +14,10 @@ namespace MagicSunday\Webtrees\Statistic\Test;
 use Fisharebest\Webtrees\Factories\ResponseFactory;
 use Fisharebest\Webtrees\Http\Exceptions\HttpAccessDeniedException;
 use Fisharebest\Webtrees\Http\Exceptions\HttpNotFoundException;
+use Fisharebest\Webtrees\Http\Middleware\CompressResponse;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Services\PhpService;
 use Fisharebest\Webtrees\Webtrees;
 use MagicSunday\Webtrees\Statistic\Module;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -25,11 +27,13 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use ReflectionMethod;
 use ReflectionNamedType;
 
 use function array_keys;
 use function assert;
+use function gzdecode;
 use function is_array;
 use function method_exists;
 use function sprintf;
@@ -221,8 +225,35 @@ final class ModuleTest extends TestCase
         $response = $module->getAssetAction($request);
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertSame('application/geo+json', $response->getHeaderLine('content-type'));
+        self::assertSame('application/vnd.geo+json', $response->getHeaderLine('content-type'));
         self::assertGreaterThan(0, $response->getBody()->getSize());
+    }
+
+    /**
+     * The webtrees compression middleware compresses a response by its content
+     * type, and its list of non-text types names the older GeoJSON type only.
+     * The world map is the largest file of the module, so it has to carry a
+     * type the middleware compresses, and the compressed body has to be the
+     * file that the module serves.
+     */
+    #[Test]
+    public function theWorldMapAssetIsCompressedByTheCoreMiddleware(): void
+    {
+        $module  = new Module();
+        $request = (new ServerRequest('GET', '/'))
+            ->withQueryParams(['asset' => 'js/world-map.geojson'])
+            ->withHeader('accept-encoding', 'gzip');
+
+        $handler = self::createStub(RequestHandlerInterface::class);
+        $handler->method('handle')->willReturn($module->getAssetAction($request));
+
+        $response = (new CompressResponse(new PhpService(), new Psr17Factory()))->process($request, $handler);
+
+        self::assertSame('gzip', $response->getHeaderLine('content-encoding'));
+        self::assertSame(
+            (string) $module->getAssetAction($request)->getBody(),
+            gzdecode((string) $response->getBody()),
+        );
     }
 
     /**
