@@ -13,7 +13,6 @@ namespace MagicSunday\Webtrees\Statistic\Support\Gedcom;
 
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
-use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 use function array_values;
@@ -25,8 +24,8 @@ use function strstr;
 use const PREG_SET_ORDER;
 
 /**
- * One individual row reduced to the facts that the current viewer may see. The
- * `gedcom` text is the header line of the record followed by the raw text of
+ * Reduces one individual row to the facts that the current viewer may see. The
+ * reduced text is the header line of the record followed by the raw text of
  * the facts that `Individual::facts()` returns for the tags of the row that
  * occur at least once with a value other than a pointer. A `1 BAPM` without a
  * value counts, because it can hold `2 RELI` lines. The GEDCOM scanners run on
@@ -62,13 +61,10 @@ final readonly class VisibleGedcomRow
     private const string POINTER_VALUE = '@[A-Za-z0-9:_.-]{1,20}@';
 
     /**
-     * Holds the reduced record text that the GEDCOM scanners read.
-     *
-     * @param string $gedcom The header line plus the raw text of the facts the viewer may see
+     * Static-only utility; not constructible.
      */
-    public function __construct(
-        public string $gedcom,
-    ) {
+    private function __construct()
+    {
     }
 
     /**
@@ -114,27 +110,6 @@ final readonly class VisibleGedcomRow
         }
 
         return $visible;
-    }
-
-    /**
-     * Reduce every loaded individual row to its visible facts.
-     *
-     * @param Tree                    $tree The tree the rows belong to
-     * @param Collection<int, object> $rows Rows carrying the `xref` and `gedcom` columns of {@see \MagicSunday\Webtrees\Statistic\Support\Database\TreeScope::individualGedcoms()}
-     *
-     * @return Collection<int, self>
-     */
-    public static function collect(Tree $tree, Collection $rows): Collection
-    {
-        return $rows->map(
-            static fn (object $row): self => new self(
-                self::text(
-                    $tree,
-                    RowCast::string($row, 'xref'),
-                    RowCast::string($row, 'gedcom'),
-                ),
-            ),
-        )->values();
     }
 
     /**

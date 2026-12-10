@@ -12,12 +12,10 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Aggregator;
 
 use Closure;
-use Illuminate\Support\Collection;
 
 use function array_keys;
 use function array_map;
 use function array_slice;
-use function is_string;
 use function mb_strtolower;
 use function strcmp;
 use function uksort;
@@ -25,10 +23,10 @@ use function uksort;
 /**
  * Shared Top-N counting and ranking helper. Two responsibilities:
  *
- * - {@see topN()} is the generic counter for "iterate a row set, extract zero
- *   or more label strings per row, count case-folded labels, return the top
- *   entries by descending frequency" — used by the OCCU / RELI / CAUS Top-N
- *   repositories which share that exact shape.
+ * - {@see topN()} is the generic counter for "take a pre-counted map of raw
+ *   label strings, count them case-folded, return the top entries by descending
+ *   frequency", used by the OCCU / RELI / CAUS Top-N repositories which share that
+ *   exact shape.
  * - {@see rankKeys()} / {@see rank()} are the single source of truth for the
  *   Top-N tie-break (count descending, then fold key ascending in PHP byte
  *   order) shared by the given-name, surname-matrix and given-name-trends
@@ -52,43 +50,41 @@ final readonly class TopNAggregator
     }
 
     /**
-     * Walk `$rows`, run `$extract` on each row's GEDCOM column, count the
-     * extracted label strings case-folded so spelling variants (`Catholic` /
-     * `catholic ` / `CATHOLIC`) merge into a single bucket. The display label
-     * is the first-seen original casing; the count returns the merged total.
+     * Count the raw values of a pre-counted map case-folded, so spelling variants
+     * (`Catholic` / `catholic ` / `CATHOLIC`) merge into a single bucket. The
+     * display label is the first-seen original casing, which is the first entry of
+     * a variant in the map, and the count returns the merged total.
      *
      * A `$foldValue` resolver overrides how each raw value maps to its fold key
-     * and display label. Without one (the default) a value folds by case alone —
-     * key `mb_strtolower($value)`, label the first-seen original casing — which
-     * is exactly the behaviour the RELI / CAUS counters rely on. The OCCU counter
+     * and display label. Without one (the default) a value folds by case alone,
+     * key `mb_strtolower($value)`, label the first-seen original casing, which is
+     * exactly the behaviour the RELI / CAUS counters rely on. The OCCU counter
      * supplies a resolver so spelling and language variants of one trade collapse
      * under a standardization provider's grouping key.
      *
-     * @param Collection<int, object>                             $rows      Rows with a `gedcom` property, the INDI text that the repository hands over (the facts the viewer may see)
-     * @param Closure(string): list<string>                       $extract   Returns the list of label values for one row's gedcom blob
-     * @param int                                                 $limit     Maximum number of entries to return; 0 or negative returns the full list
-     * @param (Closure(string): array{0: string, 1: string})|null $foldValue Maps a raw value to [fold key, display label]; null folds by case alone
+     * @param array<int|string, int>                              $valueCounts Raw value => number of occurrences, in the order the values were first seen
+     * @param int                                                 $limit       Maximum number of entries to return; 0 or negative returns the full list
+     * @param (Closure(string): array{0: string, 1: string})|null $foldValue   Maps a raw value to [fold key, display label]; null folds by case alone
      *
      * @return array<string, int> Display label => count, sorted by descending count then case-folded label
      */
-    public static function topN(Collection $rows, Closure $extract, int $limit, ?Closure $foldValue = null): array
+    public static function topN(array $valueCounts, int $limit, ?Closure $foldValue = null): array
     {
         $counts  = [];
         $display = [];
 
-        foreach ($rows as $row) {
-            $gedcom = (isset($row->gedcom) && is_string($row->gedcom)) ? $row->gedcom : '';
+        foreach ($valueCounts as $value => $occurrences) {
+            // A purely numeric value (e.g. an occupation recorded as `1234`) is
+            // stored as an int array key by the caller.
+            $value = (string) $value;
 
-            foreach ($extract($gedcom) as $value) {
-                [$key, $label] = $foldValue instanceof Closure ? $foldValue($value) : [mb_strtolower($value), $value];
-                $counts[$key]  = ($counts[$key] ?? 0) + 1;
-                $display[$key] ??= $label;
-            }
+            [$key, $label] = $foldValue instanceof Closure ? $foldValue($value) : [mb_strtolower($value), $value];
+            $counts[$key]  = ($counts[$key] ?? 0) + $occurrences;
+            $display[$key] ??= $label;
         }
 
-        // A purely numeric label (e.g. an occupation recorded as `1234`) becomes
-        // an int array key, so the resolver must accept int|string and stringify
-        // the fallback.
+        // A purely numeric label becomes an int array key, so the resolver must
+        // accept int|string and stringify the fallback.
         return self::rank($counts, static fn (int|string $key): string => $display[$key] ?? (string) $key, $limit);
     }
 

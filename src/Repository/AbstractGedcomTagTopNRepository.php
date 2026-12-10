@@ -13,11 +13,13 @@ namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Closure;
 use Fisharebest\Webtrees\Tree;
-use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleGedcomRow;
 
+use function array_keys;
+use function array_map;
 use function array_slice;
 use function count;
 
@@ -92,14 +94,14 @@ abstract class AbstractGedcomTagTopNRepository
      * The default is `null`, which folds the values by case alone. A subclass whose values want
      * standardization (the occupation counter) overrides this to return a
      * `Closure(string): array{0: string, 1: string}` mapping a raw value to its
-     * [fold key, display label]; the whole individual set is passed so the
-     * override can resolve the distinct values in one batch before the count.
+     * [fold key, display label]; every distinct raw value is passed so the
+     * override can resolve them in one batch before the count.
      *
-     * @param Collection<int, object> $gedcoms The individual GEDCOM rows about to be counted
+     * @param list<string> $distinctValues The distinct raw values about to be counted
      *
      * @return (Closure(string): array{0: string, 1: string})|null Fold resolver, or null to fold by case alone
      */
-    protected function foldValue(Collection $gedcoms): ?Closure
+    protected function foldValue(array $distinctValues): ?Closure
     {
         return null;
     }
@@ -148,15 +150,27 @@ abstract class AbstractGedcomTagTopNRepository
             return $this->cache;
         }
 
-        $rows = TreeScope::individualGedcoms($this->tree, $this->rowFilterPatterns());
+        // Each row is reduced to the facts the viewer may see, its values are
+        // counted and the text is dropped, so no row object or reduced text stays.
+        /** @var array<int|string, int> $valueCounts */
+        $valueCounts = [];
 
-        $gedcoms = VisibleGedcomRow::collect($this->tree, $rows);
+        foreach (TreeScope::individualGedcomRows($this->tree, $this->rowFilterPatterns()) as $row) {
+            $text = VisibleGedcomRow::text(
+                $this->tree,
+                RowCast::string($row, 'xref'),
+                RowCast::string($row, 'gedcom'),
+            );
+
+            foreach ($this->extract($text) as $value) {
+                $valueCounts[$value] = ($valueCounts[$value] ?? 0) + 1;
+            }
+        }
 
         return $this->cache = TopNAggregator::topN(
-            $gedcoms,
-            $this->extract(...),
+            $valueCounts,
             0,
-            $this->foldValue($gedcoms),
+            $this->foldValue(array_map(strval(...), array_keys($valueCounts))),
         );
     }
 }

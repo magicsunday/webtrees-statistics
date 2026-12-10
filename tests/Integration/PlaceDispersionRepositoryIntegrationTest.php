@@ -16,6 +16,9 @@ use MagicSunday\Webtrees\Statistic\Repository\PlaceDispersionRepository;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
+use function array_sum;
+
 /**
  * End-to-end test of {@see PlaceDispersionRepository} against a fixture that
  * exercises:
@@ -132,6 +135,21 @@ final class PlaceDispersionRepositoryIntegrationTest extends AbstractIntegration
         $result = (new PlaceDispersionRepository($tree))->getMigrationDistanceDistribution();
 
         self::assertSame([], $result);
+    }
+
+    /**
+     * A place line without a name still carries coordinates, and the
+     * coordinates alone place the individual. The fixture holds four
+     * individuals with a named place and one whose place lines are bare, so the
+     * cohort reaches the floor only when the bare one is counted too.
+     */
+    #[Test]
+    public function getMigrationDistanceDistributionCountsAnIndividualWhosePlaceLineIsBare(): void
+    {
+        $tree   = $this->importFixtureTree('migration-distance-bare-place.ged');
+        $result = (new PlaceDispersionRepository($tree))->getMigrationDistanceDistribution();
+
+        self::assertSame(5, array_sum(array_column($result, 'count')));
     }
 
     /**

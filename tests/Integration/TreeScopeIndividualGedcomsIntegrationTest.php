@@ -105,4 +105,28 @@ final class TreeScopeIndividualGedcomsIntegrationTest extends AbstractIntegratio
             $this->xrefs(TreeScope::individualGedcoms($tree, [])),
         );
     }
+
+    /**
+     * The streamed rows are the rows of the buffered read, with and without a
+     * pattern set, and carry the same text.
+     */
+    #[Test]
+    public function streamedRowsMatchTheBufferedRows(): void
+    {
+        $tree     = $this->importFixtureTree('tag-aggregation-prefilter.ged');
+        $patterns = GedcomScanner::anchoredLikePatterns('OCCU');
+
+        $streamed = TreeScope::individualGedcomRows($tree, $patterns)->collect();
+        $buffered = TreeScope::individualGedcoms($tree, $patterns);
+
+        self::assertSame(['I1', 'I8'], $this->xrefs($streamed));
+        self::assertSame(
+            $buffered->pluck('gedcom', 'xref')->sortKeys()->all(),
+            $streamed->pluck('gedcom', 'xref')->sortKeys()->all(),
+        );
+        self::assertSame(
+            $this->xrefs(TreeScope::individualGedcoms($tree)),
+            $this->xrefs(TreeScope::individualGedcomRows($tree)->collect()),
+        );
+    }
 }

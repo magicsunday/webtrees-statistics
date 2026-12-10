@@ -13,14 +13,11 @@ namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Closure;
 use Fisharebest\Webtrees\Tree;
-use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\Statistic\Normalization\Contract\OccupationNormalizerInterface;
 use MagicSunday\Webtrees\Statistic\Normalization\OccupationFolding;
 use MagicSunday\Webtrees\Statistic\Normalization\Support\ContentLanguage;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 
-use function array_keys;
-use function is_string;
 use function mb_strtolower;
 
 /**
@@ -82,23 +79,13 @@ final class OccupationRepository extends AbstractGedcomTagTopNRepository
      * the whole tree here means a standardization provider initialises its data
      * a single time rather than once per counted line.
      *
-     * @param Collection<int, object> $gedcoms The visible individual rows about to be counted, with the facts the viewer may see
+     * @param list<string> $distinctValues The distinct raw occupations about to be counted
      *
      * @return Closure(string): array{0: string, 1: string}
      */
-    protected function foldValue(Collection $gedcoms): Closure
+    protected function foldValue(array $distinctValues): Closure
     {
-        $distinctRaw = [];
-
-        foreach ($gedcoms as $row) {
-            $gedcom = (isset($row->gedcom) && is_string($row->gedcom)) ? $row->gedcom : '';
-
-            foreach ($this->extract($gedcom) as $value) {
-                $distinctRaw[$value] = true;
-            }
-        }
-
-        $folds = OccupationFolding::map(array_keys($distinctRaw), $this->normalizer, ContentLanguage::tag());
+        $folds = OccupationFolding::map($distinctValues, $this->normalizer, ContentLanguage::tag());
 
         return static fn (string $value): array => $folds[$value] ?? [mb_strtolower($value), $value];
     }

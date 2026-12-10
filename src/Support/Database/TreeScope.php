@@ -15,6 +15,7 @@ use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 use InvalidArgumentException;
 use stdClass;
 
@@ -93,10 +94,12 @@ final readonly class TreeScope
      * Convenience overload for the most-repeated repository pattern, loading
      * every individual's `i_id` and `i_gedcom` blob for the active tree as a
      * `Collection<int, stdClass{xref: string, gedcom: string}>`. The raw blob is
-     * not privacy filtered. The tag aggregations (Religion, DeathCause,
-     * Occupation) reduce each row to the facts the viewer may see through
+     * not privacy filtered. The repositories read the same rows one at a time
+     * through {@see individualGedcomRows()}, so that no collection of row objects
+     * is built, and the tag aggregations reduce each row to the facts
+     * the viewer may see through
      * {@see \MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleGedcomRow}
-     * before they scan it, while PlaceDispersion reads the raw blob as it is.
+     * before they scan it.
      *
      * With `$likePatterns` only the rows whose blob matches at least one of the
      * LIKE patterns are loaded, which spares the transfer and the later work for
@@ -109,6 +112,33 @@ final readonly class TreeScope
      */
     public static function individualGedcoms(Tree $tree, ?array $likePatterns = null): Collection
     {
+        return self::individualGedcomQuery($tree, $likePatterns)->get();
+    }
+
+    /**
+     * The rows of {@see individualGedcoms()} read one at a time, so a caller
+     * that reduces each row as it passes builds no collection of row objects. The
+     * database driver may still buffer the raw result set, so the saving is the
+     * objects and the copies, not the raw text. The rows can be walked once.
+     *
+     * @param Tree              $tree         The tree whose individuals to read
+     * @param list<string>|null $likePatterns LIKE patterns on `i_gedcom`, a row matching any one is read, null or an empty list reads every row
+     *
+     * @return LazyCollection<int, stdClass> Rows with the `xref` and `gedcom` columns
+     */
+    public static function individualGedcomRows(Tree $tree, ?array $likePatterns = null): LazyCollection
+    {
+        return self::individualGedcomQuery($tree, $likePatterns)->cursor();
+    }
+
+    /**
+     * Build the query behind {@see individualGedcoms()} and {@see individualGedcomRows()}.
+     *
+     * @param Tree              $tree         The tree whose individuals to select
+     * @param list<string>|null $likePatterns LIKE patterns on `i_gedcom`, null or an empty list selects every row
+     */
+    private static function individualGedcomQuery(Tree $tree, ?array $likePatterns): Builder
+    {
         $query = self::table($tree, 'individuals')
             ->select(['i_id AS xref', 'i_gedcom AS gedcom']);
 
@@ -120,6 +150,6 @@ final readonly class TreeScope
             });
         }
 
-        return $query->get();
+        return $query;
     }
 }

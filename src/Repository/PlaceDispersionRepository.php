@@ -12,13 +12,14 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Fisharebest\Webtrees\Tree;
-use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 use MagicSunday\Webtrees\Statistic\Model\Metric\PlaceDispersionSummary;
 use MagicSunday\Webtrees\Statistic\Support\Calc\Haversine;
 use MagicSunday\Webtrees\Statistic\Support\Database\PlaceLocationGazetteer;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use stdClass;
 
 use function array_keys;
 use function array_unique;
@@ -42,7 +43,7 @@ use function trim;
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
  * @link    https://github.com/magicsunday/webtrees-statistics/
  */
-final class PlaceDispersionRepository
+final readonly class PlaceDispersionRepository
 {
     /**
      * Cap for the distribution histogram — individuals with more than this many
@@ -80,33 +81,26 @@ final class PlaceDispersionRepository
     private const int MIN_GEOCODED_INDIVIDUALS = 5;
 
     /**
-     * Per-instance cache of the tree's individual GEDCOM rows. Both public
-     * metrics scan the same whole-tree blob set; the container shares one
-     * repository instance per request, so loading it once here halves the
-     * Places-tab blob transfer.
-     *
-     * @var Collection<int, object>|null
-     */
-    private ?Collection $individualGedcomsCache = null;
-
-    /**
      * @param Tree $tree The tree the statistics are computed for
      */
     public function __construct(
-        private readonly Tree $tree,
+        private Tree $tree,
     ) {
     }
 
     /**
-     * The tree's individual GEDCOM rows, loaded once and memoised so the two
-     * public metrics share a single full-table read instead of scanning the
-     * individuals table twice per Places-tab render.
+     * The GEDCOM rows of the individuals whose record carries a place line,
+     * streamed so that no collection of row objects is built. A well-formed
+     * record keeps the coordinates of an event under its `2 PLAC` line, so an
+     * individual without one has no place, no coordinates and no distinct count,
+     * and no metric of this class reads such a row. Each public metric reads the
+     * rows once for itself.
      *
-     * @return Collection<int, object>
+     * @return LazyCollection<int, stdClass>
      */
-    private function individualGedcoms(): Collection
+    private function placeBearingRows(): LazyCollection
     {
-        return $this->individualGedcomsCache ??= TreeScope::individualGedcoms($this->tree);
+        return TreeScope::individualGedcomRows($this->tree, GedcomScanner::anchoredSubTagLikePatterns('PLAC'));
     }
 
     /**
@@ -129,7 +123,7 @@ final class PlaceDispersionRepository
      */
     public function getMigrationDistanceDistribution(): array
     {
-        $rows      = $this->individualGedcoms();
+        $rows      = $this->placeBearingRows();
         $gazetteer = PlaceLocationGazetteer::load();
         $bands     = $this->initDistanceBands();
 
@@ -209,7 +203,7 @@ final class PlaceDispersionRepository
      */
     public function dispersionSummary(): PlaceDispersionSummary
     {
-        $rows = $this->individualGedcoms();
+        $rows = $this->placeBearingRows();
 
         $distribution = $this->initDistribution();
         $totalPlaces  = 0;

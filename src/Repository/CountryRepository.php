@@ -57,6 +57,11 @@ final readonly class CountryRepository
      */
     public function countByCountry(string $tag): array
     {
+        // Only individuals whose record carries the requested event can count,
+        // and the rows are streamed, because the join returns the record text
+        // once for every country that an individual is linked to.
+        $tagPatterns = GedcomScanner::anchoredLikePatterns($tag);
+
         $rows = TreeScope::table($this->tree, 'places')
             ->where('p_parent_id', '=', 0)
             ->join('placelinks', static function (JoinClause $join): void {
@@ -69,8 +74,13 @@ final readonly class CountryRepository
                     ->on('pl_file', '=', 'i_file')
                     ->on('pl_gid', '=', 'i_id');
             })
+            ->where(static function (Builder $query) use ($tagPatterns): void {
+                foreach ($tagPatterns as $pattern) {
+                    $query->orWhere('i_gedcom', 'like', $pattern);
+                }
+            })
             ->select(['p_place AS place', 'i_gedcom AS gedcom'])
-            ->get();
+            ->cursor();
 
         $counts = [];
 
