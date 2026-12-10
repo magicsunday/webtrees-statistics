@@ -15,6 +15,8 @@ use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Contracts\UserInterface;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Factories\CacheFactory;
+use Fisharebest\Webtrees\Family;
+use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\OccupationInheritanceRepository;
@@ -311,6 +313,98 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
 
         self::assertSame(['H1', 'W1'], $parents['C1'] ?? null);
         self::assertCount(0, $reads, 'no family is read by its id');
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: list<string>, 2: array{0: string|null, 1: string|null}|null}> The link lines of the child, the families that the host lists for it and the parents that the visible parent map holds
+     */
+    public static function familyLinkEdgeCases(): iterable
+    {
+        yield 'two lines to one family, one restricted' => ["1 FAMC @F1@\n2 RESN confidential\n1 FAMC @F1@\n", ['F1'], ['P1', null]];
+        yield 'two lines to one family, both restricted' => ["1 FAMC @F1@\n2 RESN confidential\n1 FAMC @F1@\n2 RESN confidential\n", [], null];
+        yield 'family without a row' => ["1 FAMC @F9@\n", [], null];
+        yield 'link below an event' => ["1 BIRT\n2 FAMC @F1@\n", [], null];
+        yield 'value that is no pointer' => ["1 FAMC F1\n", [], null];
+    }
+
+    /**
+     * Each edge case of a family link gives the module the same families as the
+     * host lists for the child, and the parents of those families are the ones the
+     * visible parent map holds. The tree does not show private relationships, so
+     * the host hides a link with a restriction the same way the module does.
+     *
+     * @param string                                     $links    The link lines of the child record
+     * @param list<string>                               $families The families that the host lists for the child
+     * @param array{0: string|null, 1: string|null}|null $parents  The parents that the visible parent map holds for the child
+     */
+    #[Test]
+    #[DataProvider('familyLinkEdgeCases')]
+    public function aFamilyLinkEdgeCaseFollowsTheHost(string $links, array $families, ?array $parents): void
+    {
+        $child = "0 @C1@ INDI\n1 NAME C1 /Test/\n" . $links . "1 DEAT Y\n";
+        $tree  = $this->importGedcomTree(
+            'family-link-edge-case',
+            "0 HEAD\n1 CHAR UTF-8\n" . $child
+            . "0 @P1@ INDI\n1 NAME P1 /Test/\n1 FAMS @F1@\n1 DEAT Y\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @C1@\n0 TRLR\n",
+        );
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
+        $this->actAsVisitorWithLivingHidden($tree);
+
+        $host = $this->individual($tree, 'C1')->childFamilies()->map(static fn (Family $family): string => $family->xref())->unique()->values()->all();
+
+        self::assertSame($families, $host, 'the families that the host lists for the child');
+
+        Registry::cache(new CacheFactory());
+
+        self::assertSame($parents, (new ParentMapRepository($tree))->buildVisible(['C1' => $child])['C1'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: list<string>, 2: array{0: string|null, 1: string|null}|null}> The child lines of the family, the children that the host lists for it and the parents that the visible parent map holds
+     */
+    public static function familyChildLinkEdgeCases(): iterable
+    {
+        yield 'two lines to the child, one restricted' => ["1 CHIL @C1@\n2 RESN confidential\n1 CHIL @C1@\n", ['C1'], ['P1', null]];
+        yield 'two lines to the child, both restricted' => ["1 CHIL @C1@\n2 RESN confidential\n1 CHIL @C1@\n2 RESN confidential\n", [], null];
+    }
+
+    /**
+     * The child lines of a family follow the host as well: the family lists the
+     * child when one of its lines to the child is open, and the visible parent map
+     * holds the parents of the family in the same cases. The tree does not show
+     * private relationships.
+     *
+     * @param string                                     $links    The child lines of the family record
+     * @param list<string>                               $children The children that the host lists for the family
+     * @param array{0: string|null, 1: string|null}|null $parents  The parents that the visible parent map holds for the child
+     */
+    #[Test]
+    #[DataProvider('familyChildLinkEdgeCases')]
+    public function aFamilyChildLinkEdgeCaseFollowsTheHost(string $links, array $children, ?array $parents): void
+    {
+        $child = "0 @C1@ INDI\n1 NAME C1 /Test/\n1 FAMC @F1@\n1 DEAT Y\n";
+        $tree  = $this->importGedcomTree(
+            'family-child-link-edge-case',
+            "0 HEAD\n1 CHAR UTF-8\n" . $child
+            . "0 @P1@ INDI\n1 NAME P1 /Test/\n1 FAMS @F1@\n1 DEAT Y\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n" . $links . "0 TRLR\n",
+        );
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
+        $this->actAsVisitorWithLivingHidden($tree);
+
+        $family = Registry::familyFactory()->make('F1', $tree);
+
+        self::assertInstanceOf(Family::class, $family);
+        self::assertSame(
+            $children,
+            $family->children()->map(static fn (Individual $individual): string => $individual->xref())->unique()->values()->all(),
+            'the children that the host lists for the family',
+        );
+
+        Registry::cache(new CacheFactory());
+
+        self::assertSame($parents, (new ParentMapRepository($tree))->buildVisible(['C1' => $child])['C1'] ?? null);
     }
 
     /**
