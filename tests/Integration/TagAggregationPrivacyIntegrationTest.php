@@ -20,13 +20,19 @@ use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\DeathCauseRepository;
+use MagicSunday\Webtrees\Statistic\Repository\OccupationInheritanceRepository;
 use MagicSunday\Webtrees\Statistic\Repository\OccupationRepository;
+use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ReligionRepository;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleGedcomRow;
 use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNormalizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
+use function array_merge;
+use function in_array;
 use function is_string;
 use function sort;
 use function str_contains;
@@ -121,6 +127,107 @@ final class TagAggregationPrivacyIntegrationTest extends AbstractIntegrationTest
             $this->religions($tree),
         );
         self::assertSame(['Fever' => 1, 'Visible' => 1], $this->causes($tree));
+    }
+
+    /**
+     * The reduced text holds only the facts of the read tags. When the row carries
+     * none of them, the header line stays alone, and without a list every visible
+     * value fact stays in the text.
+     */
+    #[Test]
+    public function theReductionKeepsOnlyTheFactsOfTheReadTags(): void
+    {
+        $tree   = $this->tree();
+        $gedcom = "0 @I9@ INDI\n1 NAME Nine /Test/\n1 OCCU Baker\n1 RELI Alpha\n1 OCCU Cooper";
+
+        self::assertSame("0 @I9@ INDI\n1 OCCU Baker\n1 OCCU Cooper", VisibleGedcomRow::text($tree, 'I9', $gedcom, ['OCCU']));
+        self::assertSame("0 @I9@ INDI\n1 RELI Alpha", VisibleGedcomRow::text($tree, 'I9', $gedcom, ['RELI', 'DEAT']));
+        self::assertSame('0 @I9@ INDI', VisibleGedcomRow::text($tree, 'I9', $gedcom, ['DEAT']));
+        self::assertSame(
+            "0 @I9@ INDI\n1 NAME Nine /Test/\n1 OCCU Baker\n1 RELI Alpha\n1 OCCU Cooper",
+            VisibleGedcomRow::text($tree, 'I9', $gedcom),
+        );
+    }
+
+    /**
+     * The cards and whether their visibility check reaches a fact of another tag.
+     *
+     * @return array<string, array{0: 'occupations'|'causes'|'religions', 1: bool}> Card method of this test and whether the source is resolved
+     */
+    public static function cardTagProvider(): array
+    {
+        return [
+            'occupations check the occupation facts only' => ['occupations', false],
+            'death causes check the death facts only'     => ['causes', false],
+            'religions check every value fact of the row' => ['religions', true],
+        ];
+    }
+
+    /**
+     * The host resolves the target of a pointer fact to decide on its visibility,
+     * so a query for the source shows that a card handed the SOUR facts to the host.
+     *
+     * @param 'occupations'|'causes'|'religions' $card           Card method of this test
+     * @param bool                               $resolvesSource Whether the card resolves the source
+     */
+    #[Test]
+    #[DataProvider('cardTagProvider')]
+    public function aCardHandsTheHostOnlyTheTagsItReads(string $card, bool $resolvesSource): void
+    {
+        $tree = $this->tree();
+
+        $this->replaceRowOfI5($tree, "1 OCCU Baker\n1 RELI Alpha\n1 DEAT\n2 CAUS Fever\n1 SOUR @S9@\n1 SOUR inline");
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        try {
+            $values = match ($card) {
+                'occupations' => $this->occupations($tree),
+                'causes'      => $this->causes($tree),
+                'religions'   => $this->religions($tree),
+            };
+        } finally {
+            DB::connection()->disableQueryLog();
+        }
+
+        $bindings = array_merge(...array_column(DB::connection()->getQueryLog(), 'bindings'));
+
+        self::assertNotEmpty($values, 'precondition: the card read the rows');
+        self::assertSame($resolvesSource, in_array('S9', $bindings, true));
+    }
+
+    /**
+     * The occupation flow reduces each row to its occupation facts. The source
+     * behind the pointer next to the occupation shows that the row went through
+     * the host check, and the source of the other tag stays unread.
+     */
+    #[Test]
+    public function theOccupationFlowReducesEachRowToItsOccupationFacts(): void
+    {
+        $tree = $this->tree();
+
+        $this->replaceRowOfI5($tree, "1 OCCU @S8@\n1 OCCU Baker\n1 SOUR @S9@\n1 SOUR inline");
+
+        $repository = new OccupationInheritanceRepository(
+            $tree,
+            new ParentMapRepository($tree),
+            new StubOccupationNormalizer([]),
+        );
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        try {
+            $repository->occupationInheritance();
+        } finally {
+            DB::connection()->disableQueryLog();
+        }
+
+        $bindings = array_merge(...array_column(DB::connection()->getQueryLog(), 'bindings'));
+
+        self::assertContains('S8', $bindings, 'precondition: the row went through the host check');
+        self::assertNotContains('S9', $bindings);
     }
 
     /**

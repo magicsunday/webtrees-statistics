@@ -187,7 +187,7 @@ final readonly class OccupationInheritanceRepository
         foreach ($rows as $row) {
             $xref        = RowCast::string($row, 'xref');
             $occupations = GedcomScanner::extractAllTagValues(
-                VisibleGedcomRow::text($this->tree, $xref, RowCast::string($row, 'gedcom')),
+                VisibleGedcomRow::text($this->tree, $xref, RowCast::string($row, 'gedcom'), ['OCCU']),
                 'OCCU',
             );
 

@@ -97,7 +97,7 @@ final readonly class TreeScope
      * not privacy filtered. The repositories read the same rows one at a time
      * through {@see individualGedcomRows()}, so that no collection of row objects
      * is built, and the tag aggregations reduce each row to the facts
-     * the viewer may see through
+     * they read and the viewer may see through
      * {@see \MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleGedcomRow}
      * before they scan it.
      *

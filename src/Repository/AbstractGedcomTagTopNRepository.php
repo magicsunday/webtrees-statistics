@@ -32,8 +32,8 @@ use function count;
  * per-instance memoisation that lets `top()` and `countDistinct()` share a
  * single INDI scan.
  *
- * Each INDI row is reduced to the facts the current viewer may see
- * ({@see VisibleGedcomRow}) before the subclasses harvest values, so a value of
+ * Each INDI row is reduced to the facts of the read tags that the current viewer
+ * may see ({@see VisibleGedcomRow}) before the subclasses harvest values, so a value of
  * a hidden record or of a withheld fact is not counted for that viewer and the
  * aggregation depends on who looks.
  *
@@ -73,7 +73,7 @@ abstract class AbstractGedcomTagTopNRepository
      * base class's job — subclasses just return the raw list of values per
      * INDI.
      *
-     * @param string $gedcom The INDI record text to scan, the header line plus the facts the viewer may see
+     * @param string $gedcom The INDI record text to scan, the header line plus the visible facts of the tags in readTags()
      *
      * @return list<string>
      */
@@ -88,6 +88,19 @@ abstract class AbstractGedcomTagTopNRepository
      * @return list<string>
      */
     abstract protected function rowFilterPatterns(): array;
+
+    /**
+     * The level-1 tags whose facts {@see extract()} reads, so that only those facts
+     * go through the visibility check of the host. The default is null, which
+     * keeps every value fact of the row for a repository that reads a fact of any
+     * tag.
+     *
+     * @return list<string>|null
+     */
+    protected function readTags(): ?array
+    {
+        return null;
+    }
 
     /**
      * Optional per-value fold resolver handed to {@see TopNAggregator::topN()}.
@@ -160,6 +173,7 @@ abstract class AbstractGedcomTagTopNRepository
                 $this->tree,
                 RowCast::string($row, 'xref'),
                 RowCast::string($row, 'gedcom'),
+                $this->readTags(),
             );
 
             foreach ($this->extract($text) as $value) {
