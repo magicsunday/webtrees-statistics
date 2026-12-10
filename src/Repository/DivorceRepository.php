@@ -145,8 +145,8 @@ final readonly class DivorceRepository
      * `divorced / total` within that decade. Output is keyed by integer decade
      * start (1900, 1910, …); the value is a fraction 0.0–1.0 rounded to 4
      * decimals. The display layer renders the suffix via
-     * `I18N::translate('%ss', $cohort)`. A family counts as divorced when its
-     * record carries a `1 DIV` line, with or without a date.
+     * `I18N::translate('%ss', $cohort)`. A family counts as divorced when
+     * {@see FamiliesWithFact::ids()} lists it for `DIV`, with or without a date.
      *
      * Three filters keep the result tight on real trees that span many
      * centuries:
@@ -169,9 +169,9 @@ final readonly class DivorceRepository
         // earliest marriage: the lower-bound MARR row is resolved row-coherently
         // (its d_type, d_year and d_julianday1 taken together) so a FAM whose
         // two marriages are dated in different calendars still converts the
-        // cohort year from the earlier one. A FAM counts as divorced when its
-        // record carries a `1 DIV` line, dated or not, because the date index
-        // holds no row for a divorce without a date line.
+        // cohort year from the earlier one. The divorced families come from the
+        // record text, dated or not, because the date index holds no row for a
+        // divorce without a date line.
         $divorcedFamilies = FamiliesWithFact::ids($this->tree, 'DIV');
 
         $rows = TreeScope::table($this->tree, 'families')
