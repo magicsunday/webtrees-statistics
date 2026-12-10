@@ -11,12 +11,11 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Aggregator;
 
-use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-use function array_map;
+use function array_count_values;
 use function mb_strtoupper;
 use function mb_substr;
 use function sprintf;
@@ -32,26 +31,6 @@ use function sprintf;
 final class TopNAggregatorTest extends TestCase
 {
     /**
-     * Build a row collection whose single GEDCOM column carries the label to
-     * count, so the extractor is a trivial pass-through.
-     *
-     * @param list<string> $labels
-     *
-     * @return Collection<int, object>
-     */
-    private function rows(array $labels): Collection
-    {
-        return new Collection(array_map(
-            static fn (string $label): object => new readonly class($label) {
-                public function __construct(public string $gedcom)
-                {
-                }
-            },
-            $labels,
-        ));
-    }
-
-    /**
      * Equal-frequency entries are ordered by their case-folded label as a
      * secondary key, so two labels sharing a count never depend on input order.
      * "Apple" and "Zebra" both occur twice; "Apple" must precede "Zebra"
@@ -60,9 +39,9 @@ final class TopNAggregatorTest extends TestCase
     #[Test]
     public function ordersEqualFrequencyEntriesAlphabeticallyAsTieBreak(): void
     {
-        $rows = $this->rows(['Zebra', 'Apple', 'Mango', 'Zebra', 'Apple', 'Mango', 'Mango']);
+        $counts = array_count_values(['Zebra', 'Apple', 'Mango', 'Zebra', 'Apple', 'Mango', 'Mango']);
 
-        $result = TopNAggregator::topN($rows, static fn (string $gedcom): array => [$gedcom], 0);
+        $result = TopNAggregator::topN($counts, 0);
 
         self::assertSame(
             ['Mango' => 3, 'Apple' => 2, 'Zebra' => 2],
@@ -77,9 +56,9 @@ final class TopNAggregatorTest extends TestCase
     #[Test]
     public function tieBreakKeepsTheLimitCutDeterministic(): void
     {
-        $rows = $this->rows(['Zebra', 'Apple', 'Mango', 'Zebra', 'Apple', 'Mango', 'Mango']);
+        $counts = array_count_values(['Zebra', 'Apple', 'Mango', 'Zebra', 'Apple', 'Mango', 'Mango']);
 
-        $result = TopNAggregator::topN($rows, static fn (string $gedcom): array => [$gedcom], 2);
+        $result = TopNAggregator::topN($counts, 2);
 
         self::assertSame(
             ['Mango' => 3, 'Apple' => 2],
@@ -94,9 +73,9 @@ final class TopNAggregatorTest extends TestCase
     #[Test]
     public function foldsCaseForCountingAndKeepsFirstSeenDisplayCasing(): void
     {
-        $rows = $this->rows(['Catholic', 'catholic', 'CATHOLIC']);
+        $counts = array_count_values(['Catholic', 'catholic', 'CATHOLIC']);
 
-        $result = TopNAggregator::topN($rows, static fn (string $gedcom): array => [$gedcom], 0);
+        $result = TopNAggregator::topN($counts, 0);
 
         self::assertSame(['Catholic' => 3], $result);
     }
@@ -231,5 +210,17 @@ final class TopNAggregatorTest extends TestCase
         );
 
         self::assertSame(['Trade' => 6, 'Mid' => 4], $result);
+    }
+
+    /**
+     * A value that is purely numeric reaches the aggregator as an int array key
+     * of the pre-counted map and still counts and displays as its text.
+     */
+    #[Test]
+    public function countsAPurelyNumericValueUnderItsText(): void
+    {
+        $counts = ['Smith' => 1, 1234 => 2];
+
+        self::assertSame([1234 => 2, 'Smith' => 1], TopNAggregator::topN($counts, 0));
     }
 }

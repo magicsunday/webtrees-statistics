@@ -208,8 +208,8 @@ final readonly class TreeHealthRepository
     public function missingEventGaps(): array
     {
         // Read every i_gedcom blob once and aggregate the BIRT and DEAT
-        // counts in PHP, then do the same for MARR via families and link in
-        // a single pluck.
+        // counts in PHP, then do the same for MARR through the family records
+        // and the spouse links.
         //
         // Aggregated counts on the individual side:
         //   birthMissing   : no `\n1 BIRT`
@@ -237,7 +237,7 @@ final readonly class TreeHealthRepository
 
         $livingRows = LivingIndividuals::restrict(TreeScope::table($this->tree, 'individuals'), $this->tree)
             ->select(['i_id'])
-            ->get();
+            ->cursor();
 
         foreach ($livingRows as $livingRow) {
             $living[RowCast::string($livingRow, 'i_id')] = true;
@@ -253,7 +253,7 @@ final readonly class TreeHealthRepository
             ->where('d_julianday1', '>', 0)
             ->select(['d_gid', 'd_fact'])
             ->distinct()
-            ->get();
+            ->cursor();
 
         foreach ($dateRows as $dateRow) {
             $dated[RowCast::string($dateRow, 'd_fact')][RowCast::string($dateRow, 'd_gid')] = true;
@@ -261,7 +261,7 @@ final readonly class TreeHealthRepository
 
         $individualBlobs = TreeScope::table($this->tree, 'individuals')
             ->select(['i_id', 'i_gedcom'])
-            ->get();
+            ->cursor();
 
         foreach ($individualBlobs as $row) {
             ++$total;
@@ -298,18 +298,38 @@ final readonly class TreeHealthRepository
             }
         }
 
-        // Family side — pluck spouse links + family gedcoms once,
+        // Family side: stream the spouse links and the family records once and
+        // keep only two flags per family, so no family record stays in memory,
         // then walk the FAMS chain per individual in PHP.
         $famsLinks = DB::table('link')
             ->where('l_file', '=', $this->tree->id())
             ->where('l_type', '=', 'FAMS')
             ->select(['l_from AS individual', 'l_to AS family'])
-            ->get();
+            ->cursor();
 
-        $familyGedcoms = TreeScope::table($this->tree, 'families')
+        /** @var array<string, true> $familyHasMarr Families whose record carries a MARR fact */
+        $familyHasMarr = [];
+
+        /** @var array<string, true> $familyMarrHasPlace Families whose MARR fact carries a place */
+        $familyMarrHasPlace = [];
+
+        $familyRows = TreeScope::table($this->tree, 'families')
             ->select(['f_id', 'f_gedcom'])
-            ->get()
-            ->keyBy('f_id');
+            ->cursor();
+
+        foreach ($familyRows as $familyRow) {
+            $famGedcom = RowCast::string($familyRow, 'f_gedcom');
+
+            if (!GedcomScanner::hasTagAnchored($famGedcom, 'MARR')) {
+                continue;
+            }
+
+            $familyHasMarr[RowCast::string($familyRow, 'f_id')] = true;
+
+            if (GedcomScanner::hasEventPlace($famGedcom, 'MARR')) {
+                $familyMarrHasPlace[RowCast::string($familyRow, 'f_id')] = true;
+            }
+        }
 
         // individual → list of family-ids
         $spouseFamilies = [];
@@ -344,20 +364,12 @@ final readonly class TreeHealthRepository
                     $anyMarrHasDate = true;
                 }
 
-                $family = $familyGedcoms[$familyId] ?? null;
-
-                if ($family === null) {
-                    continue;
+                if (isset($familyHasMarr[$familyId])) {
+                    $anyHasMarr = true;
                 }
 
-                $famGedcom = RowCast::string($family, 'f_gedcom');
-
-                if (GedcomScanner::hasTagAnchored($famGedcom, 'MARR')) {
-                    $anyHasMarr = true;
-
-                    if (GedcomScanner::hasEventPlace($famGedcom, 'MARR')) {
-                        $anyMarrHasPlace = true;
-                    }
+                if (isset($familyMarrHasPlace[$familyId])) {
+                    $anyMarrHasPlace = true;
                 }
             }
 
