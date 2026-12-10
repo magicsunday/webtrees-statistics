@@ -215,7 +215,8 @@ final class MarriageRepository
     /**
      * Marriage-duration distribution: years between the visible MARR and the
      * first visible DIV or spouse DEAT after it, bucketed by DURATION_BUCKET up to
-     * DURATION_MAX.
+     * DURATION_MAX. A marriage whose visible divorces carry no usable date is left
+     * out.
      *
      * @return array<string, int>
      */

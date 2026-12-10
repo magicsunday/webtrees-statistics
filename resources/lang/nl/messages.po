@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:907
+#: src/Repository/LifeSpanRepository.php:900
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s van %3$s personen bereikten deze leeftijd)"
@@ -32,7 +32,7 @@ msgstr "%1$s %% (%2$s van %3$s personen bereikten deze leeftijd)"
 msgid "%1$s %2$s – %3$s %4$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:431
+#: src/Repository/ChildrenRepository.php:439
 #, php-format
 msgid "%1$s children per family (n = %2$s)"
 msgstr "%1$s kinderen per gezin (n = %2$s)"
@@ -52,7 +52,7 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr "%1$s van %2$s"
 
-#: src/Repository/ChildrenRepository.php:773
+#: src/Repository/ChildrenRepository.php:736
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s van %2$s kinderen (%3$s %%)"
@@ -80,8 +80,8 @@ msgstr "%1$s broers/zussen uit %2$s gezinnen"
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr "%1$s deelbomen totaal · de grootste omvat %2$s%% van alle personen"
 
+#: src/Repository/LifeSpanRepository.php:804
 #: src/Repository/LifeSpanRepository.php:811
-#: src/Repository/LifeSpanRepository.php:818
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -93,7 +93,7 @@ msgstr "%1$s jaar (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s van %3$s kinderen overleden vóór de leeftijd van 5 jaar"
 
-#: src/Repository/NameRepository.php:659
+#: src/Repository/NameRepository.php:667
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -105,7 +105,7 @@ msgstr ""
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s %% — %2$s van %3$s personen met bron"
 
-#: src/Repository/NameRepository.php:653
+#: src/Repository/NameRepository.php:661
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -404,7 +404,7 @@ msgid_plural "%s mothers"
 msgstr[0] "%s moeder"
 msgstr[1] "%s moeders"
 
-#: src/Repository/ChildrenRepository.php:358
+#: src/Repository/ChildrenRepository.php:366
 #, php-format
 msgid "%s or more children"
 msgstr "%s of meer kinderen"
@@ -451,14 +451,14 @@ msgid_plural "%s persons"
 msgstr[0] "%s persoon"
 msgstr[1] "%s personen"
 
-#: src/Repository/ChildrenRepository.php:797
+#: src/Repository/ChildrenRepository.php:760
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
 msgstr[0] "%s vierlingset"
 msgstr[1] "%s vierlingsets"
 
-#: src/Repository/ChildrenRepository.php:787
+#: src/Repository/ChildrenRepository.php:750
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -500,14 +500,14 @@ msgid_plural "%s siblings"
 msgstr[0] "%s broer/zus"
 msgstr[1] "%s broers/zussen"
 
-#: src/Repository/ChildrenRepository.php:796
+#: src/Repository/ChildrenRepository.php:759
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
 msgstr[0] "%s drielingset"
 msgstr[1] "%s drielingsets"
 
-#: src/Repository/ChildrenRepository.php:795
+#: src/Repository/ChildrenRepository.php:758
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -672,7 +672,7 @@ msgstr "Actief"
 msgid "After the partner's death"
 msgstr "Na het overlijden van de partner"
 
-#: src/Repository/LifeSpanRepository.php:905
+#: src/Repository/LifeSpanRepository.php:898
 #, php-format
 msgid "Age %s"
 msgstr "Leeftijd %s"
@@ -978,7 +978,7 @@ msgstr "Kinderen per gedateerd gezin"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:314
 #: resources/views/modules/statistics-chart/tabs/family.phtml:329
-#: src/Repository/ChildrenRepository.php:445
+#: src/Repository/ChildrenRepository.php:453
 msgid "Children per family"
 msgstr "Kinderen per gezin"
 
@@ -1568,7 +1568,7 @@ msgstr "Hongersnood in Oost-Frankrijk (1650–1652)"
 msgid "Famine of 1693–1694"
 msgstr "Hongersnood van 1693–1694"
 
-#: src/Repository/NameRepository.php:493
+#: src/Repository/NameRepository.php:501
 msgid "Father → son"
 msgstr "Vader → zoon"
 
@@ -2083,7 +2083,7 @@ msgid "Life event"
 msgstr "Levensgebeurtenis"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:573
-#: src/Module.php:358
+#: src/Module.php:360
 msgid "Life span"
 msgstr "Levensduur"
 
@@ -2276,7 +2276,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "Meeste echtgenoten"
 
-#: src/Repository/NameRepository.php:500
+#: src/Repository/NameRepository.php:508
 msgid "Mother → daughter"
 msgstr "Moeder → dochter"
 
@@ -2298,7 +2298,7 @@ msgstr "Beweging"
 msgid "Movements"
 msgstr "Bewegingen"
 
-#: src/Repository/ChildrenRepository.php:740
+#: src/Repository/ChildrenRepository.php:703
 msgid "Multiple births"
 msgstr "Meerlinggeboorten"
 
@@ -2425,7 +2425,7 @@ msgstr ""
 msgid "Outlier marriages"
 msgstr "Uitbijterhuwelijken"
 
-#: src/Module.php:356
+#: src/Module.php:358
 msgid "Overview"
 msgstr "Overzicht"
 
@@ -2514,11 +2514,11 @@ msgstr "Populariteit per decennium en huwelijksbanden tussen gezinnen"
 msgid "Population"
 msgstr "Bevolking"
 
-#: src/Repository/ChildrenRepository.php:739
+#: src/Repository/ChildrenRepository.php:702
 msgid "Quadruplets"
 msgstr "Vierlingen"
 
-#: src/Repository/ChildrenRepository.php:733
+#: src/Repository/ChildrenRepository.php:696
 msgid "Quintuplets and above"
 msgstr "Vijflingen en meer"
 
@@ -2950,7 +2950,7 @@ msgstr "Traditie"
 msgid "Tree growth over time"
 msgstr "Stamboomgroei over de tijd"
 
-#: src/Module.php:361
+#: src/Module.php:363
 msgid "Tree health"
 msgstr "Stamboomkwaliteit"
 
@@ -2962,11 +2962,11 @@ msgstr "Stamboomgegevens"
 msgid "Tree type"
 msgstr "Boomtype"
 
-#: src/Repository/ChildrenRepository.php:738
+#: src/Repository/ChildrenRepository.php:701
 msgid "Triplets"
 msgstr "Drielingen"
 
-#: src/Repository/ChildrenRepository.php:737
+#: src/Repository/ChildrenRepository.php:700
 msgid "Twins"
 msgstr "Tweelingen"
 
@@ -3123,11 +3123,11 @@ msgstr ""
 msgid "Winter-peak score"
 msgstr "Winterpiekscore"
 
-#: src/Repository/ChildrenRepository.php:909
+#: src/Repository/ChildrenRepository.php:829
 msgid "With children"
 msgstr "Met kinderen"
 
-#: src/Repository/ChildrenRepository.php:910
+#: src/Repository/ChildrenRepository.php:830
 msgid "Without children"
 msgstr "Zonder kinderen"
 
@@ -3316,11 +3316,11 @@ msgctxt "count word"
 msgid "nine"
 msgstr "negen"
 
-#: src/Repository/ChildrenRepository.php:423
-#: src/Repository/ChildrenRepository.php:697
+#: src/Repository/ChildrenRepository.php:431
+#: src/Repository/ChildrenRepository.php:660
+#: src/Repository/LifeSpanRepository.php:808
 #: src/Repository/LifeSpanRepository.php:815
-#: src/Repository/LifeSpanRepository.php:822
-#: src/Repository/NameRepository.php:642 src/Repository/NameRepository.php:646
+#: src/Repository/NameRepository.php:650 src/Repository/NameRepository.php:654
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format

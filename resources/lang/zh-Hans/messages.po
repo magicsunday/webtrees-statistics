@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:907
+#: src/Repository/LifeSpanRepository.php:900
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %%(%3$s 人中有 %2$s 人达到此年龄)"
@@ -32,7 +32,7 @@ msgstr "%1$s %%(%3$s 人中有 %2$s 人达到此年龄)"
 msgid "%1$s %2$s – %3$s %4$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:431
+#: src/Repository/ChildrenRepository.php:439
 #, php-format
 msgid "%1$s children per family (n = %2$s)"
 msgstr "每个家庭%1$s个子女 (n = %2$s)"
@@ -52,7 +52,7 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:773
+#: src/Repository/ChildrenRepository.php:736
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s/%2$s 名子女（%3$s %%）"
@@ -79,8 +79,8 @@ msgstr ""
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr ""
 
+#: src/Repository/LifeSpanRepository.php:804
 #: src/Repository/LifeSpanRepository.php:811
-#: src/Repository/LifeSpanRepository.php:818
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -92,7 +92,7 @@ msgstr "%1$s 年 (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s/%3$s 名儿童在 5 岁前去世"
 
-#: src/Repository/NameRepository.php:659
+#: src/Repository/NameRepository.php:667
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -103,7 +103,7 @@ msgstr "%1$s %% — %3$s 位女儿中有 %2$s 位与母亲至少共享一个名�
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s%% — %3$s 人中有 %2$s 人有来源"
 
-#: src/Repository/NameRepository.php:653
+#: src/Repository/NameRepository.php:661
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -370,7 +370,7 @@ msgid "%s mother"
 msgid_plural "%s mothers"
 msgstr[0] ""
 
-#: src/Repository/ChildrenRepository.php:358
+#: src/Repository/ChildrenRepository.php:366
 #, php-format
 msgid "%s or more children"
 msgstr "%s个或更多子女"
@@ -414,13 +414,13 @@ msgid "%s person"
 msgid_plural "%s persons"
 msgstr[0] ""
 
-#: src/Repository/ChildrenRepository.php:797
+#: src/Repository/ChildrenRepository.php:760
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
 msgstr[0] "%s 组四胞胎"
 
-#: src/Repository/ChildrenRepository.php:787
+#: src/Repository/ChildrenRepository.php:750
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -456,13 +456,13 @@ msgid "%s sibling"
 msgid_plural "%s siblings"
 msgstr[0] ""
 
-#: src/Repository/ChildrenRepository.php:796
+#: src/Repository/ChildrenRepository.php:759
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
 msgstr[0] "%s 组三胞胎"
 
-#: src/Repository/ChildrenRepository.php:795
+#: src/Repository/ChildrenRepository.php:758
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -613,7 +613,7 @@ msgstr ""
 msgid "After the partner's death"
 msgstr "伴侣去世后"
 
-#: src/Repository/LifeSpanRepository.php:905
+#: src/Repository/LifeSpanRepository.php:898
 #, php-format
 msgid "Age %s"
 msgstr "年龄 %s"
@@ -899,7 +899,7 @@ msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:314
 #: resources/views/modules/statistics-chart/tabs/family.phtml:329
-#: src/Repository/ChildrenRepository.php:445
+#: src/Repository/ChildrenRepository.php:453
 msgid "Children per family"
 msgstr "每个家庭的子女数"
 
@@ -1413,7 +1413,7 @@ msgstr ""
 msgid "Famine of 1693–1694"
 msgstr ""
 
-#: src/Repository/NameRepository.php:493
+#: src/Repository/NameRepository.php:501
 msgid "Father → son"
 msgstr "父亲 → 儿子"
 
@@ -1852,7 +1852,7 @@ msgid "Life event"
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:573
-#: src/Module.php:358
+#: src/Module.php:360
 msgid "Life span"
 msgstr "寿命"
 
@@ -2043,7 +2043,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "最多配偶"
 
-#: src/Repository/NameRepository.php:500
+#: src/Repository/NameRepository.php:508
 msgid "Mother → daughter"
 msgstr "母亲 → 女儿"
 
@@ -2065,7 +2065,7 @@ msgstr ""
 msgid "Movements"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:740
+#: src/Repository/ChildrenRepository.php:703
 msgid "Multiple births"
 msgstr "多胞胎"
 
@@ -2179,7 +2179,7 @@ msgstr ""
 msgid "Outlier marriages"
 msgstr ""
 
-#: src/Module.php:356
+#: src/Module.php:358
 msgid "Overview"
 msgstr "概览"
 
@@ -2266,11 +2266,11 @@ msgstr ""
 msgid "Population"
 msgstr "人口"
 
-#: src/Repository/ChildrenRepository.php:739
+#: src/Repository/ChildrenRepository.php:702
 msgid "Quadruplets"
 msgstr "四胞胎"
 
-#: src/Repository/ChildrenRepository.php:733
+#: src/Repository/ChildrenRepository.php:696
 msgid "Quintuplets and above"
 msgstr "五胞胎及以上"
 
@@ -2661,7 +2661,7 @@ msgstr "传统"
 msgid "Tree growth over time"
 msgstr "族谱随时间的增长"
 
-#: src/Module.php:361
+#: src/Module.php:363
 msgid "Tree health"
 msgstr "族谱质量"
 
@@ -2673,11 +2673,11 @@ msgstr "族谱记录"
 msgid "Tree type"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:738
+#: src/Repository/ChildrenRepository.php:701
 msgid "Triplets"
 msgstr "三胞胎"
 
-#: src/Repository/ChildrenRepository.php:737
+#: src/Repository/ChildrenRepository.php:700
 msgid "Twins"
 msgstr "双胞胎"
 
@@ -2826,11 +2826,11 @@ msgstr ""
 msgid "Winter-peak score"
 msgstr "冬季峰值得分"
 
-#: src/Repository/ChildrenRepository.php:909
+#: src/Repository/ChildrenRepository.php:829
 msgid "With children"
 msgstr "有子女"
 
-#: src/Repository/ChildrenRepository.php:910
+#: src/Repository/ChildrenRepository.php:830
 msgid "Without children"
 msgstr "无子女"
 
@@ -3002,11 +3002,11 @@ msgctxt "count word"
 msgid "nine"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:423
-#: src/Repository/ChildrenRepository.php:697
+#: src/Repository/ChildrenRepository.php:431
+#: src/Repository/ChildrenRepository.php:660
+#: src/Repository/LifeSpanRepository.php:808
 #: src/Repository/LifeSpanRepository.php:815
-#: src/Repository/LifeSpanRepository.php:822
-#: src/Repository/NameRepository.php:642 src/Repository/NameRepository.php:646
+#: src/Repository/NameRepository.php:650 src/Repository/NameRepository.php:654
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format

@@ -18,10 +18,12 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\DivorceRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
 use function implode;
+use function range;
 
 /**
  * Integration test for {@see DivorceRepository}. Fixture has 4 families; 3 are
@@ -193,28 +195,13 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * `divorceRateByMarriageCohort` joins families to MARR + DIV (leftJoin). A
-     * ranged DIV with full-date MARR produces two rows: both share the same
-     * `marr_year` (single anchor) but each carries a different `div_year`, so a
-     * FAM gets counted twice in `total` AND `divorced` of the same cohort. The
-     * resulting cohort rate drifts away from the true distinct-FAM count.
-     *
-     * To make the dedup observable through the public API, the fixture pads the
-     * 1890s decade with two extra `MarrOnly` families (F4 MARR 1893 + F5 MARR
-     * 1898, neither with a DIV) so the 1890 cohort clears the adaptive sample
-     * threshold (`max(3, intdiv(totalMarriages, 100)) = 3`). The 1880 and 1900
-     * cohorts stay below the floor and drop out of the visible window, leaving
-     * the 1890 cohort as the only visible decade.
-     *
-     * Post-dedup: 1890 cohort total = 3 (F2 + F4 + F5), divorced = 1 (F2) →
-     * rate = round(1 / 3, 4) = 0.3333.
-     *
-     * Without the GROUP BY F2's ranged DIV doubles the cohort: total = 4,
-     * divorced = 2 → rate = 0.5. A regression that drops the `MIN(divr.d_year)`
-     * aggregate would surface as a flipped rate here.
+     * A divorce with a date range counts once. F2 of `divorce-edge-cases.ged`
+     * carries `DIV BET 1925 AND 1928`. The 1890s cohort holds F2, F4 and F5, of
+     * which F2 alone is divorced, so its rate is one of three. The neighbouring
+     * cohorts stay below the sample threshold and drop out.
      */
     #[Test]
-    public function divorceRateByMarriageCohortDedupsRangedDivRows(): void
+    public function divorceRateByMarriageCohortCountsARangedDivorceOnce(): void
     {
         $tree   = $this->importFixtureTree('divorce-edge-cases.ged');
         $result = $this->repository($tree)->divorceRateByMarriageCohort();
@@ -222,7 +209,7 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame(
             [1890 => 0.3333],
             $result,
-            'post-dedup the 1890 cohort carries total = 3 (F2 + F4 + F5) and divorced = 1 (F2); without the GROUP BY the rate climbs to 0.5',
+            'one of the three families of the 1890s cohort is divorced',
         );
     }
 
@@ -372,5 +359,34 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         }
 
         return $tree;
+    }
+
+    /**
+     * More divorced families than one chunk holds are all counted, and the
+     * lookup leaves none of their records in the cache of the request.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortCountsTheDivorcesOfEveryChunk(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, VisibleFamily::CHUNK_SIZE + 1) as $number) {
+            $gedcom .= "0 @H{$number}@ INDI\n1 NAME H /Test/\n1 FAMS @F{$number}@\n1 DEAT Y\n"
+                . "0 @W{$number}@ INDI\n1 NAME W /Test/\n1 FAMS @F{$number}@\n1 DEAT Y\n"
+                . "0 @F{$number}@ FAM\n1 HUSB @H{$number}@\n1 WIFE @W{$number}@\n1 MARR\n2 DATE 1895\n1 DIV Y\n";
+        }
+
+        $tree = $this->importGedcomTree('divorce-chunks', $gedcom . "0 TRLR\n");
+        $this->actAsVisitorWithLivingHidden($tree);
+
+        self::assertSame([1890 => 1.0], $this->repository($tree)->divorceRateByMarriageCohort());
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+        Registry::familyFactory()->make('F1', $tree);
+
+        self::assertNotSame([], DB::connection()->getQueryLog(), 'the family is not in the cache of the request');
+
+        DB::connection()->disableQueryLog();
     }
 }
