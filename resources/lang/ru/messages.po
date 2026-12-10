@@ -23,7 +23,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:907
+#: src/Repository/LifeSpanRepository.php:900
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s из %3$s человек достигли этого возраста)"
@@ -33,7 +33,7 @@ msgstr "%1$s %% (%2$s из %3$s человек достигли этого во�
 msgid "%1$s %2$s – %3$s %4$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:431
+#: src/Repository/ChildrenRepository.php:439
 #, php-format
 msgid "%1$s children per family (n = %2$s)"
 msgstr "%1$s детей на семью (n = %2$s)"
@@ -53,7 +53,7 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:773
+#: src/Repository/ChildrenRepository.php:736
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s из %2$s детей (%3$s %%)"
@@ -80,8 +80,8 @@ msgstr ""
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr ""
 
+#: src/Repository/LifeSpanRepository.php:804
 #: src/Repository/LifeSpanRepository.php:811
-#: src/Repository/LifeSpanRepository.php:818
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -93,7 +93,7 @@ msgstr "%1$s лет (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s из %3$s детей умерло до 5 лет"
 
-#: src/Repository/NameRepository.php:659
+#: src/Repository/NameRepository.php:667
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -104,7 +104,7 @@ msgstr "%1$s %% — %2$s из %3$s дочерей разделяют хотя б
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s %% — %2$s из %3$s человек с источником"
 
-#: src/Repository/NameRepository.php:653
+#: src/Repository/NameRepository.php:661
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -433,7 +433,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: src/Repository/ChildrenRepository.php:358
+#: src/Repository/ChildrenRepository.php:366
 #, php-format
 msgid "%s or more children"
 msgstr "%s или больше детей"
@@ -483,7 +483,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: src/Repository/ChildrenRepository.php:797
+#: src/Repository/ChildrenRepository.php:760
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
@@ -491,7 +491,7 @@ msgstr[0] "%s набор четверни"
 msgstr[1] "%s набора четверни"
 msgstr[2] "%s наборов четверни"
 
-#: src/Repository/ChildrenRepository.php:787
+#: src/Repository/ChildrenRepository.php:750
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -539,7 +539,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: src/Repository/ChildrenRepository.php:796
+#: src/Repository/ChildrenRepository.php:759
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
@@ -547,7 +547,7 @@ msgstr[0] "%s набор тройни"
 msgstr[1] "%s набора тройни"
 msgstr[2] "%s наборов тройни"
 
-#: src/Repository/ChildrenRepository.php:795
+#: src/Repository/ChildrenRepository.php:758
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -711,7 +711,7 @@ msgstr ""
 msgid "After the partner's death"
 msgstr "После смерти партнёра"
 
-#: src/Repository/LifeSpanRepository.php:905
+#: src/Repository/LifeSpanRepository.php:898
 #, php-format
 msgid "Age %s"
 msgstr "Возраст %s"
@@ -1004,7 +1004,7 @@ msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:314
 #: resources/views/modules/statistics-chart/tabs/family.phtml:329
-#: src/Repository/ChildrenRepository.php:445
+#: src/Repository/ChildrenRepository.php:453
 msgid "Children per family"
 msgstr "Детей в семье"
 
@@ -1537,7 +1537,7 @@ msgstr ""
 msgid "Famine of 1693–1694"
 msgstr ""
 
-#: src/Repository/NameRepository.php:493
+#: src/Repository/NameRepository.php:501
 msgid "Father → son"
 msgstr "Отец → сын"
 
@@ -1990,7 +1990,7 @@ msgid "Life event"
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:573
-#: src/Module.php:358
+#: src/Module.php:360
 msgid "Life span"
 msgstr "Продолжительность жизни"
 
@@ -2181,7 +2181,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "Больше всего супругов"
 
-#: src/Repository/NameRepository.php:500
+#: src/Repository/NameRepository.php:508
 msgid "Mother → daughter"
 msgstr "Мать → дочь"
 
@@ -2203,7 +2203,7 @@ msgstr ""
 msgid "Movements"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:740
+#: src/Repository/ChildrenRepository.php:703
 msgid "Multiple births"
 msgstr "Многоплодные роды"
 
@@ -2324,7 +2324,7 @@ msgstr ""
 msgid "Outlier marriages"
 msgstr ""
 
-#: src/Module.php:356
+#: src/Module.php:358
 msgid "Overview"
 msgstr "Обзор"
 
@@ -2411,11 +2411,11 @@ msgstr ""
 msgid "Population"
 msgstr "Население"
 
-#: src/Repository/ChildrenRepository.php:739
+#: src/Repository/ChildrenRepository.php:702
 msgid "Quadruplets"
 msgstr "Четверня"
 
-#: src/Repository/ChildrenRepository.php:733
+#: src/Repository/ChildrenRepository.php:696
 msgid "Quintuplets and above"
 msgstr "Пятерня и более"
 
@@ -2806,7 +2806,7 @@ msgstr "Традиция"
 msgid "Tree growth over time"
 msgstr "Рост древа во времени"
 
-#: src/Module.php:361
+#: src/Module.php:363
 msgid "Tree health"
 msgstr "Состояние дерева"
 
@@ -2818,11 +2818,11 @@ msgstr "Записи дерева"
 msgid "Tree type"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:738
+#: src/Repository/ChildrenRepository.php:701
 msgid "Triplets"
 msgstr "Тройня"
 
-#: src/Repository/ChildrenRepository.php:737
+#: src/Repository/ChildrenRepository.php:700
 msgid "Twins"
 msgstr "Близнецы"
 
@@ -2973,11 +2973,11 @@ msgstr ""
 msgid "Winter-peak score"
 msgstr "Показатель зимнего пика"
 
-#: src/Repository/ChildrenRepository.php:909
+#: src/Repository/ChildrenRepository.php:829
 msgid "With children"
 msgstr "С детьми"
 
-#: src/Repository/ChildrenRepository.php:910
+#: src/Repository/ChildrenRepository.php:830
 msgid "Without children"
 msgstr "Без детей"
 
@@ -3151,11 +3151,11 @@ msgctxt "count word"
 msgid "nine"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:423
-#: src/Repository/ChildrenRepository.php:697
+#: src/Repository/ChildrenRepository.php:431
+#: src/Repository/ChildrenRepository.php:660
+#: src/Repository/LifeSpanRepository.php:808
 #: src/Repository/LifeSpanRepository.php:815
-#: src/Repository/LifeSpanRepository.php:822
-#: src/Repository/NameRepository.php:642 src/Repository/NameRepository.php:646
+#: src/Repository/NameRepository.php:650 src/Repository/NameRepository.php:654
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format
