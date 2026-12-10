@@ -17,18 +17,20 @@ use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Support\Collection;
+use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
 use function array_chunk;
-use function array_merge;
-use function array_unique;
+use function array_column;
 use function array_values;
 use function is_string;
 use function preg_match;
+use function preg_match_all;
 use function sort;
 
+use const PREG_SET_ORDER;
 use const SORT_STRING;
 
 /**
@@ -171,6 +173,7 @@ final class ParentMapRepository
      */
     private function visibleParents(array $childGedcoms): array
     {
+        $rows          = $this->familyRowsOf($childGedcoms);
         $childFamilies = [];
 
         foreach ($childGedcoms as $child => $gedcom) {
@@ -197,16 +200,19 @@ final class ParentMapRepository
             return [];
         }
 
-        $rows = [];
+        // A family that only a pending change names is not among the prefetched
+        // rows, which come from the committed text of the children.
+        $missing = [];
 
-        foreach (
-            TreeScope::table($this->tree, 'families')
-                ->whereIn('f_id', array_values(array_unique(array_merge(...array_values($childFamilies)))))
-                ->select(['f_id', 'f_husb AS husb', 'f_wife AS wife', 'f_gedcom'])
-                ->get() as $row
-        ) {
-            $rows[RowCast::string($row, 'f_id')] = $row;
+        foreach ($childFamilies as $families) {
+            foreach ($families as $xref) {
+                if (!isset($rows[$xref])) {
+                    $missing[$xref] = $xref;
+                }
+            }
         }
+
+        $rows += $this->familyRowsById(array_values($missing));
 
         $parentOf = [];
 
@@ -236,6 +242,115 @@ final class ParentMapRepository
         }
 
         return $parentOf;
+    }
+
+    /**
+     * The rows of the families that the given children point at, read with one
+     * query for each chunk of ids. The records of these families and of the other
+     * families of their spouses are put into the record cache from the rows that
+     * were read, because the checks of the host resolve each of them with a query
+     * of its own otherwise. A record that this does not reach is resolved by the
+     * host as before, so the result of the checks does not change.
+     *
+     * @param array<array-key, string> $childGedcoms Raw record text of each child, keyed by its XREF
+     *
+     * @return array<string, object> The family rows, keyed by the family XREF
+     */
+    private function familyRowsOf(array $childGedcoms): array
+    {
+        $familyIds = [];
+
+        foreach ($childGedcoms as $gedcom) {
+            foreach ($this->pointers('FAMC', $gedcom) as $xref) {
+                $familyIds[$xref] = $xref;
+            }
+        }
+
+        $rows = $this->familyRowsById(array_values($familyIds));
+
+        $this->primeRecords($rows);
+
+        return $rows;
+    }
+
+    /**
+     * Put the records that the checks of the host look at into the record cache.
+     *
+     * @param array<string, object> $familyRows The family rows that the children point at
+     */
+    private function primeRecords(array $familyRows): void
+    {
+        $families    = Registry::familyFactory();
+        $individuals = Registry::individualFactory();
+        $spouses     = [];
+
+        // The host reads the members of a family with one query when it creates
+        // the family, so the members need no read of their own.
+        foreach ($familyRows as $xref => $row) {
+            $families->make((string) $xref, $this->tree, RowCast::string($row, 'f_gedcom'));
+
+            foreach ($this->parentPair($row) as $spouse) {
+                if ($spouse !== null) {
+                    $spouses[$spouse] = $spouse;
+                }
+            }
+        }
+
+        $otherFamilies = [];
+
+        foreach ($spouses as $spouse) {
+            $individual = $individuals->make((string) $spouse, $this->tree);
+
+            if (!$individual instanceof Individual) {
+                continue;
+            }
+
+            foreach ($this->pointers('FAMS', $individual->gedcom()) as $family) {
+                if (!isset($familyRows[$family])) {
+                    $otherFamilies[$family] = $family;
+                }
+            }
+        }
+
+        foreach ($this->familyRowsById(array_values($otherFamilies)) as $xref => $row) {
+            $families->make((string) $xref, $this->tree, RowCast::string($row, 'f_gedcom'));
+        }
+    }
+
+    /**
+     * The XREFs that the level one lines of a tag point at.
+     *
+     * @param string $tag    The level one tag
+     * @param string $gedcom The raw record text
+     *
+     * @return list<string>
+     */
+    private function pointers(string $tag, string $gedcom): array
+    {
+        preg_match_all('/^1 ' . $tag . ' @(' . Gedcom::REGEX_XREF . ')@/m', $gedcom, $matches, PREG_SET_ORDER);
+
+        return array_column($matches, 1);
+    }
+
+    /**
+     * Read the family rows of the given ids with one query for each chunk of ids.
+     *
+     * @param list<string> $ids The family XREFs to read
+     *
+     * @return array<string, object> The rows, keyed by the family XREF
+     */
+    private function familyRowsById(array $ids): array
+    {
+        $rows = [];
+
+        $query = TreeScope::table($this->tree, 'families')
+            ->select(['f_id', 'f_husb AS husb', 'f_wife AS wife', 'f_gedcom']);
+
+        foreach (ChunkedWhereIn::get($query, 'f_id', $ids) as $row) {
+            $rows[RowCast::string($row, 'f_id')] = $row;
+        }
+
+        return $rows;
     }
 
     /**
