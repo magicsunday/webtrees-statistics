@@ -31,6 +31,8 @@ import {
     WorldMap,
 } from "@magicsunday/webtrees-chart-lib/widgets";
 
+import { createRevealController } from "./reveal.js";
+
 // Fallback only. The real URL is resolved server-side and handed over on the
 // page root, because the module's route name derives from the installation
 // directory — which the admin chooses — and because assetUrl() appends a
@@ -214,169 +216,8 @@ export function renderWidgets(root) {
     /** @type {Array<object>} */
     const widgets = [];
 
-    // Reveal-on-scroll: every widget is drawn up front — in the DOM immediately
-    // (print, in-page search) — with animated entrances HELD at their initial
-    // keyframe. A card already within
-    // the viewport plays its entrance right away; an off-screen card waits for
-    // an IntersectionObserver to reveal it once it scrolls a quarter into view.
-    // Eager draw keeps the layout stable (each chart sizes itself on draw).
-    // Disabled under reduced motion (no entrance to gate) or when
-    // IntersectionObserver is unavailable (older browser, jsdom): the entrance
-    // then plays inline on draw.
-    const motionQuery =
-        typeof window.matchMedia === "function"
-            ? window.matchMedia("(prefers-reduced-motion: reduce)")
-            : null;
-    const reduceMotion = motionQuery?.matches === true;
-    const revealOnScroll = reduceMotion === false && typeof IntersectionObserver !== "undefined";
-    // One object, not three independently-nullable bindings: `held`, `observer`
-    // and `pendingReveals` are correlated 1:1 with `revealOnScroll` — they were
-    // three separate `X ? Y : null` consts, and every reader had to hold that
-    // pairing in mind by convention rather than have it enforced. Now `reveal`
-    // either exists with a live Map/observer/array, or is null, and nothing
-    // downstream can reach for a half-initialised piece of it.
-    /**
-     * @type {{
-     *     held: Map<Element, {playEntry?: () => void}|null|undefined>,
-     *     observer: IntersectionObserver,
-     *     pendingReveals: Array<{node: Element, instance: {playEntry?: () => void}}>,
-     * }|null}
-     */
-    // An IIFE, not the object literal referencing its own `held` property inline:
-    // TypeScript cannot prove the IntersectionObserver callback never runs
-    // synchronously during construction (it never does — this is a real browser
-    // API — but nothing tells the type checker that), so a self-reference inside
-    // the literal stayed `X|null` throughout. Built here, `held` is a plain
-    // non-nullable Map for the whole closure.
-    const reveal = revealOnScroll
-        ? (() => {
-              // node → instance for cards whose entrance is HELD waiting to be
-              // revealed. A Map (not a WeakMap) so a late `prefers-reduced-motion`
-              // toggle can iterate the still-held entries and fast-forward them;
-              // entries are removed as each card reveals, the whole map is cleared
-              // on teardown.
-              const held = new Map();
-              const observer = new IntersectionObserver(
-                  (entries, obs) => {
-                      entries.forEach((entry) => {
-                          if (entry.isIntersecting === false) {
-                              return;
-                          }
-
-                          // One-shot per node: stop watching, then play (no re-draw).
-                          obs.unobserve(entry.target);
-                          playEntry(held.get(entry.target));
-                          held.delete(entry.target);
-                      });
-                  },
-                  // Negative bottom margin pulls the trigger line a quarter up
-                  // from the viewport bottom, so an off-screen card animates once
-                  // its top edge is a quarter of the way up — not at the first
-                  // sliver.
-                  { rootMargin: "0px 0px -25% 0px", threshold: 0 },
-              );
-
-              return {
-                  held,
-                  observer,
-                  // Collected during the draw pass and revealed in a second
-                  // pass, so the getBoundingClientRect reads batch into a single
-                  // layout flush instead of forcing a reflow after every
-                  // widget's draw.
-                  pendingReveals: [],
-              };
-          })()
-        : null;
-    // Latched once the reveal machinery is retired — either by a late
-    // reduced-motion switch or by an explicit disconnect(). The async world-map
-    // arms its reveal in a `.then` that runs after this function returns, so it
-    // must re-check this before touching the (possibly already disconnected)
-    // observer.
-    let revealRetired = false;
-
-    /**
-     * Play a widget's held entrance if it exposes one. Idempotent — BaseWidget
-     * clears the stored entry after the first call.
-     *
-     * @param {{playEntry?: () => void}|null|undefined} instance
-     *
-     * @returns {void}
-     */
-    const playEntry = (instance) => {
-        if (
-            instance !== null &&
-            instance !== undefined &&
-            typeof instance.playEntry === "function"
-        ) {
-            instance.playEntry();
-        }
-    };
-
-    /**
-     * Reveal a freshly-drawn widget: play its entrance now if the card is
-     * already visible — above the fold, OR sitting in the bottom band of a short
-     * page that cannot scroll the observer's trigger line into reach, which
-     * would otherwise leave it invisible forever — else defer to the observer.
-     *
-     * @param {Element}                                  node
-     * @param {{playEntry?: () => void}|null|undefined} instance
-     *
-     * @returns {void}
-     */
-    const revealWhenSeen = (node, instance) => {
-        const rect = node.getBoundingClientRect();
-        if (rect.top < window.innerHeight && rect.bottom > 0) {
-            playEntry(instance);
-            return;
-        }
-
-        if (reveal !== null) {
-            reveal.held.set(node, instance);
-            reveal.observer.observe(node);
-        }
-    };
-
-    /**
-     * Respond to a `prefers-reduced-motion` change that arrives AFTER render.
-     * When the user turns reduce-motion on, every entrance still held for an
-     * off-screen card is fast-forwarded immediately and the observer stops
-     * arming new reveals — so the comfort setting takes effect without waiting
-     * for a navigation. Turning reduce-motion back off is ignored: already-drawn
-     * cards keep whatever path they were assigned.
-     *
-     * @param {MediaQueryListEvent} event
-     *
-     * @returns {void}
-     */
-    const onMotionPreferenceChange = (event) => {
-        if (event.matches !== true) {
-            return;
-        }
-
-        revealRetired = true;
-
-        if (reveal !== null) {
-            reveal.held.forEach((instance) => {
-                playEntry(instance);
-            });
-            reveal.held.clear();
-            reveal.observer.disconnect();
-        }
-
-        // One-shot: the machinery is now retired, so drop this listener and let
-        // its closure be collected. disconnect() removing it again is harmless.
-        if (motionQuery !== null && typeof motionQuery.removeEventListener === "function") {
-            motionQuery.removeEventListener("change", onMotionPreferenceChange);
-        }
-    };
-
-    if (
-        revealOnScroll &&
-        motionQuery !== null &&
-        typeof motionQuery.addEventListener === "function"
-    ) {
-        motionQuery.addEventListener("change", onMotionPreferenceChange);
-    }
+    // Created before the draw pass, so a reduced-motion switch is heard from the start.
+    const reveal = createRevealController();
 
     /**
      * Draw a single widget node and collect its rendered instance.
@@ -408,8 +249,8 @@ export function renderWidgets(root) {
             options.emptyMessage = node.dataset.emptyMessage;
         }
 
-        // Hold the entrance until the card is revealed; revealWhenSeen starts it.
-        if (revealOnScroll) {
+        // Hold the entrance until the card is revealed.
+        if (reveal.enabled) {
             options.animateOnReveal = true;
         }
 
@@ -436,30 +277,11 @@ export function renderWidgets(root) {
                 }
 
                 widgets.push(resolved);
-
-                if (revealOnScroll === false) {
-                    return;
-                }
-
-                // The reveal machinery may already be retired (a reduced-motion
-                // switch or a disconnect() fired before this promise resolved).
-                // Re-arming the disconnected observer would resurface the card
-                // through the animated reveal path and leak a held reference, so
-                // play the entrance inline instead — the card reaches its final
-                // state without re-observing.
-                if (revealRetired) {
-                    playEntry(resolved);
-                    return;
-                }
-
-                revealWhenSeen(node, resolved);
+                reveal.revealLate(node, resolved);
             });
         } else if (instance !== null && instance !== undefined) {
             widgets.push(instance);
-
-            if (reveal !== null) {
-                reveal.pendingReveals.push({ node, instance });
-            }
+            reveal.queue(node, instance);
         }
     };
 
@@ -468,40 +290,13 @@ export function renderWidgets(root) {
         renderNode(node);
     });
 
-    // Pass 2: arm the reveals. All draws are done, so the getBoundingClientRect
-    // reads here trigger a single layout flush rather than one per widget.
-    if (reveal !== null) {
-        reveal.pendingReveals.forEach(({ node, instance }) => {
-            revealWhenSeen(node, instance);
-        });
-    }
+    // Pass 2: arm the reveals, after all draws are done.
+    reveal.flush();
 
     initPopovers(root);
     initPlacesPanelTabs(root);
 
-    /**
-     * Tear down the reveal machinery this render created: disconnect the
-     * IntersectionObserver and drop the `prefers-reduced-motion` listener so a
-     * caller that remounts the statistics page (Turbo/SPA-style, without a full
-     * reload) leaves no orphaned observer or listener behind. A no-op when
-     * reveal-on-scroll was never armed (reduced motion / no IntersectionObserver).
-     *
-     * @returns {void}
-     */
-    const disconnect = () => {
-        revealRetired = true;
-
-        if (reveal !== null) {
-            reveal.observer.disconnect();
-            reveal.held.clear();
-        }
-
-        if (motionQuery !== null && typeof motionQuery.removeEventListener === "function") {
-            motionQuery.removeEventListener("change", onMotionPreferenceChange);
-        }
-    };
-
-    return { widgets, disconnect };
+    return { widgets, disconnect: reveal.disconnect };
 }
 
 /**
