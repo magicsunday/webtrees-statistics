@@ -53,7 +53,7 @@ final class OccupationRepository extends AbstractGedcomTagTopNRepository
      * individual carrying two recorded occupations contributes two entries to
      * the frequency rollup.
      *
-     * @param string $gedcom The INDI record text to scan, the header line plus the facts the viewer may see
+     * @param string $gedcom The INDI record text to scan, the header line plus the visible facts of the tags in readTags()
      *
      * @return list<string>
      */
@@ -71,6 +71,16 @@ final class OccupationRepository extends AbstractGedcomTagTopNRepository
     protected function rowFilterPatterns(): array
     {
         return GedcomScanner::anchoredLikePatterns('OCCU');
+    }
+
+    /**
+     * Only the `1 OCCU` facts are read.
+     *
+     * @return list<string>
+     */
+    protected function readTags(): array
+    {
+        return ['OCCU'];
     }
 
     /**

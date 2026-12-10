@@ -32,7 +32,7 @@ final class DeathCauseRepository extends AbstractGedcomTagTopNRepository
      * nothing (empty list); the projection to a single-element list keeps the
      * harvester shape uniform with the multi-tag siblings.
      *
-     * @param string $gedcom The INDI record text to scan, the header line plus the facts the viewer may see
+     * @param string $gedcom The INDI record text to scan, the header line plus the visible facts of the tags in readTags()
      *
      * @return list<string>
      */
@@ -52,5 +52,15 @@ final class DeathCauseRepository extends AbstractGedcomTagTopNRepository
     protected function rowFilterPatterns(): array
     {
         return GedcomScanner::anchoredSubTagLikePatterns('CAUS');
+    }
+
+    /**
+     * Only the `1 DEAT` facts are read, because the cause sits below the death.
+     *
+     * @return list<string>
+     */
+    protected function readTags(): array
+    {
+        return ['DEAT'];
     }
 }

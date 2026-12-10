@@ -15,6 +15,7 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use InvalidArgumentException;
 
+use function array_intersect;
 use function array_values;
 use function explode;
 use function preg_match;
@@ -27,16 +28,17 @@ use const PREG_SET_ORDER;
  * Reduces one individual row to the facts that the current viewer may see. The
  * reduced text is the header line of the record followed by the raw text of
  * the facts that `Individual::facts()` returns for the tags of the row that
- * occur at least once with a value other than a pointer. A `1 BAPM` without a
+ * occur at least once with a value other than a pointer, limited to the read
+ * tags when the caller names them. A `1 BAPM` without a
  * value counts, because it can hold `2 RELI` lines. The GEDCOM scanners run on
  * that text, so they see only what the host shows to the viewer. The host
  * applies the record visibility, an explicit `RESN` on the fact and the tree and
  * individual fact privacy defaults there.
  *
  * A tag that occurs only as pointer facts (`1 FAMC @F1@`) is not passed to the
- * host, which spares resolving the targets. When a tag occurs as a pointer and
- * with another value, the host resolves the pointer target and the pointer fact
- * is dropped afterwards. A fact is a pointer fact when the value in its first
+ * host, which spares resolving the targets. When a tag that is passed to the
+ * host occurs as a pointer and with another value, the host resolves the pointer
+ * target and the pointer fact is dropped afterwards. A fact is a pointer fact when the value in its first
  * line is exactly an XREF between at signs of the class the host uses for
  * record references, with no surrounding whitespace. Continuation lines are not
  * looked at. An escaped free text value, which starts with two at signs, is
@@ -70,18 +72,23 @@ final readonly class VisibleGedcomRow
     /**
      * Reduce one individual row to the facts the current viewer may see.
      *
-     * @param Tree   $tree   The tree the individual belongs to
-     * @param string $xref   The individual's XREF
-     * @param string $gedcom The raw `i_gedcom` text of the row
+     * @param Tree              $tree     The tree the individual belongs to
+     * @param string            $xref     The individual's XREF
+     * @param string            $gedcom   The raw `i_gedcom` text of the row
+     * @param list<string>|null $readTags The level-1 tags that the caller reads, or null for every value fact. Only these facts go through the host check, so the text holds no other fact.
      *
-     * @return string The header line plus the raw text of the visible non-pointer facts
+     * @return string The header line plus the raw text of the visible non-pointer facts of the read tags
      */
-    public static function text(Tree $tree, string $xref, string $gedcom): string
+    public static function text(Tree $tree, string $xref, string $gedcom, ?array $readTags = null): string
     {
         $header = strstr($gedcom, "\n", true);
         $header = ($header === false) ? $gedcom : $header;
 
         $tags = self::valueFactTags($gedcom);
+
+        if ($readTags !== null) {
+            $tags = array_values(array_intersect($tags, $readTags));
+        }
 
         // Without a non-pointer fact there is nothing to scan, and an empty tag list
         // would select every fact in the host call below.
