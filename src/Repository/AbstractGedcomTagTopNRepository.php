@@ -151,7 +151,7 @@ abstract class AbstractGedcomTagTopNRepository
         }
 
         // Each row is reduced to the facts the viewer may see, its values are
-        // counted and the text is dropped, so no row stays in memory.
+        // counted and the text is dropped, so no row object or reduced text stays.
         /** @var array<int|string, int> $valueCounts */
         $valueCounts = [];
 

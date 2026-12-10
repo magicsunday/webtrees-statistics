@@ -299,7 +299,7 @@ final readonly class TreeHealthRepository
         }
 
         // Family side: stream the spouse links and the family records once and
-        // keep only two flags per family, so no family record stays in memory,
+        // keep only two flags per family, so no family row object stays,
         // then walk the FAMS chain per individual in PHP.
         $famsLinks = DB::table('link')
             ->where('l_file', '=', $this->tree->id())
@@ -425,8 +425,8 @@ final readonly class TreeHealthRepository
         // Anchor-LIKE the BIRT-bearers (an individual without a `1 BIRT` line
         // yields no year and is dropped at the `!== null` guard anyway) and
         // stream with a cursor: only the extracted year (an int) is retained
-        // per individual, so a large tree never holds all the BIRT blobs
-        // resident at once.
+        // per individual, so no collection of row objects is built. The driver
+        // may still buffer the raw result set.
         foreach (
             TreeScope::table($this->tree, 'individuals')
                 ->where(static function (Builder $query) use ($birthPatterns): void {

@@ -95,8 +95,8 @@ final readonly class TreeScope
      * every individual's `i_id` and `i_gedcom` blob for the active tree as a
      * `Collection<int, stdClass{xref: string, gedcom: string}>`. The raw blob is
      * not privacy filtered. The repositories read the same rows one at a time
-     * through {@see individualGedcomRows()}, so that the text of the table is
-     * never held at once, and the tag aggregations reduce each row to the facts
+     * through {@see individualGedcomRows()}, so that no collection of row objects
+     * is built, and the tag aggregations reduce each row to the facts
      * the viewer may see through
      * {@see \MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleGedcomRow}
      * before they scan it.
@@ -117,8 +117,9 @@ final readonly class TreeScope
 
     /**
      * The rows of {@see individualGedcoms()} read one at a time, so a caller
-     * that reduces each row as it passes does not hold the raw text of the whole
-     * table. The rows can be walked once.
+     * that reduces each row as it passes builds no collection of row objects. The
+     * database driver may still buffer the raw result set, so the saving is the
+     * objects and the copies, not the raw text. The rows can be walked once.
      *
      * @param Tree              $tree         The tree whose individuals to read
      * @param list<string>|null $likePatterns LIKE patterns on `i_gedcom`, a row matching any one is read, null or an empty list reads every row

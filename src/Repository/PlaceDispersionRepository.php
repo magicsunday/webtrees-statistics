@@ -90,7 +90,7 @@ final readonly class PlaceDispersionRepository
 
     /**
      * The GEDCOM rows of the individuals whose record carries a place line,
-     * streamed so the raw text of the table is never held at once. A well-formed
+     * streamed so that no collection of row objects is built. A well-formed
      * record keeps the coordinates of an event under its `2 PLAC` line, so an
      * individual without one has no place, no coordinates and no distinct count,
      * and no metric of this class reads such a row. Each public metric reads the
