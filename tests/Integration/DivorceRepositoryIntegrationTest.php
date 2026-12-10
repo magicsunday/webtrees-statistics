@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
@@ -20,6 +21,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
+use function implode;
 
 /**
  * Integration test for {@see DivorceRepository}. Fixture has 4 families; 3 are
@@ -293,5 +295,82 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
             $this->repository($tree)->divorceRateByMarriageCohort(),
             'the visible divorce of F1 counts, the one of the hidden family F2 does not',
         );
+    }
+
+    /**
+     * A divorce that a pending change removes no longer counts for an editor,
+     * who sees the pending record. A divorce that the pending change rewrites
+     * still counts.
+     */
+    #[Test]
+    public function aDivorceThatAPendingChangeRemovesDoesNotCount(): void
+    {
+        $removed = "0 @F1@ FAM\n1 MARR\n2 DATE 1 JAN 1971\n1 DIV\n2 DATE 1 JAN 1975";
+        $edited  = "0 @F2@ FAM\n1 MARR\n2 DATE 1 JAN 1972\n1 DIV\n2 DATE 1 JAN 1980";
+        $married = "0 @F3@ FAM\n1 MARR\n2 DATE 1 JAN 1973";
+
+        $tree = $this->treeWithPendingChanges(
+            [$removed, $edited, $married],
+            [
+                'F1' => [$removed, "0 @F1@ FAM\n1 MARR\n2 DATE 1 JAN 1971"],
+                'F2' => [$edited, "0 @F2@ FAM\n1 MARR\n2 DATE 1 JAN 1972\n1 DIV\n2 DATE 1 JAN 1981"],
+            ],
+        );
+
+        self::assertEqualsWithDelta(
+            [1970 => 1 / 3],
+            $this->repository($tree)->divorceRateByMarriageCohort(),
+            0.001,
+        );
+    }
+
+    /**
+     * A family whose whole record only awaits deletion stays in the rate until
+     * the change is approved, and so does its divorce.
+     */
+    #[Test]
+    public function theDivorceOfAFamilyThatAwaitsDeletionStillCounts(): void
+    {
+        $deleted = "0 @F1@ FAM\n1 MARR\n2 DATE 1 JAN 1971\n1 DIV";
+        $second  = "0 @F2@ FAM\n1 MARR\n2 DATE 1 JAN 1972";
+        $third   = "0 @F3@ FAM\n1 MARR\n2 DATE 1 JAN 1973";
+
+        $tree = $this->treeWithPendingChanges([$deleted, $second, $third], ['F1' => [$deleted, '']]);
+
+        self::assertEqualsWithDelta(
+            [1970 => 1 / 3],
+            $this->repository($tree)->divorceRateByMarriageCohort(),
+            0.001,
+        );
+    }
+
+    /**
+     * Import the accepted family records and add the changes that wait for
+     * approval.
+     *
+     * @param list<string>                        $records The accepted GEDCOM records
+     * @param array<string, array{string,string}> $changes The accepted and the pending record per XREF
+     *
+     * @return Tree The imported tree
+     */
+    private function treeWithPendingChanges(array $records, array $changes): Tree
+    {
+        $tree = $this->importGedcomTree(
+            'divorce-pending',
+            "0 HEAD\n1 CHAR UTF-8\n" . implode("\n", $records) . "\n0 TRLR\n",
+        );
+
+        foreach ($changes as $xref => [$accepted, $pending]) {
+            DB::table('change')->insert([
+                'gedcom_id'  => $tree->id(),
+                'xref'       => $xref,
+                'old_gedcom' => $accepted,
+                'new_gedcom' => $pending,
+                'status'     => 'pending',
+                'user_id'    => Auth::id(),
+            ]);
+        }
+
+        return $tree;
     }
 }
