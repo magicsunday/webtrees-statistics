@@ -40,9 +40,9 @@ function playEntry(instance) {
  * plays its entrance right away, an off-screen card waits for an
  * IntersectionObserver to reveal it once it scrolls a quarter into view. Eager
  * draw keeps the layout stable, because each chart sizes itself on draw. The
- * gating is off under reduced motion (no entrance to gate) and without
- * IntersectionObserver (older browser, jsdom), where the entrance plays inline
- * on draw.
+ * gating is off under reduced motion and without IntersectionObserver (older
+ * browser, jsdom). The widget then handles its entrance itself, which skips the
+ * animation under reduced motion.
  *
  * @returns {RevealController}
  */
@@ -63,7 +63,7 @@ export function createRevealController() {
     }
 
     // node -> instance for cards whose entrance is held. A Map (not a WeakMap)
-    // so a late reduced-motion toggle can fast-forward the still-held entries.
+    // so a late reduced-motion toggle can release the still-held entries.
     /** @type {Map<Element, Revealable>} */
     const held = new Map();
     /** @type {Array<{node: Element, instance: Revealable}>} */
@@ -114,10 +114,9 @@ export function createRevealController() {
     };
 
     /**
-     * A reduced-motion preference that arrives after render fast-forwards every
-     * held entrance and stops arming new reveals, so the setting takes effect
-     * without a navigation. Turning it back off is ignored, since drawn cards
-     * keep the path they were assigned.
+     * A reduced-motion preference that arrives after render plays every held
+     * entrance at once, still animated, and stops arming new reveals. Turning it
+     * back off is ignored, since drawn cards keep the path they were assigned.
      *
      * @param {MediaQueryListEvent} event
      *
