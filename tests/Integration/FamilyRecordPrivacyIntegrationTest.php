@@ -236,10 +236,20 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
 
-        $parents = (new ParentMapRepository($tree))->buildVisible($children);
-        $couples = (new PartnershipMapRepository($tree))->build();
-        $log     = DB::connection()->getQueryLog();
+        $parents    = (new ParentMapRepository($tree))->buildVisible($children);
+        $parentsLog = DB::connection()->getQueryLog();
+        $couples    = (new PartnershipMapRepository($tree))->build();
+        $log        = DB::connection()->getQueryLog();
 
+        // The families of a chunk come with the rows that were read for it, so
+        // the lookup does not read any of them again by its id.
+        $familyReads = array_filter(
+            $parentsLog,
+            // The engines quote identifiers differently.
+            static fn (array $query): bool => str_contains(str_replace('`', '"', $query['query']), '"f_id" = ?'),
+        );
+
+        self::assertCount(0, $familyReads, 'no family is read again by its id');
         self::assertCount($count, $parents);
         self::assertSame(['H1', 'W1'], $parents['C1'] ?? null);
         self::assertCount(2 * $count, $couples);
@@ -262,6 +272,70 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         self::assertNotSame([], DB::connection()->getQueryLog(), 'the family is not in the cache of the request');
 
         DB::connection()->disableQueryLog();
+    }
+
+    /**
+     * A spouse with a second family has the link to that family checked as well,
+     * and the second family comes with the rows that were read, not with a read of
+     * its own by its id.
+     */
+    #[Test]
+    public function theOtherFamilyOfASpouseIsNotReadByItsId(): void
+    {
+        $child = "0 @C1@ INDI\n1 NAME C1 /Test/\n1 FAMC @F1@\n1 DEAT Y\n";
+        $tree  = $this->importGedcomTree(
+            'spouse-families',
+            "0 HEAD\n1 CHAR UTF-8\n" . $child
+            . "0 @C2@ INDI\n1 NAME C2 /Test/\n1 FAMC @F1@\n1 DEAT Y\n"
+            . "0 @H1@ INDI\n1 NAME H1 /Test/\n1 FAMS @F1@\n1 FAMS @F2@\n1 DEAT Y\n"
+            . "0 @W1@ INDI\n1 NAME W1 /Test/\n1 FAMS @F1@\n1 DEAT Y\n"
+            . "0 @W2@ INDI\n1 NAME W2 /Test/\n1 FAMS @F2@\n1 DEAT Y\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 CHIL @C1@\n1 CHIL @C2@\n"
+            . "0 @F2@ FAM\n1 HUSB @H1@\n1 WIFE @W2@\n0 TRLR\n",
+        );
+        $this->actAsVisitorWithLivingHidden($tree);
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        $parents = (new ParentMapRepository($tree))->buildVisible(['C1' => $child]);
+        $log     = DB::connection()->getQueryLog();
+
+        DB::connection()->disableQueryLog();
+
+        $reads = array_filter(
+            $log,
+            // The engines quote identifiers differently.
+            static fn (array $query): bool => str_contains(str_replace('`', '"', $query['query']), '"f_id" = ?'),
+        );
+
+        self::assertSame(['H1', 'W1'], $parents['C1'] ?? null);
+        self::assertCount(0, $reads, 'no family is read by its id');
+    }
+
+    /**
+     * A family link that a pending change adds to a child record counts for an
+     * editor, who sees the change, although the committed record does not name the
+     * family.
+     */
+    #[Test]
+    public function aPendingFamilyLinkOfAChildCountsForAnEditor(): void
+    {
+        $child = "0 @C1@ INDI\n1 NAME C1 /Test/\n1 DEAT Y\n";
+        $tree  = $this->importGedcomTree(
+            'pending-family-link',
+            "0 HEAD\n1 CHAR UTF-8\n" . $child
+            . "0 @P1@ INDI\n1 NAME P1 /Test/\n1 FAMS @F1@\n1 DEAT Y\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @C1@\n0 TRLR\n",
+        );
+        $this->hideLivingPeople($tree);
+        Auth::logout();
+        $this->loginAsEditor($tree);
+
+        $this->individual($tree, 'C1')->updateRecord($child . "1 FAMC @F1@\n", false);
+        Registry::cache(new CacheFactory());
+
+        self::assertSame(['P1', null], (new ParentMapRepository($tree))->buildVisible(['C1' => $child])['C1'] ?? null);
     }
 
     /**
