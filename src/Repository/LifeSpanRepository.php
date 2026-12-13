@@ -665,11 +665,11 @@ final class LifeSpanRepository
     /**
      * The oldest living individuals, with a usable birth date, ordered by birth
      * day and then by XREF. There is no DEAT date to compute an age from, so the
-     * age is today minus the BIRT Julian day. The rows are sorted again here by
-     * the birth day of the parsed date and then by XREF, because the query
-     * orders by the earliest of the stored bounds of a ranged date.
+     * age is today minus the BIRT Julian day. The candidates are sorted again
+     * here by the birth day of the parsed date and then by XREF, because the
+     * cut-off ranks by the lowest stored bound of a ranged date.
      *
-     * @param int $fetch How many rows to read from the database.
+     * @param int $fetch How many individuals the cut-off keeps.
      *
      * @return list<array{individual: Individual, birthJd: int, years: int}>
      */
