@@ -20,6 +20,7 @@ use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
@@ -61,6 +62,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
             $this->statisticsData($tree),
             new IsoCountryMap(),
             new DatedEvents($tree),
+            new LivingIds($tree),
         );
     }
 

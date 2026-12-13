@@ -26,6 +26,7 @@ use MagicSunday\Webtrees\Statistic\Model\FamilyRow;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
@@ -34,12 +35,16 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
 use function array_column;
 use function array_key_exists;
+use function array_keys;
+use function array_map;
 use function array_slice;
 use function array_unique;
 use function array_values;
+use function count;
 use function is_string;
 use function ksort;
 use function max;
+use function strval;
 use function usort;
 
 /**
@@ -106,10 +111,12 @@ final readonly class FamilyRepository
     /**
      * @param Tree        $tree        The tree the statistics are computed for
      * @param DatedEvents $datedEvents The dated events of the tree, read once per request
+     * @param LivingIds   $livingIds   The living individuals of the tree, read once per request
      */
     public function __construct(
         private Tree $tree,
         private DatedEvents $datedEvents,
+        private LivingIds $livingIds,
     ) {
     }
 
@@ -122,7 +129,7 @@ final readonly class FamilyRepository
     public function countLivingAndDeceased(): array
     {
         $total  = TreeScope::table($this->tree, 'individuals')->count();
-        $living = LivingIndividuals::restrict(TreeScope::table($this->tree, 'individuals'), $this->tree)->count();
+        $living = count($this->livingIds->ids());
 
         return ['living' => $living, 'deceased' => $total - $living];
     }
@@ -480,14 +487,16 @@ final readonly class FamilyRepository
             })
             ->where('individuals.i_file', '=', $treeId);
 
-        $result = LivingIndividuals::restrict($query, $this->tree)
-            ->select(
+        $result = ChunkedWhereIn::get(
+            $query->select(
                 'individuals.i_id AS i_id',
                 'families.f_husb AS f_husb',
                 'families.f_wife AS f_wife',
                 'families.f_gedcom AS f_gedcom',
-            )
-            ->get();
+            ),
+            'individuals.i_id',
+            array_map(strval(...), array_keys($this->livingIds->ids())),
+        );
 
         $rows = [];
 
@@ -545,21 +554,10 @@ final readonly class FamilyRepository
             $partnerIds,
         );
 
-        $livingPartners = ChunkedWhereIn::get(
-            LivingIndividuals::restrict(
-                DB::table('individuals')->where('i_file', '=', $treeId)->select('i_id'),
-                $this->tree,
-            ),
-            'i_id',
-            $partnerIds,
-        );
-
         $living = [];
 
-        foreach ($livingPartners as $partner) {
-            $partnerId = $this->coerceString($partner->i_id);
-
-            if ($partnerId !== null) {
+        foreach ($partnerIds as $partnerId) {
+            if ($this->livingIds->contains($partnerId)) {
                 $living[$partnerId] = true;
             }
         }

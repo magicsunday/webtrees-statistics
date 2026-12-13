@@ -16,6 +16,7 @@ use MagicSunday\Webtrees\Statistic\Model\Family\SexRatioAnomaly;
 use MagicSunday\Webtrees\Statistic\Model\Family\SiblingDeathCluster;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_map;
@@ -45,7 +46,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function classifyLivingIndividualsMatchesTheCuratedFixture(): void
     {
         $tree    = $this->importFixtureTree('marital-status.ged');
-        $buckets = (new FamilyRepository($tree, new DatedEvents($tree)))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
 
         self::assertSame(
             [
@@ -71,7 +72,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function classifyLivingIndividualsCountsAFamilyWithoutAMarriageLineAsUnknown(): void
     {
         $tree    = $this->importFixtureTree('marital-status-unknown.ged');
-        $buckets = (new FamilyRepository($tree, new DatedEvents($tree)))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
 
         self::assertSame(
             [
@@ -98,7 +99,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function classifyLivingIndividualsFansOutAcrossMultipleFamsFamilies(): void
     {
         $tree    = $this->importFixtureTree('marital-status-remarried.ged');
-        $buckets = (new FamilyRepository($tree, new DatedEvents($tree)))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
 
         self::assertSame(
             [
@@ -148,7 +149,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSexRatioAnomaliesAppliesTheDefaultThresholdsAndSort(): void
     {
         $tree   = $this->importFixtureTree('sex-ratio-anomalies.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSexRatioAnomalies();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies();
 
         self::assertSame(
             [
@@ -174,7 +175,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSexRatioAnomaliesHonoursAConfigurableMinimumChildCount(): void
     {
         $tree   = $this->importFixtureTree('sex-ratio-anomalies.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSexRatioAnomalies(4);
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies(4);
 
         self::assertSame(
             [
@@ -195,7 +196,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSexRatioAnomaliesCapsToTheLimit(): void
     {
         $tree   = $this->importFixtureTree('sex-ratio-anomalies.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSexRatioAnomalies(7, 0.85, 2);
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies(7, 0.85, 2);
 
         self::assertSame(
             [
@@ -224,7 +225,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('sex-ratio-living.ged');
 
-        $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSexRatioAnomalies();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies();
 
         self::assertCount(1, $result, 'the living skewed family is an anomaly');
         self::assertSame('F1', $result[0]->familyXref);
@@ -246,7 +247,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
         $tree = $this->importFixtureTree('sex-ratio-living.ged');
         $this->actAsVisitorWithLivingHidden($tree);
 
-        $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSexRatioAnomalies();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies();
 
         self::assertCount(1, $result, 'the family is ranked + shown, not dropped');
         self::assertSame('F1', $result[0]->familyXref);
@@ -300,7 +301,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSiblingDeathClustersAggregatesYearsWhereMultipleFamiliesLostChildren(): void
     {
         $tree   = $this->importFixtureTree('sibling-death-clusters.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSiblingDeathClusters();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters();
 
         self::assertSame(
             [
@@ -321,7 +322,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSiblingDeathClustersHonoursAConfigurableMinimumFamilyCount(): void
     {
         $tree   = $this->importFixtureTree('sibling-death-clusters.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSiblingDeathClusters(3);
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters(3);
 
         self::assertSame(
             [
@@ -343,7 +344,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSiblingDeathClustersBucketsANonGregorianDeathByItsGregorianYear(): void
     {
         $tree   = $this->importFixtureTree('sibling-death-clusters-mixed-calendar.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSiblingDeathClusters();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters();
 
         self::assertSame(
             [
@@ -363,7 +364,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('sibling-death-clusters-bce.ged');
 
-        self::assertSame([], (new FamilyRepository($tree, new DatedEvents($tree)))->getSiblingDeathClusters());
+        self::assertSame([], (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters());
     }
 
     /**
@@ -374,6 +375,6 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('empty-tree.ged');
 
-        self::assertSame([], (new FamilyRepository($tree, new DatedEvents($tree)))->getSiblingDeathClusters());
+        self::assertSame([], (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters());
     }
 }

@@ -20,6 +20,7 @@ use MagicSunday\Webtrees\Statistic\Model\Metric\RateCount;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
@@ -57,6 +58,7 @@ final readonly class TreeHealthRepository
     public function __construct(
         private Tree $tree,
         private DatedEvents $datedEvents,
+        private LivingIds $livingIds,
     ) {
     }
 
@@ -233,15 +235,7 @@ final readonly class TreeHealthRepository
         $deceasedTotal = 0;
         $total         = 0;
 
-        $living = [];
-
-        $livingRows = LivingIndividuals::restrict(TreeScope::table($this->tree, 'individuals'), $this->tree)
-            ->select(['i_id'])
-            ->cursor();
-
-        foreach ($livingRows as $livingRow) {
-            $living[RowCast::string($livingRow, 'i_id')] = true;
-        }
+        $living = $this->livingIds->ids();
 
         // Facts that carry a usable date, as `fact => [id => true]`. A ranged date
         // writes two rows, so the pairs are collapsed to one.

@@ -40,9 +40,10 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\HeatmapPeriodBinner;
 use MagicSunday\Webtrees\Statistic\Support\Calc\HistogramTrim;
 use MagicSunday\Webtrees\Statistic\Support\Calc\MortalityAnomalies;
 use MagicSunday\Webtrees\Statistic\Support\Database\BirthDeathPairsQuery;
+use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
-use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
@@ -66,6 +67,8 @@ use function ksort;
 use function max;
 use function min;
 use function round;
+use function strcmp;
+use function strval;
 use function usort;
 
 /**
@@ -172,6 +175,14 @@ final class LifeSpanRepository
     private ?array $lifespanObservations = null;
 
     /**
+     * The lowest usable birth Julian day of each living individual, read once
+     * per instance.
+     *
+     * @var array<string, int>|null
+     */
+    private ?array $livingBirthDays = null;
+
+    /**
      * @param Tree           $tree        The tree the statistics are computed for
      * @param StatisticsData $data        Core accessor that already exposes the queries we need
      * @param IsoCountryMap  $isoMap      Resolves death-place strings to ISO-3166-1 alpha-2 country codes
@@ -182,6 +193,7 @@ final class LifeSpanRepository
         private readonly StatisticsData $data,
         private readonly IsoCountryMap $isoMap,
         private readonly DatedEvents $datedEvents,
+        private readonly LivingIds $livingIds,
     ) {
     }
 
@@ -719,18 +731,76 @@ final class LifeSpanRepository
      */
     private function livingIndividualsByBirth(int $limit): Collection
     {
-        return LivingIndividuals::restrict(TreeScope::table($this->tree, 'individuals'), $this->tree)
-            ->join('dates AS birth', static function (JoinClause $join): void {
-                DateJoin::on($join, 'birth', 'i_file', 'i_id', 'BIRT', DateJoin::JD_GREATER_THAN_ZERO);
-            })
-            ->groupBy('individuals.i_id', 'individuals.i_file')
-            ->orderBy(new Expression('MIN(' . DB::connection()->getTablePrefix() . 'birth.d_julianday1)'))
-            ->orderBy('individuals.i_id')
-            ->select(['individuals.*'])
-            ->take($limit)
-            ->get()
-            ->map(Registry::individualFactory()->mapper($this->tree))
-            ->filter(GedcomRecord::accessFilter());
+        $ranked = [];
+
+        foreach ($this->livingBirthDays() as $id => $birthJd) {
+            $ranked[] = ['id' => (string) $id, 'birthJd' => $birthJd];
+        }
+
+        // The earliest birth first, equal days by id in byte order, so the cap
+        // keeps the same individuals on every run.
+        usort(
+            $ranked,
+            static function (array $a, array $b): int {
+                $byDay = $a['birthJd'] <=> $b['birthJd'];
+
+                return $byDay !== 0 ? $byDay : strcmp($a['id'], $b['id']);
+            },
+        );
+
+        $ids = array_map(
+            static fn (array $entry): string => $entry['id'],
+            array_slice($ranked, 0, $limit),
+        );
+
+        $individuals = [];
+
+        foreach (ChunkedWhereIn::get(TreeScope::table($this->tree, 'individuals'), 'i_id', $ids) as $row) {
+            $individual = Registry::individualFactory()->mapper($this->tree)($row);
+
+            $individuals[$individual->xref()] = $individual;
+        }
+
+        $ordered = [];
+
+        foreach ($ids as $id) {
+            if (isset($individuals[$id])) {
+                $ordered[] = $individuals[$id];
+            }
+        }
+
+        return (new Collection($ordered))->filter(GedcomRecord::accessFilter());
+    }
+
+    /**
+     * The lowest usable birth Julian day of every living individual, read once.
+     * A birth range writes one row per bound, so the lowest one counts, and a
+     * date-less birth row with a day of zero never wins it.
+     *
+     * @return array<string, int>
+     */
+    private function livingBirthDays(): array
+    {
+        if ($this->livingBirthDays === null) {
+            $this->livingBirthDays = [];
+
+            $rows = ChunkedWhereIn::get(
+                DB::table('dates')
+                    ->where('d_file', '=', $this->tree->id())
+                    ->where('d_fact', '=', 'BIRT')
+                    ->where('d_julianday1', '>', 0)
+                    ->groupBy('d_gid')
+                    ->select(['d_gid', new Expression('MIN(d_julianday1) AS birth_jd')]),
+                'd_gid',
+                array_map(strval(...), array_keys($this->livingIds->ids())),
+            );
+
+            foreach ($rows as $row) {
+                $this->livingBirthDays[RowCast::string($row, 'd_gid')] = RowCast::int($row, 'birth_jd');
+            }
+        }
+
+        return $this->livingBirthDays;
     }
 
     /**
@@ -1256,30 +1326,15 @@ final class LifeSpanRepository
      * `class` slot is wired through to the SVG slice so the CSS palette can
      * colour them consistently with the existing donut widgets.
      *
-     * The BIRT join is collapsed to one row per individual via `GROUP BY i_id`
-     * with `MIN(birth.d_julianday1)`, so an imprecise `BET`/`FROM` birth — two
-     * stored rows — contributes its lower-bound (oldest) age once instead of
-     * being tallied into a band for each of its two bounds.
+     * Each individual counts once with the lowest usable birth Julian day of its
+     * birth rows, so an imprecise `BET`/`FROM` birth — two stored rows —
+     * contributes its lower-bound (oldest) age once instead of being tallied
+     * into a band for each of its two bounds.
      *
      * @return list<array{label: string, value: int, class: string}>
      */
     public function livingByAgeBand(): array
     {
-        $rows = LivingIndividuals::restrict(TreeScope::table($this->tree, 'individuals'), $this->tree)
-            ->join('dates AS birth', static function (JoinClause $join): void {
-                // Require a usable birth Julian day so the literal-zero sentinel
-                // of a date-less BIRT row cannot win the MIN and drop a person
-                // who also carries a parseable birth date.
-                DateJoin::on($join, 'birth', 'i_file', 'i_id', 'BIRT', DateJoin::JD_GREATER_THAN_ZERO);
-            })
-            ->groupBy('individuals.i_id')
-            ->select([
-                new Expression(
-                    'MIN(' . DB::connection()->getTablePrefix() . 'birth.d_julianday1) AS birth_jd',
-                ),
-            ])
-            ->get();
-
         $todayJulianDay = LivingIndividuals::todayJulianDay();
 
         $bandCounts = array_fill_keys(
@@ -1287,13 +1342,11 @@ final class LifeSpanRepository
             0,
         );
 
-        // Age each individual calendar-aware against today. The join already
-        // guarantees a positive birth Julian day; only a future-dated birth
+        // Age each individual calendar-aware against today. The read keeps only
+        // a positive birth Julian day; only a future-dated birth
         // (typo) has no meaningful band and drops. A birth exactly today is a
         // valid age-0 individual and stays.
-        foreach ($rows as $row) {
-            $birthJd = RowCast::int($row, 'birth_jd');
-
+        foreach ($this->livingBirthDays() as $birthJd) {
             if ($birthJd > $todayJulianDay) {
                 continue;
             }
