@@ -62,13 +62,11 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Exercises the threshold > 1 branch separately so the GROUP BY + HAVING
-     * path also gets test coverage. The single surname "Test" appears on all
-     * twelve individuals, so the cardinality cliff sits at the population size:
-     * threshold ≤ 12 returns 1, threshold ≥ 13 returns 0. Pinning both sides of
-     * the boundary catches an off-by-one regression in the HAVING comparator (≥
-     * vs >). The branch split was introduced to keep the query valid under
-     * MySQL's `ONLY_FULL_GROUP_BY` mode.
+     * Pins the boundary of the threshold. The single surname "Test" appears on
+     * all twelve individuals, so the cardinality cliff sits at the population
+     * size: threshold ≤ 12 returns 1, threshold ≥ 13 returns 0. Pinning both
+     * sides of the boundary catches an off-by-one regression in the comparison
+     * (≥ vs >).
      */
     #[Test]
     public function countDistinctSurnamesWithThresholdAboveOne(): void
