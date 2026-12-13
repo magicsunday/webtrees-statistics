@@ -44,6 +44,7 @@ use function array_column;
 use function array_fill_keys;
 use function array_reverse;
 use function array_slice;
+use function array_values;
 use function count;
 use function in_array;
 use function intdiv;
@@ -694,6 +695,8 @@ final class MarriageRepository
             $pairs = VisibleFamily::withinScope(
                 $this->tree,
                 function () use ($chunk, $gedcoms): array {
+                    VisibleFamily::preloadMembers($this->tree, array_values($gedcoms));
+
                     $visible = [];
 
                     foreach ($chunk as $xref) {

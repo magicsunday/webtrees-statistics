@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:900
+#: src/Repository/LifeSpanRepository.php:970
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s af %3$s personer nåede denne alder)"
@@ -79,8 +79,8 @@ msgstr ""
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr ""
 
-#: src/Repository/LifeSpanRepository.php:804
-#: src/Repository/LifeSpanRepository.php:811
+#: src/Repository/LifeSpanRepository.php:874
+#: src/Repository/LifeSpanRepository.php:881
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -666,7 +666,7 @@ msgstr ""
 msgid "After the partner's death"
 msgstr "Efter partnerens død"
 
-#: src/Repository/LifeSpanRepository.php:898
+#: src/Repository/LifeSpanRepository.php:968
 #, php-format
 msgid "Age %s"
 msgstr "Alder %s"
@@ -3097,8 +3097,8 @@ msgstr ""
 
 #: src/Repository/ChildrenRepository.php:431
 #: src/Repository/ChildrenRepository.php:660
-#: src/Repository/LifeSpanRepository.php:808
-#: src/Repository/LifeSpanRepository.php:815
+#: src/Repository/LifeSpanRepository.php:878
+#: src/Repository/LifeSpanRepository.php:885
 #: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384

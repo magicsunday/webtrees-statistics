@@ -26,7 +26,9 @@ use function array_intersect;
 use function array_map;
 use function array_sum;
 use function array_values;
+use function count;
 use function implode;
+use function max;
 use function str_contains;
 use function strpos;
 use function substr;
@@ -116,6 +118,37 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         PayloadNarrowing::assertValueAt(2, $result, '30–34', 'F1 (ranged MARR) and F4 (ranged BIRT) bin on their extreme bound, once each');
         PayloadNarrowing::assertValueAt(0, $result, '20–24', 'No husband is split onto a lower range bound');
         self::assertSame(4, array_sum($result), 'Four husbands, not seven MARR×BIRT row pairs');
+    }
+
+    /**
+     * The duration path reads the members of the candidate families of a block
+     * together before it creates the families. The host reads the members of one
+     * family with at most a handful of bound ids, so a read that binds more ids
+     * than that is the preload of the block.
+     */
+    #[Test]
+    public function durationDistributionReadsTheMembersOfABlockTogether(): void
+    {
+        $tree = $this->importFixtureTree('marriage-duration-extremes.ged');
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        $this->repository($tree)->durationDistribution();
+
+        $queries = DB::connection()->getQueryLog();
+
+        DB::connection()->disableQueryLog();
+
+        $largestRead = 0;
+
+        foreach ($queries as $query) {
+            if (str_contains((string) $query['query'], 'individuals')) {
+                $largestRead = max($largestRead, count($query['bindings']));
+            }
+        }
+
+        self::assertGreaterThan(6, $largestRead, 'one read binds the members of several families');
     }
 
     /**
