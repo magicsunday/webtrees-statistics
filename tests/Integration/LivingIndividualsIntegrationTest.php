@@ -24,6 +24,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
 use function array_filter;
 use function array_map;
 use function array_sum;
@@ -184,6 +185,48 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame(
             ['current' => 0, 'divorced' => 0, 'widowed' => 1, 'single' => 0, 'unknown' => 0],
             (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals(),
+        );
+    }
+
+    /**
+     * The life stage donut ages a living person with a ranged birth by the
+     * lowest stored bound and leaves out a birth that lies in the future. The
+     * range starts 70 years ago and ends 20 years ago, so only the lowest bound
+     * puts the person into the oldest band, and the person born next year
+     * counts in no band.
+     */
+    #[Test]
+    public function theLifeStageDonutAgesByTheLowestBirthDayAndDropsAFutureBirth(): void
+    {
+        $year  = (int) date('Y');
+        $lines = [
+            '0 HEAD',
+            '1 CHAR UTF-8',
+            '1 GEDC',
+            '2 VERS 5.5.1',
+            '2 FORM LINEAGE-LINKED',
+            '0 @R1@ INDI',
+            '1 NAME Ranged /Birth/',
+            '1 BIRT',
+            '2 DATE BET 1 JAN ' . ($year - 70) . ' AND 1 JAN ' . ($year - 20),
+            '0 @F1@ INDI',
+            '1 NAME Future /Birth/',
+            '1 BIRT',
+            '2 DATE 1 JAN ' . ($year + 1),
+            '0 @K1@ INDI',
+            '1 NAME Young /Child/',
+            '1 BIRT',
+            '2 DATE 1 JAN ' . ($year - 10),
+            '0 TRLR',
+        ];
+
+        $tree = $this->importGedcomTree('living-bands-' . strval($year), implode("\n", $lines));
+
+        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree)))->livingByAgeBand();
+
+        self::assertSame(
+            ['0–17' => 1, '18–35' => 0, '36–65' => 0, '66+' => 1],
+            array_column($slices, 'value', 'label'),
         );
     }
 
