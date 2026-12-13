@@ -172,4 +172,18 @@ final class IslandRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame(0, $result->restMembers);
         self::assertSame(0, $result->largestPercent());
     }
+
+    /**
+     * The label of an island merges the spellings that webtrees merges. The
+     * first family of `surname-spellings.ged` has a Müller, a Muller and a
+     * Smith, so its island is a Müller island.
+     */
+    #[Test]
+    public function islandLabelMergesTheSpellingsOfASurname(): void
+    {
+        $tree   = $this->importFixtureTree('surname-spellings.ged');
+        $result = (new IslandRepository($tree))->getConnectedComponents(1);
+
+        self::assertSame('Müller', $result->top[0]['label'] ?? null);
+    }
 }

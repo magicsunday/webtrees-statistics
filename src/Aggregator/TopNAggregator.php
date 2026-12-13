@@ -96,9 +96,7 @@ final readonly class TopNAggregator
      * in topGivenNames), surname-matrix and given-name-trends aggregations — and,
      * indirectly through {@see topN()}, the OCCU / RELI / CAUS counters. Relying
      * on the database row order instead would diverge because the grouped value
-     * columns collate differently across SQLite and MySQL; the SQL-side
-     * `topSurnames` cap deliberately keeps its own collation tie-break instead
-     * (see #149).
+     * columns collate differently across SQLite and MySQL.
      *
      * @param array<int|string, int> $counts Fold key => merged count (a purely numeric key is an int)
      * @param int                    $limit  Maximum number of keys to return; 0 or negative returns the full list

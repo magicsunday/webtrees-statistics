@@ -1,0 +1,64 @@
+0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @H1@ INDI
+1 NAME Anton /Müller/
+2 GIVN Anton
+2 SURN Müller
+1 SEX M
+1 DEAT Y
+1 FAMS @F1@
+0 @W1@ INDI
+1 NAME Berta /Smith/
+2 GIVN Berta
+2 SURN Smith
+1 SEX F
+1 DEAT Y
+1 FAMS @F1@
+0 @C1@ INDI
+1 NAME Carl /Muller/
+2 GIVN Carl
+2 SURN Muller
+1 SEX M
+1 DEAT Y
+1 FAMC @F1@
+0 @H2@ INDI
+1 NAME Dora /Müller/
+2 GIVN Dora
+2 SURN Müller
+1 SEX M
+1 DEAT Y
+1 FAMS @F2@
+0 @W2@ INDI
+1 NAME Emma /Smith/
+2 GIVN Emma
+2 SURN Smith
+1 SEX F
+1 DEAT Y
+1 FAMS @F2@
+0 @H3@ INDI
+1 NAME Fritz /MULLER/
+2 GIVN Fritz
+2 SURN MULLER
+1 SEX M
+1 DEAT Y
+1 FAMS @F3@
+0 @W3@ INDI
+1 NAME Gerda /SMITH/
+2 GIVN Gerda
+2 SURN SMITH
+1 SEX F
+1 DEAT Y
+1 FAMS @F3@
+0 @F1@ FAM
+1 HUSB @H1@
+1 WIFE @W1@
+1 CHIL @C1@
+0 @F2@ FAM
+1 HUSB @H2@
+1 WIFE @W2@
+0 @F3@ FAM
+1 HUSB @H3@
+1 WIFE @W3@
+0 TRLR

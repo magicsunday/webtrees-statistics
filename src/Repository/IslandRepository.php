@@ -18,6 +18,7 @@ use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Model\Metric\IslandSummary;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\SurnameSpellings;
 
 use function array_filter;
 use function array_keys;
@@ -239,6 +240,7 @@ final readonly class IslandRepository
             ->get();
 
         $surnames = [];
+        $counts   = [];
 
         foreach ($rows as $row) {
             $id = RowCast::string($row, 'n_id');
@@ -251,7 +253,16 @@ final readonly class IslandRepository
             $surnames[$id] ??= RowCast::string($row, 'surname');
         }
 
-        return $surnames;
+        foreach ($surnames as $surname) {
+            $counts[$surname] = ($counts[$surname] ?? 0) + 1;
+        }
+
+        $representatives = SurnameSpellings::representatives($counts);
+
+        return array_map(
+            static fn (string $surname): string => $representatives[$surname] ?? $surname,
+            $surnames,
+        );
     }
 
     /**
