@@ -62,13 +62,11 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Exercises the threshold > 1 branch separately so the GROUP BY + HAVING
-     * path also gets test coverage. The single surname "Test" appears on all
-     * twelve individuals, so the cardinality cliff sits at the population size:
-     * threshold ≤ 12 returns 1, threshold ≥ 13 returns 0. Pinning both sides of
-     * the boundary catches an off-by-one regression in the HAVING comparator (≥
-     * vs >). The branch split was introduced to keep the query valid under
-     * MySQL's `ONLY_FULL_GROUP_BY` mode.
+     * Pins the boundary of the threshold. The single surname "Test" appears on
+     * all twelve individuals, so the cardinality cliff sits at the population
+     * size: threshold ≤ 12 returns 1, threshold ≥ 13 returns 0. Pinning both
+     * sides of the boundary catches an off-by-one regression in the comparison
+     * (≥ vs >).
      */
     #[Test]
     public function countDistinctSurnamesWithThresholdAboveOne(): void
@@ -695,5 +693,31 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame([100.0, null, null, null], $fatherSon->values);
         self::assertSame([null, null, null, 100.0], $motherDaughter->values);
         self::assertSame('no data (n < 10)', $fatherSon->tooltips[1] ?? null);
+    }
+
+    /**
+     * Spellings that differ only in case or accents are one surname, as in the
+     * surname lists of webtrees. `surname-spellings.ged` holds four names of
+     * the Müller group (two Müller, one Muller, one MULLER), three of the
+     * Smith group and two of the Berg group (one Berg, one BERG). Each group
+     * shows its most frequent spelling, and a tie shows the spelling that comes
+     * first in byte order.
+     */
+    #[Test]
+    public function spellingsOfASurnameThatWebtreesMergesCountAsOne(): void
+    {
+        $repository = $this->repository($this->importFixtureTree('surname-spellings.ged'));
+
+        self::assertSame(
+            ['BERG' => 2, 'Müller' => 4, 'Smith' => 3],
+            array_column($repository->topSurnames(10), 'value', 'label'),
+        );
+        self::assertSame(
+            ['Müller' => 4],
+            array_column($repository->topSurnames(1), 'value', 'label'),
+        );
+        self::assertSame(3, $repository->countDistinctSurnames());
+        self::assertSame(1, $repository->countDistinctSurnames(4));
+        self::assertSame(0, $repository->countDistinctSurnames(5));
     }
 }

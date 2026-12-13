@@ -11,10 +11,10 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Tree;
-use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
@@ -30,6 +30,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameKeys;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameNormalizer;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\SurnameSpellings;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 
 use function array_column;
@@ -116,6 +117,13 @@ final class NameRepository
     private readonly GivenNameKeys $givenNameKeys;
 
     /**
+     * Occurrences of each surname spelling, read once per request.
+     *
+     * @var array<array-key, int>|null
+     */
+    private ?array $surnameSpellingCounts = null;
+
+    /**
      * @param Tree        $tree        The tree whose names to aggregate
      * @param DatedEvents $datedEvents The dated events of the tree, read once per request
      */
@@ -127,18 +135,12 @@ final class NameRepository
     }
 
     /**
-     * Top-N surnames as `[{label, value}]`, ready for the chart widget. A
-     * single grouped query selects the most frequent whitelisted surnames
-     * (descending occurrence, `n_surn` as the boundary tie-break) above the
-     * threshold; the result is then sorted alphabetically for a stable display
-     * order. Counting inside the GROUP BY avoids the per-surname follow-up
-     * query that core's `commonSurnames()` fires for every distinct surname.
-     *
-     * Note: unlike the sibling {@see topGivenNames()}, the boundary tie-break
-     * here stays in SQL (`ORDER BY n_surn`), so it is collation-dependent rather
-     * than the engine-independent PHP byte order. This divergence is deliberate
-     * — the SQL `LIMIT` returns only the surviving rows instead of transferring
-     * every distinct surname into PHP to re-rank — and is tracked in #149.
+     * Top-N surnames as `[{label, value}]`, ready for the chart widget. The
+     * spellings that webtrees merges count as one surname and show the most
+     * frequent spelling ({@see SurnameSpellings}). The surnames are ranked by
+     * descending occurrence, equal counts by the byte order of the shown
+     * spelling, and the result is sorted alphabetically for a stable display
+     * order.
      *
      * @param int $limit     Maximum number of surnames to return
      * @param int $threshold Lower bound on the occurrences a surname must reach
@@ -147,57 +149,61 @@ final class NameRepository
      */
     public function topSurnames(int $limit, int $threshold = 1): array
     {
-        $entries = $this->baseSurnameQuery()
-            ->select(['n_surn', new Expression('COUNT(n_surn) AS total')])
-            ->groupBy(['n_surn'])
-            ->having(new Expression('COUNT(n_surn)'), '>=', $threshold)
-            ->orderBy(new Expression('COUNT(n_surn)'), 'desc')
-            ->orderBy('n_surn')
-            ->take($limit)
-            ->get()
-            ->map(static fn (object $row): array => [
-                'label' => RowCast::string($row, 'n_surn'),
-                'value' => RowCast::int($row, 'total'),
-            ])
-            ->all();
+        $totals  = $this->surnameTotals($threshold);
+        $entries = [];
+
+        foreach (TopNAggregator::rankKeys($totals, $limit) as $surname) {
+            $entries[] = ['label' => $surname, 'value' => $totals[$surname] ?? 0];
+        }
 
         return $this->sortEntriesByLabel($entries);
     }
 
     /**
-     * Number of distinct surnames in the tree, computed from the same filter
-     * stack as {@see topSurnames()}: restrict to whitelisted name forms, drop
-     * empty / `NOMEN_NESCIO` values, then count distinct surname tokens whose
-     * occurrence ≥ `$threshold`.
-     *
-     * Splits into two query shapes so the result stays valid under MySQL's
-     * `ONLY_FULL_GROUP_BY` mode (default on MySQL 5.7+ and MariaDB 10.5+),
-     * where `SELECT *` combined with `GROUP BY n_surn` is rejected because the
-     * non-aggregated columns are not functionally dependent on the grouping
-     * key.
+     * Number of distinct surnames in the tree whose occurrence reaches
+     * `$threshold`, counted like {@see topSurnames()}.
      *
      * @param int $threshold Lower bound on the occurrences a surname must have
      */
     public function countDistinctSurnames(int $threshold = 1): int
     {
-        $query = $this->baseSurnameQuery();
+        return count($this->surnameTotals($threshold));
+    }
 
-        // Fast path — no occurrence filter, so a plain DISTINCT count
-        // is enough and avoids the per-surname GROUP BY scan.
-        if ($threshold <= 1) {
-            return $query->distinct()->count('n_surn');
+    /**
+     * Occurrences of every surname that reaches `$threshold`, keyed by the
+     * spelling that stands for it. The database groups the exact spellings, by
+     * their bytes on MySQL and MariaDB, and the spellings are merged afterwards
+     * in PHP.
+     *
+     * @param int $threshold Lower bound on the occurrences a surname must have
+     *
+     * @return array<array-key, int>
+     */
+    private function surnameTotals(int $threshold): array
+    {
+        if ($this->surnameSpellingCounts === null) {
+            $rows = $this->baseSurnameQuery()
+                ->select([DB::binaryColumn('n_surn', 'surname'), new Expression('COUNT(n_surn) AS total')])
+                ->groupBy([DB::binaryColumn('n_surn')])
+                ->get();
+
+            $this->surnameSpellingCounts = [];
+
+            foreach ($rows as $row) {
+                $this->surnameSpellingCounts[RowCast::string($row, 'surname')] = RowCast::int($row, 'total');
+            }
         }
 
-        // Threshold > 1: keep only surnames whose occurrence reaches
-        // the floor, then count the surviving groups. Selecting just
-        // the grouping column keeps the statement ONLY_FULL_GROUP_BY
-        // compliant on every supported engine.
-        return $query
-            ->select(['n_surn'])
-            ->groupBy('n_surn')
-            ->having(new Expression('COUNT(n_surn)'), '>=', $threshold)
-            ->get()
-            ->count();
+        $representatives = SurnameSpellings::representatives($this->surnameSpellingCounts);
+        $totals          = [];
+
+        foreach ($this->surnameSpellingCounts as $spelling => $count) {
+            $surname          = $representatives[$spelling] ?? (string) $spelling;
+            $totals[$surname] = ($totals[$surname] ?? 0) + $count;
+        }
+
+        return array_filter($totals, static fn (int $total): bool => $total >= $threshold);
     }
 
     /**

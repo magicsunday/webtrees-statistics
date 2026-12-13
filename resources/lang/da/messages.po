@@ -92,7 +92,7 @@ msgstr "%1$s år (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s af %3$s børn døde før 5-årsalderen"
 
-#: src/Repository/NameRepository.php:667
+#: src/Repository/NameRepository.php:673
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -103,7 +103,7 @@ msgstr "%1$s %% — %2$s af %3$s døtre deler mindst ét fornavn med moren"
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s %% — %2$s af %3$s personer med kilde"
 
-#: src/Repository/NameRepository.php:661
+#: src/Repository/NameRepository.php:667
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -1486,7 +1486,7 @@ msgstr ""
 msgid "Famine of 1693–1694"
 msgstr ""
 
-#: src/Repository/NameRepository.php:501
+#: src/Repository/NameRepository.php:507
 msgid "Father → son"
 msgstr "Far → søn"
 
@@ -2127,7 +2127,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "Flest ægtefæller"
 
-#: src/Repository/NameRepository.php:508
+#: src/Repository/NameRepository.php:514
 msgid "Mother → daughter"
 msgstr "Mor → datter"
 
@@ -3099,7 +3099,7 @@ msgstr ""
 #: src/Repository/ChildrenRepository.php:660
 #: src/Repository/LifeSpanRepository.php:808
 #: src/Repository/LifeSpanRepository.php:815
-#: src/Repository/NameRepository.php:650 src/Repository/NameRepository.php:654
+#: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format

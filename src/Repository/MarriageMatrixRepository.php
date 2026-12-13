@@ -18,6 +18,7 @@ use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use MagicSunday\Webtrees\Statistic\Payload\ChordMatrixPayload;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\SurnameSpellings;
 
 use function array_flip;
 use function array_values;
@@ -129,7 +130,8 @@ final readonly class MarriageMatrixRepository
             ->distinct()
             ->get();
 
-        $pairs = [];
+        $pairs  = [];
+        $counts = [];
 
         foreach ($rows as $row) {
             $h = RowCast::string($row, 'h_surn');
@@ -143,10 +145,22 @@ final readonly class MarriageMatrixRepository
                 continue;
             }
 
-            $pairs[] = ['h' => $h, 'w' => $w];
+            $pairs[]    = ['h' => $h, 'w' => $w];
+            $counts[$h] = ($counts[$h] ?? 0) + 1;
+            $counts[$w] = ($counts[$w] ?? 0) + 1;
         }
 
-        return $pairs;
+        $representatives = SurnameSpellings::representatives($counts);
+        $merged          = [];
+
+        foreach ($pairs as $pair) {
+            $merged[] = [
+                'h' => $representatives[$pair['h']] ?? $pair['h'],
+                'w' => $representatives[$pair['w']] ?? $pair['w'],
+            ];
+        }
+
+        return $merged;
     }
 
     /**
@@ -174,8 +188,8 @@ final readonly class MarriageMatrixRepository
         // Rank by descending count, breaking equal-count ties on the surname in
         // PHP byte order via the shared {@see TopNAggregator::rankKeys()}, so the
         // surviving Top-N is identical across SQLite and MySQL rather than
-        // leaning on the database row order. The surname is its own grouping key
-        // here (no case folding), so no display-resolution step is needed.
+        // leaning on the database row order. The spellings are merged already, so
+        // the surname is its own grouping key here.
         $top = TopNAggregator::rankKeys($totals, $topN);
         sort($top);
 

@@ -92,7 +92,7 @@ msgstr "%1$s 年 (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s/%3$s 名儿童在 5 岁前去世"
 
-#: src/Repository/NameRepository.php:667
+#: src/Repository/NameRepository.php:673
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -103,7 +103,7 @@ msgstr "%1$s %% — %3$s 位女儿中有 %2$s 位与母亲至少共享一个名�
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s%% — %3$s 人中有 %2$s 人有来源"
 
-#: src/Repository/NameRepository.php:661
+#: src/Repository/NameRepository.php:667
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -1413,7 +1413,7 @@ msgstr ""
 msgid "Famine of 1693–1694"
 msgstr ""
 
-#: src/Repository/NameRepository.php:501
+#: src/Repository/NameRepository.php:507
 msgid "Father → son"
 msgstr "父亲 → 儿子"
 
@@ -2043,7 +2043,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "最多配偶"
 
-#: src/Repository/NameRepository.php:508
+#: src/Repository/NameRepository.php:514
 msgid "Mother → daughter"
 msgstr "母亲 → 女儿"
 
@@ -3006,7 +3006,7 @@ msgstr ""
 #: src/Repository/ChildrenRepository.php:660
 #: src/Repository/LifeSpanRepository.php:808
 #: src/Repository/LifeSpanRepository.php:815
-#: src/Repository/NameRepository.php:650 src/Repository/NameRepository.php:654
+#: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format
