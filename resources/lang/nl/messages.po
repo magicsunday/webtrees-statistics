@@ -93,7 +93,7 @@ msgstr "%1$s jaar (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s van %3$s kinderen overleden vóór de leeftijd van 5 jaar"
 
-#: src/Repository/NameRepository.php:667
+#: src/Repository/NameRepository.php:673
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -105,7 +105,7 @@ msgstr ""
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s %% — %2$s van %3$s personen met bron"
 
-#: src/Repository/NameRepository.php:661
+#: src/Repository/NameRepository.php:667
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -1568,7 +1568,7 @@ msgstr "Hongersnood in Oost-Frankrijk (1650–1652)"
 msgid "Famine of 1693–1694"
 msgstr "Hongersnood van 1693–1694"
 
-#: src/Repository/NameRepository.php:501
+#: src/Repository/NameRepository.php:507
 msgid "Father → son"
 msgstr "Vader → zoon"
 
@@ -2276,7 +2276,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "Meeste echtgenoten"
 
-#: src/Repository/NameRepository.php:508
+#: src/Repository/NameRepository.php:514
 msgid "Mother → daughter"
 msgstr "Moeder → dochter"
 
@@ -3320,7 +3320,7 @@ msgstr "negen"
 #: src/Repository/ChildrenRepository.php:660
 #: src/Repository/LifeSpanRepository.php:808
 #: src/Repository/LifeSpanRepository.php:815
-#: src/Repository/NameRepository.php:650 src/Repository/NameRepository.php:654
+#: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format

@@ -95,7 +95,7 @@ msgstr "%1$s ans (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s sur %3$s enfants décédés avant 5 ans"
 
-#: src/Repository/NameRepository.php:667
+#: src/Repository/NameRepository.php:673
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -107,7 +107,7 @@ msgstr ""
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s %% — %2$s sur %3$s individus avec source"
 
-#: src/Repository/NameRepository.php:661
+#: src/Repository/NameRepository.php:667
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -1575,7 +1575,7 @@ msgstr "Famine dans l'est de la France (1650–1652)"
 msgid "Famine of 1693–1694"
 msgstr "Famine de 1693–1694"
 
-#: src/Repository/NameRepository.php:501
+#: src/Repository/NameRepository.php:507
 msgid "Father → son"
 msgstr "Père → fils"
 
@@ -2292,7 +2292,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "Plus d'époux"
 
-#: src/Repository/NameRepository.php:508
+#: src/Repository/NameRepository.php:514
 msgid "Mother → daughter"
 msgstr "Mère → fille"
 
@@ -3345,7 +3345,7 @@ msgstr "neuf"
 #: src/Repository/ChildrenRepository.php:660
 #: src/Repository/LifeSpanRepository.php:808
 #: src/Repository/LifeSpanRepository.php:815
-#: src/Repository/NameRepository.php:650 src/Repository/NameRepository.php:654
+#: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format
