@@ -15,13 +15,20 @@ use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Contracts\UserInterface;
 use Fisharebest\Webtrees\Factories\CacheFactory;
 use Fisharebest\Webtrees\Family;
+use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\GedcomRecord;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
+use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
+use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 
+use function array_keys;
+use function array_map;
 use function preg_match;
+use function preg_match_all;
 use function preg_quote;
+use function strval;
 
 /**
  * The privacy decisions about families and about the links between families and
@@ -100,6 +107,39 @@ final readonly class VisibleFamily
 
         return ($tree->getUserPreference(Auth::user(), UserInterface::PREF_TREE_ACCOUNT_XREF) !== '')
             && ((int) $tree->getUserPreference(Auth::user(), UserInterface::PREF_TREE_PATH_LENGTH) > 0);
+    }
+
+    /**
+     * Read the members of the families of a block together, so the host finds
+     * them in the record cache when it creates each family. A host that skips the
+     * members it already holds reads none of them again. A host that does not
+     * skip them reads each member once more, so the preload costs it one extra
+     * query for each block and gains nothing.
+     *
+     * @param Tree         $tree     The tree the families belong to
+     * @param list<string> $families The raw `f_gedcom` texts of the families
+     */
+    public static function preloadMembers(Tree $tree, array $families): void
+    {
+        $xrefs = [];
+
+        foreach ($families as $gedcom) {
+            preg_match_all('/\n1 (?:HUSB|WIFE|CHIL) @(' . Gedcom::REGEX_XREF . ')@/', $gedcom, $match);
+
+            foreach ($match[1] as $xref) {
+                $xrefs[$xref] = true;
+            }
+        }
+
+        if ($xrefs === []) {
+            return;
+        }
+
+        $mapper = Registry::individualFactory()->mapper($tree);
+
+        foreach (ChunkedWhereIn::get(TreeScope::table($tree, 'individuals'), 'i_id', array_map(strval(...), array_keys($xrefs))) as $row) {
+            $mapper($row);
+        }
     }
 
     /**

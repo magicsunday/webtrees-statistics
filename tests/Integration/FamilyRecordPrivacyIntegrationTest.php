@@ -31,7 +31,9 @@ use PHPUnit\Framework\Attributes\Test;
 use function array_filter;
 use function array_keys;
 use function array_map;
+use function count;
 use function implode;
+use function max;
 use function range;
 use function sort;
 use function str_contains;
@@ -313,6 +315,69 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
 
         self::assertSame(['H1', 'W1'], $parents['C1'] ?? null);
         self::assertCount(0, $reads, 'no family is read by its id');
+    }
+
+    /**
+     * The members of the families of a small block are read in one query that
+     * binds each distinct member once, and the host finds each of them in the
+     * record cache afterwards instead of reading it again.
+     */
+    #[Test]
+    public function theMembersOfAFamilyBlockAreReadWithOneQuery(): void
+    {
+        $tree = $this->importGedcomTree(
+            'member-preload',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME H1 /Test/\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @W1@ INDI\n1 NAME W1 /Test/\n1 FAMS @F1@\n"
+            . "0 @W2@ INDI\n1 NAME W2 /Test/\n1 FAMS @F2@\n"
+            . "0 @C1@ INDI\n1 NAME C1 /Test/\n1 FAMC @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 CHIL @C1@\n"
+            . "0 @F2@ FAM\n1 HUSB @H1@\n1 WIFE @W2@\n0 TRLR\n",
+        );
+
+        $families = [
+            "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 CHIL @C1@\n",
+            "0 @F2@ FAM\n1 HUSB @H1@\n1 WIFE @W2@\n",
+        ];
+
+        $counts = VisibleFamily::withinScope(
+            $tree,
+            static function () use ($tree, $families): array {
+                $individualReads = static fn (): int => count(array_filter(
+                    DB::connection()->getQueryLog(),
+                    static fn (array $query): bool => str_contains((string) $query['query'], 'individuals'),
+                ));
+
+                DB::connection()->flushQueryLog();
+                DB::connection()->enableQueryLog();
+
+                VisibleFamily::preloadMembers($tree, $families);
+
+                $preload = $individualReads();
+
+                $bound = 0;
+
+                foreach (DB::connection()->getQueryLog() as $query) {
+                    if (str_contains((string) $query['query'], 'individuals')) {
+                        $bound = max($bound, count($query['bindings']));
+                    }
+                }
+
+                foreach (['H1', 'W1', 'W2', 'C1'] as $xref) {
+                    Registry::individualFactory()->make($xref, $tree);
+                }
+
+                $total = $individualReads();
+
+                DB::connection()->disableQueryLog();
+
+                return ['preload' => $preload, 'afterwards' => $total - $preload, 'bound' => $bound];
+            },
+        );
+
+        // Four distinct members and the tree id, the husband of both families once.
+        self::assertSame(['preload' => 1, 'afterwards' => 0, 'bound' => 5], $counts);
     }
 
     /**
