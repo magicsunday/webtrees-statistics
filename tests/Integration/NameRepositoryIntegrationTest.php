@@ -700,8 +700,10 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     /**
      * Spellings that differ only in case or accents are one surname, as in the
      * surname lists of webtrees. `surname-spellings.ged` holds four names of
-     * the Müller group (two Müller, one Muller, one MULLER) and three of the
-     * Smith group, and each group shows its most frequent spelling.
+     * the Müller group (two Müller, one Muller, one MULLER), three of the
+     * Smith group and two of the Berg group (one Berg, one BERG). Each group
+     * shows its most frequent spelling, and a tie shows the spelling that comes
+     * first in byte order.
      */
     #[Test]
     public function spellingsOfASurnameThatWebtreesMergesCountAsOne(): void
@@ -709,14 +711,14 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
         $repository = $this->repository($this->importFixtureTree('surname-spellings.ged'));
 
         self::assertSame(
-            ['Müller' => 4, 'Smith' => 3],
+            ['BERG' => 2, 'Müller' => 4, 'Smith' => 3],
             array_column($repository->topSurnames(10), 'value', 'label'),
         );
         self::assertSame(
             ['Müller' => 4],
             array_column($repository->topSurnames(1), 'value', 'label'),
         );
-        self::assertSame(2, $repository->countDistinctSurnames());
+        self::assertSame(3, $repository->countDistinctSurnames());
         self::assertSame(1, $repository->countDistinctSurnames(4));
         self::assertSame(0, $repository->countDistinctSurnames(5));
     }
