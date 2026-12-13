@@ -307,9 +307,9 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
 
     /**
      * Regression for #71: the top-ancestors podium must survive digit-only
-     * XREFs too. The descendant-count map is keyed by the coerced integer XREF
-     * and then resolved via Registry::make(), which is string-typed. Same
-     * expected podium as {@see
+     * XREFs too. The ranking reads a children map whose digit-only XREFs are
+     * integer keys and hands them out as strings, which Registry::make()
+     * needs. Same expected podium as {@see
      * topAncestorsByDescendantCountRanksGrandparentFirst}.
      */
     #[Test]
@@ -323,7 +323,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
 
         // Digit-only XREFs round-trip into the entry as strings; the grandparent
         // ("2") carries the higher xref, so count order ("2", "1") reverses xref
-        // order — a dropped sort would surface "1" first.
+        // order, and an ordering by xref alone would put "1" first.
         self::assertSame('2', $result[0]->xref);
         self::assertSame(2, $result[0]->value, 'Grandparent leads with two descendants (parent + grandchild)');
         self::assertStringContainsString('Grandparent', $result[0]->label);
@@ -376,6 +376,56 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
         self::assertLessThan(
             array_search('I2', $xrefOrder, true),
             array_search('I1', $xrefOrder, true),
+        );
+    }
+
+    /**
+     * Pedigree collapse and a cycle in the recorded parentage. The shared
+     * descendant of two siblings who are a couple counts once for their common
+     * ancestor, and the two members of the cycle carry the same count and
+     * are ordered by their XREF, the node below the cycle counts for both.
+     */
+    #[Test]
+    public function topAncestorsByDescendantCountCountsADiamondOnceAndRanksACycle(): void
+    {
+        $tree   = $this->importFixtureTree('top-ancestors-diamond-and-cycle.ged');
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))
+            ->topAncestorsByDescendantCount(10);
+
+        self::assertSame(
+            [['I1', 3], ['I5', 2], ['I6', 2], ['I2', 1], ['I3', 1]],
+            array_map(static fn (RankingEntry $entry): array => [$entry->xref, $entry->value], $result),
+        );
+    }
+
+    /**
+     * A limit of zero or less gives an empty podium and no row, whatever the
+     * tree holds.
+     */
+    #[Test]
+    public function topAncestorsByDescendantCountReturnsNoRowsForANonPositiveLimit(): void
+    {
+        $tree       = $this->importFixtureTree('top-ancestors-diamond-and-cycle.ged');
+        $repository = new GenerationDepthRepository($tree, new ParentMapRepository($tree));
+
+        self::assertSame([], $repository->topAncestorsByDescendantCount(0));
+        self::assertSame([], $repository->topAncestorsByDescendantCount(-3));
+    }
+
+    /**
+     * The podium stops at the requested length and keeps the first rows of the
+     * complete ranking.
+     */
+    #[Test]
+    public function topAncestorsByDescendantCountStopsAtTheRequestedLength(): void
+    {
+        $tree   = $this->importFixtureTree('top-ancestors-diamond-and-cycle.ged');
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))
+            ->topAncestorsByDescendantCount(2);
+
+        self::assertSame(
+            [['I1', 3], ['I5', 2]],
+            array_map(static fn (RankingEntry $entry): array => [$entry->xref, $entry->value], $result),
         );
     }
 }

@@ -16,6 +16,7 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Model\Tree\GenerationDepthReport;
+use MagicSunday\Webtrees\Statistic\Support\Calc\DescendantRanking;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GenerationDepth;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\GedcomByXref;
@@ -23,19 +24,15 @@ use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
-use function array_filter;
 use function array_keys;
 use function array_map;
 use function array_merge;
-use function array_pop;
 use function array_slice;
 use function array_unique;
 use function array_values;
 use function count;
 use function max;
-use function strcmp;
 use function uksort;
-use function usort;
 
 /**
  * Brick-wall surfacing for the Family tab. Computes the tree-wide maximum
@@ -227,11 +224,11 @@ final readonly class GenerationDepthRepository
      * Surfaces the structural "roots" of the tree — the individuals whose
      * branches actually carry the rest of the recorded lineage.
      *
-     * Walks the inverted parent map once with per-individual memoisation, so a
-     * descendant reached through two different grandparents is still counted
-     * once per ancestor. The walk is iterative (no recursion-depth limit) and
-     * the cache survives across the foreach so deep trees stay linear in the
-     * cardinality of the graph.
+     * {@see DescendantRanking} counts a descendant reached through two different
+     * grandparents once per ancestor. It counts the components without a parent
+     * component and then only the children of the rows it hands out, so no other
+     * component is counted. The graph preparation still visits every
+     * individual.
      *
      * Privacy: follows the webtrees convention used by {@see
      * FamilyRankingRepository::topLargestFamilies()} and core's
@@ -247,66 +244,19 @@ final readonly class GenerationDepthRepository
      */
     public function topAncestorsByDescendantCount(int $topN = 10): array
     {
-        $parentOf   = $this->parentMapRepository->build();
-        $childrenOf = GenerationDepth::childrenMap($parentOf);
-
-        // Two passes:
-        //   1. Build a complete xref list. parentOf carries every
-        //      individual that has at least one recorded parent;
-        //      childrenOf carries every individual that has at least
-        //      one recorded child. Their union covers everyone who
-        //      appears in any parent-child link.
-        //   2. For each xref, walk descendants iteratively with a
-        //      shared visited set to deduplicate diamond merges and
-        //      with the count cache to skip re-computation.
-        $allIds = $parentOf;
-
-        foreach (array_keys($childrenOf) as $id) {
-            $allIds[$id] ??= [null, null];
+        if ($topN <= 0) {
+            return [];
         }
 
-        /** @var array<array-key, int> $descendantCount */
-        $descendantCount = [];
+        $childrenOf = GenerationDepth::childrenMap($this->parentMapRepository->build());
 
-        foreach (array_keys($allIds) as $id) {
-            // Numeric-only XREFs come back as int keys; cast for the
-            // string-typed descendant walk.
-            $descendantCount[$id] = $this->countDescendantsTransitive($childrenOf, (string) $id);
-        }
-
-        // Drop leaves: an individual with zero descendants is not a
-        // "root" of the tree and would only clutter the podium below
-        // the genuine roots.
-        $descendantCount = array_filter($descendantCount, static fn (int $n): bool => $n > 0);
-
-        // Most descendants first; ties broken by XREF so the podium is
-        // stable across runs. Sorting an explicit list (rather than
-        // arsort on the map) keeps the order deterministic and lets the
-        // cap below count individuals, not collapsed display names.
-        $ranked = [];
-
-        foreach ($descendantCount as $xref => $count) {
-            // $xref is int for numeric-only XREFs; normalise to string.
-            $ranked[] = ['xref' => (string) $xref, 'count' => $count];
-        }
-
-        usort($ranked, static function (array $a, array $b): int {
-            $byCount = $b['count'] <=> $a['count'];
-
-            if ($byCount !== 0) {
-                return $byCount;
-            }
-
-            return strcmp($a['xref'], $b['xref']);
-        });
-
+        // The ranking is lazy and leaves out the individuals without a
+        // descendant. A record that cannot be built is skipped and the next
+        // row takes its place, so the podium still holds as many rows as
+        // there are individuals to show.
         $entries = [];
 
-        foreach ($ranked as $row) {
-            if (count($entries) >= $topN) {
-                break;
-            }
-
+        foreach (DescendantRanking::inRankOrder($childrenOf) as $row) {
             $individual = Registry::individualFactory()->make($row['xref'], $this->tree);
 
             if (!$individual instanceof Individual) {
@@ -321,46 +271,13 @@ final readonly class GenerationDepthRepository
                 RecordName::plain($individual->fullName()),
                 $row['count'],
             );
-        }
 
-        return $entries;
-    }
-
-    /**
-     * Iterative BFS over the children map starting at `$startId`, collecting
-     * the set of transitive descendants and returning its size. The visited set
-     * is local to the call so diamond merges (two parent chains meeting at the
-     * same descendant) collapse to one count. The visited set seed includes
-     * `$startId` itself, which the final size subtracts so the result is
-     * "descendants exclusive of self" as the issue specifies.
-     *
-     * Linear in the size of the reachable subtree; the foreach in {@see
-     * topAncestorsByDescendantCount} runs this once per id, so the overall
-     * complexity is bounded by O(N · D) where N is the number of individuals
-     * and D is the average descendant count.
-     *
-     * @param array<array-key, list<string>> $childrenOf Children-of map
-     * @param string                         $startId    Ancestor xref to count from
-     */
-    private function countDescendantsTransitive(array $childrenOf, string $startId): int
-    {
-        $visited = [$startId => true];
-        $queue   = [$startId];
-
-        while ($queue !== []) {
-            $current = array_pop($queue);
-
-            foreach ($childrenOf[$current] ?? [] as $child) {
-                if (isset($visited[$child])) {
-                    continue;
-                }
-
-                $visited[$child] = true;
-                $queue[]         = $child;
+            if (count($entries) >= $topN) {
+                break;
             }
         }
 
-        return count($visited) - 1;
+        return $entries;
     }
 
     /**
