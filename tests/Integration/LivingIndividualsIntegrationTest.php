@@ -11,21 +11,27 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRepository;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
+use MagicSunday\Webtrees\Statistic\Repository\TreeHealthRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
+use function array_filter;
 use function array_map;
 use function array_sum;
 use function date;
 use function implode;
 use function is_string;
+use function str_contains;
 use function strval;
 
 /**
@@ -85,7 +91,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $buckets = (new FamilyRepository($tree, new DatedEvents($tree)))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
 
         self::assertSame(5, array_sum($buckets));
     }
@@ -101,7 +107,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(
             ['living' => 5, 'deceased' => 4],
-            (new FamilyRepository($tree, new DatedEvents($tree)))->countLivingAndDeceased(),
+            (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->countLivingAndDeceased(),
         );
     }
 
@@ -114,7 +120,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree)))->livingByAgeBand();
+        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree)))->livingByAgeBand();
 
         self::assertSame(
             3,
@@ -132,7 +138,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $entries = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree)))->topOldestLiving(10);
+        $entries = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree)))->topOldestLiving(10);
 
         self::assertSame(
             ['I7', 'I2'],
@@ -178,8 +184,88 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(
             ['current' => 0, 'divorced' => 0, 'widowed' => 1, 'single' => 0, 'unknown' => 0],
-            (new FamilyRepository($tree, new DatedEvents($tree)))->classifyLivingIndividuals(),
+            (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals(),
         );
+    }
+
+    /**
+     * The life stage donut ages a living person with a ranged birth by the
+     * lowest stored bound and leaves out a birth that lies in the future. The
+     * range starts 70 years ago and ends 20 years ago, so only the lowest bound
+     * puts the person into the oldest band, and the person born next year
+     * counts in no band.
+     */
+    #[Test]
+    public function theLifeStageDonutAgesByTheLowestBirthDayAndDropsAFutureBirth(): void
+    {
+        $year  = (int) date('Y');
+        $lines = [
+            '0 HEAD',
+            '1 CHAR UTF-8',
+            '1 GEDC',
+            '2 VERS 5.5.1',
+            '2 FORM LINEAGE-LINKED',
+            '0 @R1@ INDI',
+            '1 NAME Ranged /Birth/',
+            '1 BIRT',
+            '2 DATE BET 1 JAN ' . ($year - 70) . ' AND 1 JAN ' . ($year - 20),
+            '0 @F1@ INDI',
+            '1 NAME Future /Birth/',
+            '1 BIRT',
+            '2 DATE 1 JAN ' . ($year + 1),
+            '0 @K1@ INDI',
+            '1 NAME Young /Child/',
+            '1 BIRT',
+            '2 DATE 1 JAN ' . ($year - 10),
+            '0 TRLR',
+        ];
+
+        $tree = $this->importGedcomTree('living-bands-' . strval($year), implode("\n", $lines));
+
+        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree)))->livingByAgeBand();
+
+        self::assertSame(
+            ['0–17' => 1, '18–35' => 0, '36–65' => 0, '66+' => 1],
+            array_column($slices, 'value', 'label'),
+        );
+    }
+
+    /**
+     * The cards that need the living individuals share one set, so the
+     * restriction on the death events runs once for all of them and not once
+     * per card.
+     */
+    #[Test]
+    public function theLivingSetIsReadOnceForAllCards(): void
+    {
+        $tree        = $this->livingTree();
+        $datedEvents = new DatedEvents($tree);
+        $livingIds   = new LivingIds($tree);
+        $family      = new FamilyRepository($tree, $datedEvents, $livingIds);
+        $lifeSpan    = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), $datedEvents, $livingIds);
+        $health      = new TreeHealthRepository($tree, $datedEvents, $livingIds);
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        $family->countLivingAndDeceased();
+        $family->classifyLivingIndividuals();
+
+        $lifeSpan->livingByAgeBand();
+        $lifeSpan->topOldestLiving(10);
+
+        $health->missingEventGaps();
+
+        $queries = DB::connection()->getQueryLog();
+
+        DB::connection()->disableQueryLog();
+
+        $restrictions = array_filter(
+            $queries,
+            static fn (array $query): bool => str_contains((string) $query['query'], 'NOT LIKE'),
+        );
+
+        self::assertCount(1, $restrictions);
     }
 
     /**

@@ -24,6 +24,7 @@ use MagicSunday\Webtrees\Statistic\Repository\MarriageMatrixRepository;
 use MagicSunday\Webtrees\Statistic\Repository\NameRepository;
 use MagicSunday\Webtrees\Statistic\Repository\TreeHealthRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -150,7 +151,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'source citation coverage' => [
                 'tree-health.ged',
                 static function (Tree $tree): array {
-                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->sourceCitationCoverage();
+                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->sourceCitationCoverage();
 
                     return self::outcome($result, ($result->total > 0) && ($result->value > 0));
                 },
@@ -159,7 +160,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'source citation coverage by century' => [
                 'source-coverage-by-century.ged',
                 static function (Tree $tree): array {
-                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->sourceCitationCoverageByCentury();
+                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->sourceCitationCoverageByCentury();
 
                     return self::outcome($result, $result !== []);
                 },
@@ -168,7 +169,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'missing event gaps' => [
                 'tree-health.ged',
                 static function (Tree $tree): array {
-                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->missingEventGaps();
+                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->missingEventGaps();
 
                     return self::outcome($result, array_sum(array_column($result, 'value')) > 0);
                 },
@@ -177,7 +178,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'average generation length' => [
                 'tree-health.ged',
                 static function (Tree $tree): array {
-                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree)))->averageGenerationLength();
+                    $result = (new TreeHealthRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->averageGenerationLength();
 
                     return self::outcome($result, $result !== null);
                 },
@@ -190,7 +191,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'living marital status' => [
                 'marital-status.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree, new DatedEvents($tree)))->classifyLivingIndividuals();
+                    $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
 
                     return self::outcome($result, array_sum($result) > 0);
                 },
@@ -203,7 +204,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'sex ratio anomalies' => [
                 'sex-ratio-anomalies.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSexRatioAnomalies();
+                    $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies();
 
                     return self::outcome($result, $result !== []);
                 },
@@ -211,7 +212,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'sibling death clusters' => [
                 'sibling-death-clusters.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree, new DatedEvents($tree)))->getSiblingDeathClusters();
+                    $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters();
 
                     return self::outcome($result, $result !== []);
                 },
