@@ -3048,6 +3048,19 @@
     font-size: 11px;
 }
 
+/* The couple-age-gap chart has no centre heading. Give its two side
+   captions some of the unused centre space when the card is narrow,
+   instead of letting the translated text run outside the SVG. */
+@container wt-stat-card (max-width: 320px) {
+    .wt-statistics-chart #couple-age-gap-pyramid .msc-diverging-bar-chart-sidelabel-left {
+        transform: translateX(36px);
+    }
+
+    .wt-statistics-chart #couple-age-gap-pyramid .msc-diverging-bar-chart-sidelabel-right {
+        transform: translateX(-36px);
+    }
+}
+
 /* Solid rules framing the centre age gutter on both sides. */
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg line.msc-diverging-bar-chart-separator {
     stroke:       var(--border);
