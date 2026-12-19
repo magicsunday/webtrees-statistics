@@ -47,35 +47,6 @@ final class CountryRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Births aggregated per country, including the Munich (3-segment place) →
-     * Germany and Wien → Austria collapses. Atlantis is not a country and is
-     * silently skipped; the empty BIRT (I5) and the BIRT-place-only individual
-     * (I6) contribute nothing.
-     */
-    #[Test]
-    public function countByCountryReturnsExpectedBirthDistribution(): void
-    {
-        $tree   = $this->importFixtureTree('places-test.ged');
-        $result = (new CountryRepository($tree, new IsoCountryMap()))->countByCountry('BIRT');
-
-        $byCode = array_combine(array_column($result, 'code'), array_column($result, 'count'));
-
-        // Germany: I1 (Hamburg) + I2 (Munich) = 2
-        self::assertSame(2, $byCode['DE'] ?? null);
-        // USA: I3 (New York) + I8 (Newport, deeply nested) = 2
-        self::assertSame(2, $byCode['US'] ?? null);
-        // Austria: I4 (Wien) = 1 — German-language country name
-        self::assertSame(1, $byCode['AT'] ?? null);
-        // United Kingdom: I7 (London, England, UK) = 1
-        self::assertSame(1, $byCode['GB'] ?? null);
-        // Côte d'Ivoire: I9 (Abidjan) = 1 — diacritics + apostrophe
-        self::assertSame(1, $byCode['CI'] ?? null);
-
-        // Atlantis isn't a real country; I5/I6 have incomplete BIRT.
-        self::assertArrayNotHasKey('XX', $byCode);
-    }
-
-    /**
      * Deaths aggregated per country. Wien (German) and Vienna (English)
      * collapse onto Austria via the locale-aware resolver, so I4 (Vienna death)
      * + I5 (Salzburg death) = 2.
@@ -169,14 +140,19 @@ final class CountryRepositoryIntegrationTest extends AbstractIntegrationTestCase
      * code that orders as DE, US, AT, CI, GB — note CI precedes GB, whereas the
      * countries first appear in row order as …, GB (Greta), …, CI (Ines), so a
      * row-order tie-break would emit GB before CI and fail this assertion.
+     * The exact counts also keep the total at seven and exclude the unknown
+     * Atlantis place and records without a usable birth place. The USA total
+     * includes the deeply nested Newport place; both localized names and
+     * the smart-quote Côte d’Ivoire place must resolve.
      */
     #[Test]
-    public function countByCountryOrdersEqualCountsByCodeNotRowOrder(): void
+    public function countByCountryReturnsExactBirthCountsInCodeTieOrder(): void
     {
         $tree   = $this->importFixtureTree('places-test.ged');
         $result = (new CountryRepository($tree, new IsoCountryMap()))->countByCountry('BIRT');
 
         self::assertSame(['DE', 'US', 'AT', 'CI', 'GB'], array_column($result, 'code'));
+        self::assertSame([2, 2, 1, 1, 1], array_column($result, 'count'));
     }
 
     /**
@@ -211,42 +187,6 @@ final class CountryRepositoryIntegrationTest extends AbstractIntegrationTestCase
         // round-trip through the resolver.
         self::assertSame(1, $birthByCode['CI'] ?? null, 'smart-quote variant must resolve');
         self::assertSame(1, $deathByCode['CI'] ?? null, 'ASCII-apostrophe variant must resolve');
-    }
-
-    /**
-     * Invariant the acceptance spells out: the sum of per-country counts must
-     * equal the number of individuals whose event carries a place that resolves
-     * to a known country. Anything else means the repository is double-counting
-     * or silently dropping resolvable places.
-     *
-     * For the fixture's BIRT field: Anna (DE), Berta (DE), Carl (US), Doris
-     * (AT), Hugo (US), Ines (CI), Greta (GB). Seven individuals' BIRT places
-     * resolve; Franz's "Atlantis" is unknown so excluded; Emil has no BIRT
-     * place. Total = 7.
-     */
-    #[Test]
-    public function countByCountrySumMatchesResolvableIndividuals(): void
-    {
-        $tree   = $this->importFixtureTree('places-test.ged');
-        $result = (new CountryRepository($tree, new IsoCountryMap()))->countByCountry('BIRT');
-
-        $total  = 0;
-        $byCode = [];
-
-        foreach ($result as $entry) {
-            $total += $entry['count'];
-            $byCode[$entry['code']] = $entry['count'];
-        }
-
-        // 7 individuals have a BIRT place that resolves to a known
-        // country (Anna, Berta, Carl, Doris, Greta, Hugo, Ines).
-        // Atlantis (Franz) and missing-place (Emil) are excluded.
-        self::assertSame(7, $total, 'sum of all country counts must equal the resolvable-individual count');
-
-        // Franz's "Some Unknown Region, Atlantis" must not appear
-        // under any code — the unknown country drops silently.
-        self::assertArrayNotHasKey('XX', $byCode);
-        self::assertArrayNotHasKey('ZZ', $byCode);
     }
 
     /**
