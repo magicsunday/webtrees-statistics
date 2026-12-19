@@ -145,6 +145,12 @@ A person counts as living when no death, burial or cremation is recorded and the
 The dashboard ships with light- and dark-mode visuals; the module reads `data-bs-theme` on the `<html>` element, so themes that toggle dark mode automatically style the charts too.
 
 
+### Occupation inheritance and relationship privacy
+
+The occupation inheritance chart can omit links that are visible on individual or family pages when webtrees limits access to living people by how closely they are related to the viewer. The chart keeps webtrees' privacy checks in place rather than including a link that those checks did not confirm.
+
+The chart reads occupations from approved records. It is not a preview of the effects of pending edits.
+
 ## Troubleshooting
 
 **Fatal error after a manual installation or update: `Trait/Interface "MagicSunday\Webtrees\ModuleBase\…" not found` (or `ModuleAssetUrlInterface not found`)**
