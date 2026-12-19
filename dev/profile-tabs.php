@@ -42,6 +42,12 @@ declare(strict_types=1);
  *                     max_statement_time, MySQL max_execution_time of a
  *                     SELECT), so time spent in PHP is not covered.
  *
+ * Each tab also reports wall time and PHP process CPU time (user + system)
+ * over the same profiling loop. CPU time does not include work in the
+ * database server; wall time includes waiting for it and profiler overhead.
+ * Bootstrapping, routing and template rendering are not measured. This CLI
+ * diagnostic does not establish a web worker's effective execution timeout.
+ *
  * The memory peak is the peak of this process since the start of the tab, so
  * run one tab per process to read the peak of that tab alone. The reader that
  * the tabs share per request lives for the whole run and counts into it.
@@ -194,6 +200,34 @@ function cardName(string $label): string
     $position = strpos($label, '(');
 
     return ($position === false) ? $label : substr($label, 0, $position);
+}
+
+/**
+ * Cumulative user and system CPU time of this PHP process, in microseconds.
+ * A missing or unavailable counter must not be reported as zero CPU time.
+ */
+function processCpuMicroseconds(): ?int
+{
+    if (!function_exists('getrusage')) {
+        return null;
+    }
+
+    $usage = getrusage();
+
+    if ($usage === false) {
+        return null;
+    }
+
+    $userSeconds   = $usage['ru_utime.tv_sec'] ?? null;
+    $systemSeconds = $usage['ru_stime.tv_sec'] ?? null;
+    $userMicros    = $usage['ru_utime.tv_usec'] ?? null;
+    $systemMicros  = $usage['ru_stime.tv_usec'] ?? null;
+
+    if (!is_int($userSeconds) || !is_int($systemSeconds) || !is_int($userMicros) || !is_int($systemMicros)) {
+        return null;
+    }
+
+    return ($userSeconds + $systemSeconds) * 1_000_000 + $userMicros + $systemMicros;
 }
 
 $options  = getopt('', ['guest', 'card:', 'skip:', 'timeout:'], $firstOperand);
@@ -414,6 +448,9 @@ foreach ($tabs as $tabName => $methods) {
 
     memory_reset_peak_usage();
 
+    $tabCpuStart  = processCpuMicroseconds();
+    $tabWallStart = microtime(true);
+
     foreach ($methods as $label => $method) {
         $name = cardName($label);
 
@@ -457,9 +494,16 @@ foreach ($tabs as $tabName => $methods) {
         fwrite(STDERR, sprintf("  %-42s %9.1f ms  %4d q%s%s\n", $label, $milliseconds, $queries, $flag, $error));
     }
 
+    $tabWallMs = (microtime(true) - $tabWallStart) * 1000;
+    $tabCpuEnd = processCpuMicroseconds();
+    $tabCpu    = ($tabCpuStart !== null) && ($tabCpuEnd !== null)
+        ? sprintf('%.1f ms', ($tabCpuEnd - $tabCpuStart) / 1000)
+        : 'unavailable';
+
     $grand += $tabMs;
 
     fwrite(STDERR, sprintf("  %-42s %9.1f ms (TAB TOTAL)\n", '', $tabMs));
+    fwrite(STDERR, sprintf("  TAB LOOP: %.1f ms wall, %s PHP CPU\n", $tabWallMs, $tabCpu));
     fwrite(STDERR, sprintf("  %-42s %9.1f MB (MEMORY PEAK)\n", '', memory_get_peak_usage(true) / 1048576));
 }
 
