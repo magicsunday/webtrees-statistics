@@ -175,9 +175,9 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * The oldest living query cuts its rows before it drops the ones the viewer may not see.
+     * The oldest-living candidate cut-off runs before the access filter.
      * The confidential people are older than the public ones, so a member who asks for two
-     * entries only gets them when more rows than the limit are fetched.
+     * entries only gets them when more than two candidates are kept.
      */
     #[Test]
     public function topOldestLivingFetchesPastTheRowsTheViewerMayNotSee(): void

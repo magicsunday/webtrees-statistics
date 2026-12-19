@@ -68,7 +68,6 @@ use function max;
 use function min;
 use function round;
 use function strcmp;
-use function strval;
 use function usort;
 
 /**
@@ -178,7 +177,7 @@ final class LifeSpanRepository
      * The lowest usable birth Julian day of each living individual, read once
      * per instance.
      *
-     * @var array<string, int>|null
+     * @var array<int|string, int>|null
      */
     private ?array $livingBirthDays = null;
 
@@ -568,10 +567,9 @@ final class LifeSpanRepository
      */
     public function topOldestLiving(int $limit): array
     {
-        // The row cap of the query applies BEFORE the privacy and parse
-        // filter of the candidates, so a single unparseable birth date among
-        // the oldest rows would leave the card one entry short. Over-fetch a
-        // margin, then rank the valid rows here.
+        // The candidate cut-off precedes the privacy and date checks. Keep
+        // a margin so hidden candidates or unusable dates do not immediately
+        // leave the card short, then rank the valid candidates.
         $overFetch  = ($limit > 0) ? ($limit * 3) : $limit;
         $candidates = $this->oldestLivingCandidates($overFetch);
 
@@ -652,7 +650,7 @@ final class LifeSpanRepository
     public function oldestLivingRecord(): ?IndividualAgeRecord
     {
         // The candidates come sorted, so the first one with a positive age is
-        // the record holder, and among equal birth days the lowest XREF wins.
+        // the record holder, and among equal birth days the first XREF in byte order wins.
         foreach ($this->oldestLivingCandidates(10) as $candidate) {
             if ($candidate['years'] > 0) {
                 return new IndividualAgeRecord(individual: $candidate['individual'], ageYears: $candidate['years']);
@@ -664,8 +662,8 @@ final class LifeSpanRepository
 
     /**
      * The oldest living individuals, with a usable birth date, ordered by birth
-     * day and then by XREF. There is no DEAT date to compute an age from, so the
-     * age is today minus the BIRT Julian day. The candidates are sorted again
+     * day and then by XREF in byte order. With no DEAT date, the age is today
+     * minus the BIRT Julian day. The candidates are sorted again
      * here by the birth day of the parsed date and then by XREF, because the
      * cut-off ranks by the lowest stored bound of a ranged date.
      *
@@ -710,8 +708,12 @@ final class LifeSpanRepository
 
         usort(
             $candidates,
-            static fn (array $a, array $b): int => [$a['birthJd'], $a['individual']->xref()]
-                <=> [$b['birthJd'], $b['individual']->xref()],
+            static fn (array $a, array $b): int => self::compareLivingBirths(
+                $a['birthJd'],
+                $a['individual']->xref(),
+                $b['birthJd'],
+                $b['individual']->xref(),
+            ),
         );
 
         return $candidates;
@@ -720,12 +722,11 @@ final class LifeSpanRepository
     /**
      * The living individuals, by the shared definition of {@see
      * LivingIndividuals}, with a usable birth date, the earliest birth first.
-     * Equal birth days are ordered by XREF, so the row cap keeps the same
-     * individuals on every run. The row cap applies before the access filter, so
-     * a person whom the viewer may not see leaves the list one entry short, as in
-     * the core queries.
+     * Equal birth days are ordered by XREF in byte order. The cut-off applies
+     * to the shared birth-day map before records are loaded and checked for
+     * access, so hidden candidates do not reach the caller.
      *
-     * @param int $limit How many rows to read
+     * @param int $limit How many candidate XREFs to keep before access checks
      *
      * @return Collection<int, Individual>
      */
@@ -741,11 +742,12 @@ final class LifeSpanRepository
         // keeps the same individuals on every run.
         usort(
             $ranked,
-            static function (array $a, array $b): int {
-                $byDay = $a['birthJd'] <=> $b['birthJd'];
-
-                return $byDay !== 0 ? $byDay : strcmp($a['id'], $b['id']);
-            },
+            static fn (array $a, array $b): int => self::compareLivingBirths(
+                $a['birthJd'],
+                $a['id'],
+                $b['birthJd'],
+                $b['id'],
+            ),
         );
 
         $ids = array_map(
@@ -773,11 +775,21 @@ final class LifeSpanRepository
     }
 
     /**
+     * Compare by earliest birth day, then by XREF in byte order (not numeric order).
+     */
+    private static function compareLivingBirths(int $dayA, string $xrefA, int $dayB, string $xrefB): int
+    {
+        $byDay = $dayA <=> $dayB;
+
+        return $byDay !== 0 ? $byDay : strcmp($xrefA, $xrefB);
+    }
+
+    /**
      * The lowest usable birth Julian day of every living individual, read once.
      * A birth range writes one row per bound, so the lowest one counts, and a
      * date-less birth row with a day of zero never wins it.
      *
-     * @return array<string, int>
+     * @return array<int|string, int>
      */
     private function livingBirthDays(): array
     {
@@ -792,7 +804,7 @@ final class LifeSpanRepository
                     ->groupBy('d_gid')
                     ->select(['d_gid', new Expression('MIN(d_julianday1) AS birth_jd')]),
                 'd_gid',
-                array_map(strval(...), array_keys($this->livingIds->ids())),
+                $this->livingIds->xrefs(),
             );
 
             foreach ($rows as $row) {
