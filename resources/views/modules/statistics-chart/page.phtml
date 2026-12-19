@@ -9,6 +9,7 @@
 
 declare(strict_types=1);
 
+use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\View;
 use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
@@ -112,7 +113,10 @@ use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
 </h2>
 
 <div class="wt-page-content wt-chart wt-statistics-chart" id="statistics-tabs"
-     data-geojson-url="<?php echo e($geoJsonUrl); ?>">
+     data-geojson-url="<?php echo e($geoJsonUrl); ?>"
+     data-tab-error-message="<?php echo e(I18N::translate('The tab could not be loaded.')); ?>"
+     data-tab-retry-message="<?php echo e(I18N::translate('Retry')); ?>"
+     data-widget-error-message="<?php echo e(I18N::translate('The chart could not be rendered.')); ?>">
     <div class="wt-stat-app">
         <?php echo view($module . '::modules/statistics-chart/components/hero', ['tree' => $tree, 'hero' => $hero]); ?>
 
@@ -157,31 +161,102 @@ use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
 
 'use strict';
 
-// Bootstrap tabs — load content dynamically using AJAX, then run
-// the widget dispatcher on the freshly-injected pane so every
-// `[data-widget]` element inside it gets rendered.
-$('#statistics-tabs a[data-bs-toggle="tab"][data-wt-href]').on("show.bs.tab", function () {
-    $(this.getAttribute("href") + ":empty").load(this.dataset.wtHref, function () {
-        if (window.WebtreesStatistic && typeof window.WebtreesStatistic.renderWidgets === "function") {
-            window.WebtreesStatistic.renderWidgets(this);
+(() => {
+    const root = document.getElementById("statistics-tabs");
+    const links = Array.from(root?.querySelectorAll('a[data-bs-toggle="tab"][data-wt-href][href]') ?? []);
+
+    for (const link of links) {
+        const href = link.getAttribute("href");
+        const pane = href?.startsWith("#") ? document.getElementById(href.slice(1)) : null;
+
+        if (!pane || !root.contains(pane)) {
+            continue;
         }
+
+        let attempts = 0;
+        let disconnect;
+
+        const prepareReplacement = () => {
+            if (typeof disconnect === "function") {
+                disconnect();
+                disconnect = undefined;
+            }
+        };
+
+        const showFailure = () => {
+            prepareReplacement();
+
+            const alert = document.createElement("div");
+            alert.className = "alert alert-warning";
+            alert.setAttribute("role", "alert");
+
+            const message = document.createElement("p");
+            message.textContent = root.dataset.tabErrorMessage;
+            alert.append(message);
+
+            // One explicit retry per pane. Revisiting a tab never retries it silently.
+            if (attempts === 1) {
+                const retry = document.createElement("button");
+                retry.type = "button";
+                retry.className = "btn btn-outline-secondary";
+                retry.textContent = root.dataset.tabRetryMessage;
+                retry.addEventListener("click", () => {
+                    retry.disabled = true;
+                    loadTab();
+                }, { once: true });
+                alert.append(retry);
+            }
+
+            pane.replaceChildren(alert);
+        };
+
+        const loadTab = () => {
+            attempts += 1;
+            pane.setAttribute("aria-busy", "true");
+
+            // Unlike .load(), ajax does not insert a failed response into the pane.
+            $.ajax({ url: link.dataset.wtHref, dataType: "html", timeout: 15000 })
+                .done((html) => {
+                    prepareReplacement();
+                    pane.innerHTML = html ?? "";
+                    pane.removeAttribute("aria-busy");
+
+                    if (typeof window.WebtreesStatistic?.renderWidgets === "function") {
+                        try {
+                            disconnect = window.WebtreesStatistic.renderWidgets(pane)?.disconnect;
+                        } catch (error) {
+                            console.error("Statistics tab rendering failed", error);
+                            showFailure();
+                        }
+                    }
+                })
+                .fail((request, status) => {
+                    pane.removeAttribute("aria-busy");
+                    console.error("Statistics tab request failed", status, request.status);
+                    showFailure();
+                });
+        };
+
+        $(link).on("show.bs.tab", () => {
+            if (attempts === 0) {
+                loadTab();
+            }
+        });
+
+        $(link).on("shown.bs.tab", () => {
+            window.location.hash = "tab-" + href.slice(1);
+        });
+    }
+
+    // Only compare against existing links. A fragment is never part of a selector.
+    const hash = window.location.hash;
+    const target = links.find((link) => {
+        const href = link.getAttribute("href");
+
+        return hash === href || hash === "#tab-" + href.slice(1);
     });
-});
-
-// If the URL contains a fragment, then activate the corresponding tab.
-// Use a prefix on the fragment, to prevent scrolling to the element.
-let target = window.location.hash.replace("tab-", "");
-let tab = document.querySelector("#statistics-tabs .nav-link[href='" + target + "']");
-
-// If not, then activate the first tab.
-tab = tab ?? document.querySelector("#statistics-tabs .nav-link");
-tab.click();
-
-// If the user selects a tab, update the URL to reflect this
-$('#statistics-tabs a[data-bs-toggle="tab"]').on("shown.bs.tab", function (e) {
-    window.location.hash = "tab-" + e.target.href.substring(e.target.href.indexOf('#') + 1);
-});
-
+    (target ?? links[0])?.click();
+})();
 </script>
 <?php View::endpush(); ?>
 

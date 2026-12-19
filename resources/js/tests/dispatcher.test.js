@@ -241,6 +241,55 @@ describe("renderWidgets", () => {
         expect(options).toEqual({});
     });
 
+    test("isolates a synchronous draw failure and renders the next widget", () => {
+        const error = new Error("draw failed");
+        const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+        donutDrawSpy.mockImplementationOnce(() => {
+            throw error;
+        });
+        document.body.innerHTML = `
+            <section data-widget-error-message="Chart unavailable">
+                <div data-widget="donut-chart"></div>
+                <div data-widget="line-chart"></div>
+            </section>
+        `;
+
+        try {
+            const result = renderWidgets(document.body);
+
+            expect(lineChartDrawSpy).toHaveBeenCalledTimes(1);
+            expect(result.widgets).toHaveLength(1);
+            expect(document.querySelector(".chart-error-state")?.textContent).toBe("Chart unavailable");
+            expect(logged).toHaveBeenCalledWith("renderWidgets: widget failed", "donut-chart", error);
+        } finally {
+            logged.mockRestore();
+        }
+    });
+
+    test("handles the rejection of an asynchronous world-map draw", async () => {
+        const error = new Error("asynchronous draw failed");
+        const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+        worldMapDrawSpy.mockImplementationOnce(() => {
+            throw error;
+        });
+        document.body.innerHTML = `
+            <div data-widget="world-map" data-error-message="Map unavailable"></div>
+            <div data-widget="line-chart"></div>
+        `;
+
+        try {
+            const result = renderWidgets(document.body);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(lineChartDrawSpy).toHaveBeenCalledTimes(1);
+            expect(result.widgets).toHaveLength(1);
+            expect(document.querySelector(".chart-error-state")?.textContent).toBe("Map unavailable");
+            expect(logged).toHaveBeenCalledWith("renderWidgets: widget failed", "world-map", error);
+        } finally {
+            logged.mockRestore();
+        }
+    });
+
     test("parses data-options as JSON and forwards it to the widget", () => {
         document.body.innerHTML = `
             <div id="s1"

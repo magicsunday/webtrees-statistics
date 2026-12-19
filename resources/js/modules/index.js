@@ -197,6 +197,25 @@ const WIDGETS = {
 };
 
 /**
+ * Report a widget failure without presenting it as an empty result.
+ *
+ * @param {HTMLElement} node
+ * @param {unknown}     error
+ */
+function reportWidgetFailure(node, error) {
+    console.error("renderWidgets: widget failed", node.dataset.widget, error);
+
+    const message = node.ownerDocument.createElement("div");
+    message.className = "chart-empty-state chart-error-state";
+    message.setAttribute("role", "status");
+    message.textContent =
+        node.dataset.errorMessage ||
+        node.closest("[data-widget-error-message]")?.getAttribute("data-widget-error-message") ||
+        "The chart could not be rendered.";
+    node.replaceChildren(message);
+}
+
+/**
  * Render every `[data-widget]` element inside `root` by dispatching to the
  * registered draw function. Each node carries its widget type in `data-widget`,
  * its serialised payload in `data-payload`, and its renderer options in
@@ -263,22 +282,23 @@ export function renderWidgets(root) {
         if (instance instanceof Promise) {
             // Async widgets resolve in their own microtask, after the draw pass
             // has flushed layout, so they can reveal directly.
-            instance.then((resolved) => {
-                // The statistics chart is loaded into the page over AJAX, so a
-                // tab swap or reload can detach this node before the async widget
-                // resolves. Abort if it is no longer in the document — touching a
-                // detached node would only leak a held reference.
-                if (!node.isConnected) {
-                    return;
-                }
+            instance
+                .then((resolved) => {
+                    // A replaced pane must not collect or reveal a detached widget.
+                    if (!node.isConnected || resolved === null || resolved === undefined) {
+                        return;
+                    }
 
-                if (resolved === null || resolved === undefined) {
-                    return;
-                }
-
-                widgets.push(resolved);
-                reveal.revealLate(node, resolved);
-            });
+                    reveal.revealLate(node, resolved);
+                    widgets.push(resolved);
+                })
+                .catch((error) => {
+                    if (node.isConnected) {
+                        reportWidgetFailure(node, error);
+                    } else {
+                        console.error("renderWidgets: detached widget failed", node.dataset.widget, error);
+                    }
+                });
         } else if (instance !== null && instance !== undefined) {
             widgets.push(instance);
             reveal.queue(node, instance);
@@ -287,7 +307,11 @@ export function renderWidgets(root) {
 
     // Pass 1: draw every widget (layout-affecting writes batch together).
     nodes.forEach((node) => {
-        renderNode(node);
+        try {
+            renderNode(node);
+        } catch (error) {
+            reportWidgetFailure(node, error);
+        }
     });
 
     // Pass 2: arm the reveals, after all draws are done.
