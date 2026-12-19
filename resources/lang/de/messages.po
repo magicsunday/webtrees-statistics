@@ -2003,7 +2003,7 @@ msgstr "Bestenliste über den gesamten Baum"
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:662
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:683
 msgid "Heatmap"
-msgstr ""
+msgstr "Wärmekarte"
 
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:219
 msgid "Heritage"
@@ -2355,7 +2355,7 @@ msgstr "Mütter"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:591
 #: resources/views/modules/statistics-chart/tabs/family.phtml:606
 msgid "Mourning period"
-msgstr "Trauerzeit"
+msgstr "Zeit bis zur Wiederheirat"
 
 #: resources/views/modules/statistics-chart/tabs/places.phtml:181
 msgid "Movement"
