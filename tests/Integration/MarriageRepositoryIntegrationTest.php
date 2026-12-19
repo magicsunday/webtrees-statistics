@@ -18,6 +18,8 @@ use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -122,23 +124,39 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
     /**
      * The duration path reads the members of the candidate families of a block
-     * together before it creates the families. The host reads the members of one
-     * family with at most a handful of bound ids, so a read that binds more ids
-     * than that is the preload of the block.
+     * together before it creates the families. A read that binds more ids than
+     * the largest family of this fixture, including the tree binding, cannot be
+     * a single-family member lookup.
      */
     #[Test]
     public function durationDistributionReadsTheMembersOfABlockTogether(): void
     {
         $tree = $this->importFixtureTree('marriage-duration-extremes.ged');
 
-        DB::connection()->flushQueryLog();
-        DB::connection()->enableQueryLog();
+        $familyCounts = TreeScope::table($tree, 'link')
+            ->whereIn('l_type', ['HUSB', 'WIFE', 'CHIL'])
+            ->groupBy('l_from')
+            ->selectRaw('COUNT(*) AS member_count')
+            ->get();
 
-        $this->repository($tree)->durationDistribution();
+        $mostMembers = 0;
 
-        $queries = DB::connection()->getQueryLog();
+        foreach ($familyCounts as $family) {
+            $mostMembers = max($mostMembers, RowCast::int($family, 'member_count'));
+        }
 
-        DB::connection()->disableQueryLog();
+        self::assertGreaterThan(0, $mostMembers, 'the fixture has family members');
+
+        $connection = DB::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            $this->repository($tree)->durationDistribution();
+            $queries = $connection->getQueryLog();
+        } finally {
+            $connection->disableQueryLog();
+        }
 
         $largestRead = 0;
 
@@ -148,7 +166,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             }
         }
 
-        self::assertGreaterThan(6, $largestRead, 'one read binds the members of several families');
+        self::assertGreaterThan($mostMembers + 1, $largestRead, 'one read binds more members than any single family in the fixture');
     }
 
     /**
