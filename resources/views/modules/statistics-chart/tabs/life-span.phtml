@@ -413,7 +413,8 @@ echo Card::for($module, I18N::translate('Age-at-death distribution by sex and ce
     ->render();
 
 echo Card::for($module, I18N::translate('Average lifespan by sex × century'))
-    ->withSub(I18N::translate('Age at death per birth century, split by sex'))
+    ->withSub(I18N::translate('Recorded age at death by birth century and sex'))
+    ->withInfo(I18N::translate('Only individuals with a recorded birth date and a recorded death date are included. People still alive or without a recorded death date are not counted.'))
     ->withEyebrow(I18N::translate('Timeline'))
     ->withAccent(Accent::Ochre)
     ->withIllustration(Illustration::Hourglass)
@@ -428,12 +429,12 @@ echo Card::for($module, I18N::translate('Average lifespan by sex × century'))
     ->render();
 
 echo Card::for($module, I18N::translate('Survival curve'))
-    ->withSub(I18N::translate('Share of a birth cohort still alive at each age threshold'))
+    ->withSub(I18N::translate('Among individuals with recorded deaths, the share who reached each age'))
     ->withEyebrow(I18N::translate('Demographics'))
     ->withAccent(Accent::Slate)
     ->withIllustration(Illustration::Hourglass)
     ->withInfo(
-        I18N::translate('For every individual with both a birth and a death date recorded, the lifespan in whole years is derived. Each birth century forms one cohort and is sampled at ages 0, 10, 20, up to 100 — the value at age N is the share of the cohort that lived at least N years. Cohorts below 30 recorded individuals are dropped because a single death would shift the curve by more than three percentage points.')
+        I18N::translate('For every individual with both a birth and a death date recorded, the lifespan in whole years is derived. Each birth century forms one cohort and is sampled at ages 0, 10, 20, up to 100 — the value at age N is the share of the included individuals who lived at least N years. People still alive or without a recorded death date are not counted. Cohorts with fewer than 30 included individuals are not shown.')
     )
     ->withSpan(12)
     ->withBodyHtml(
