@@ -352,32 +352,62 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
                 DB::connection()->flushQueryLog();
                 DB::connection()->enableQueryLog();
 
-                VisibleFamily::preloadMembers($tree, $families);
+                try {
+                    VisibleFamily::preloadMembers($tree, $families);
 
-                $preload = $individualReads();
+                    $preload = $individualReads();
+                    $bound   = 0;
 
-                $bound = 0;
-
-                foreach (DB::connection()->getQueryLog() as $query) {
-                    if (str_contains((string) $query['query'], 'individuals')) {
-                        $bound = max($bound, count($query['bindings']));
+                    foreach (DB::connection()->getQueryLog() as $query) {
+                        if (str_contains((string) $query['query'], 'individuals')) {
+                            $bound = max($bound, count($query['bindings']));
+                        }
                     }
+
+                    foreach (['H1', 'W1', 'W2', 'C1'] as $xref) {
+                        Registry::individualFactory()->make($xref, $tree);
+                    }
+
+                    return ['preload' => $preload, 'afterwards' => $individualReads() - $preload, 'bound' => $bound];
+                } finally {
+                    DB::connection()->disableQueryLog();
                 }
-
-                foreach (['H1', 'W1', 'W2', 'C1'] as $xref) {
-                    Registry::individualFactory()->make($xref, $tree);
-                }
-
-                $total = $individualReads();
-
-                DB::connection()->disableQueryLog();
-
-                return ['preload' => $preload, 'afterwards' => $total - $preload, 'bound' => $bound];
             },
         );
 
         // Four distinct members and the tree id, the husband of both families once.
         self::assertSame(['preload' => 1, 'afterwards' => 0, 'bound' => 5], $counts);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}> Blocks with no member pointers
+     */
+    public static function familyBlocksWithoutMemberPointers(): iterable
+    {
+        yield 'empty block' => [[]];
+        yield 'family with only a note pointer' => [["0 @F1@ FAM\n1 NOTE @N1@\n"]];
+    }
+
+    /**
+     * A block with no member pointers issues no SQL, including no individuals read.
+     *
+     * @param list<string> $families Raw family records from the block
+     */
+    #[Test]
+    #[DataProvider('familyBlocksWithoutMemberPointers')]
+    public function preloadingWithoutMemberPointersDoesNotReadTheDatabase(array $families): void
+    {
+        $tree       = $this->importGedcomTree('empty-member-preload', "0 HEAD\n1 CHAR UTF-8\n0 TRLR\n");
+        $connection = DB::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            VisibleFamily::preloadMembers($tree, $families);
+            self::assertSame([], $connection->getQueryLog());
+        } finally {
+            $connection->disableQueryLog();
+        }
     }
 
     /**

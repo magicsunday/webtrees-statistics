@@ -110,11 +110,13 @@ final readonly class VisibleFamily
     }
 
     /**
-     * Read the members of the families of a block together, so the host finds
-     * them in the record cache when it creates each family. A host that skips the
-     * members it already holds reads none of them again. A host that does not
-     * skip them reads each member once more, so the preload costs it one extra
-     * query for each block and gains nothing.
+     * Read the distinct member pointers in a block of stored family records,
+     * with one individuals query per ChunkedWhereIn slice. A host that skips
+     * cached members can reuse the rows found here when creating each family.
+     * It may still query for a pointer added by a pending change or one without
+     * an individuals row. A host that does not skip cached members still makes
+     * its per-family queries, so the preload adds the slice queries without
+     * saving those reads.
      *
      * @param Tree         $tree     The tree the families belong to
      * @param list<string> $families The raw `f_gedcom` texts of the families
@@ -137,7 +139,13 @@ final readonly class VisibleFamily
 
         $mapper = Registry::individualFactory()->mapper($tree);
 
-        foreach (ChunkedWhereIn::get(TreeScope::table($tree, 'individuals'), 'i_id', array_map(strval(...), array_keys($xrefs))) as $row) {
+        $rows = ChunkedWhereIn::get(
+            TreeScope::table($tree, 'individuals'),
+            'i_id',
+            array_map(strval(...), array_keys($xrefs)),
+        );
+
+        foreach ($rows as $row) {
             $mapper($row);
         }
     }
