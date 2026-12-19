@@ -396,47 +396,14 @@ final readonly class TreeHealthRepository
     }
 
     /**
-     * Mean parent-to-child birth-year delta across every parent-child pair
-     * where both ends carry a parseable `1 BIRT / 2 DATE` line. Returns null
-     * when the tree has fewer than one usable pair.
-     *
-     * The birth year per individual is extracted ONCE into an xref → year map
-     * (same {@see GedcomScanner::extractEventYear()} semantics as before), then
-     * the parent-child edges are pulled through a thin xref-only join. The
-     * previous form selected BOTH `parent.i_gedcom` and `child.i_gedcom` on every
-     * edge, so a parent of k children had their birth-record blob transferred and
-     * regex-parsed k times — quadratic-ish blob traffic on a large tree. Parsing
-     * each individual's blob once and joining on xref alone keeps the result
-     * identical (a dangling link xref is simply absent from the map, exactly as
-     * the old inner join on `individuals` excluded it) while collapsing the cost
-     * to O(individuals) parses + O(edges) integer lookups.
+     * Mean positive parent-to-child birth-year difference. Both years come
+     * from the shared, tree-scoped birth-date index on the Gregorian scale.
+     * A range uses its lower bound. The XREF-only join skips relationships
+     * whose parent or child has no indexed birth year.
      */
     public function averageGenerationLength(): ?float
     {
-        $birthYearByXref = [];
-        $birthPatterns   = GedcomScanner::anchoredLikePatterns('BIRT');
-
-        // Anchor-LIKE the BIRT-bearers (an individual without a `1 BIRT` line
-        // yields no year and is dropped at the `!== null` guard anyway) and
-        // stream with a cursor: only the extracted year (an int) is retained
-        // per individual, so no collection of row objects is built. The driver
-        // may still buffer the raw result set.
-        foreach (
-            TreeScope::table($this->tree, 'individuals')
-                ->where(static function (Builder $query) use ($birthPatterns): void {
-                    foreach ($birthPatterns as $pattern) {
-                        $query->orWhere('i_gedcom', 'like', $pattern);
-                    }
-                })
-                ->select(['i_id', 'i_gedcom'])
-                ->cursor() as $individual
-        ) {
-            $year = GedcomScanner::extractEventYear(RowCast::string($individual, 'i_gedcom'), 'BIRT');
-
-            if ($year !== null) {
-                $birthYearByXref[RowCast::string($individual, 'i_id')] = $year;
-            }
-        }
+        $birthYearByXref = $this->datedEvents->gregorianYears('BIRT');
 
         if ($birthYearByXref === []) {
             return null;
