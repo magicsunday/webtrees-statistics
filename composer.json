@@ -37,6 +37,7 @@
         "policy": {
             "advisories": {
                 "ignore-id": {
+                    "PKSA-m2sm-vwsc-j9wy": "UPSTREAM-PINNED: Guzzle advisory without a CVE (GHSA-jxpx-53gf-mvvw), fixed in 7.19.1, but every supported fisharebest/webtrees 2.2.x release pins an affected version. The module does not bundle Guzzle. Remove once the supported webtrees range no longer pins an affected version.",
                     "PKSA-3vmw-783p-b41f": "UPSTREAM-PINNED: guzzlehttp/guzzle advisory without a CVE, fixed in a public release but exact-pinned below it by every fisharebest/webtrees 2.2.x release. Transitive dependency of the required fisharebest/webtrees, the module ships none. Remove once the supported webtrees range no longer pins an affected version.",
                     "PKSA-qbjw-g7cw-56zd": "UPSTREAM-PINNED: guzzlehttp/guzzle advisory without a CVE, fixed in a public release but exact-pinned below it by every fisharebest/webtrees 2.2.x release. Transitive dependency of the required fisharebest/webtrees, the module ships none. Remove once the supported webtrees range no longer pins an affected version.",
                     "PKSA-3rbx-zm6m-g9fw": "UPSTREAM-PINNED: guzzlehttp/guzzle advisory without a CVE, fixed in a public release but exact-pinned below it by every fisharebest/webtrees 2.2.x release. Transitive dependency of the required fisharebest/webtrees, the module ships none. Remove once the supported webtrees range no longer pins an affected version.",
