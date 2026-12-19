@@ -199,6 +199,12 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
 
         $fatherSon = $result->series[0];
         self::assertSame('Father → son', $fatherSon->name);
+        self::assertSame('male', $fatherSon->class);
+        self::assertSame(['19th Century', '20th Century'], $fatherSon->tooltipLabels);
+        self::assertSame([
+            '30.0% — 3 of 10 sons share at least one given name with the father',
+            '50.0% — 5 of 10 sons share at least one given name with the father',
+        ], $fatherSon->tooltips);
 
         // 19th century: 10 pairs, 3 matches → 30 %.
         $rate1800s = $fatherSon->values[0] ?? self::fail('Expected a value at offset 0');
@@ -212,7 +218,10 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
         // series is suppressed across every century.
         $motherDaughter = $result->series[1];
         self::assertSame('Mother → daughter', $motherDaughter->name);
+        self::assertSame('female', $motherDaughter->class);
         self::assertSame([null, null], $motherDaughter->values);
+        self::assertSame(['19th Century', '20th Century'], $motherDaughter->tooltipLabels);
+        self::assertSame(['no data (n < 10)', 'no data (n < 10)'], $motherDaughter->tooltips);
     }
 
     /**
