@@ -15,6 +15,26 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, jest, test, beforeEach, afterEach } from "@jest/globals";
 
+/**
+ * Installs a viewport fixture with the complete DOMRect contract.
+ *
+ * @param {string} id
+ * @param {number} top
+ * @param {number} height
+ * @returns {HTMLElement}
+ */
+function setWidgetBounds(id, top, height) {
+    const node = document.getElementById(id);
+    if (node === null) {
+        throw new Error(`Missing widget fixture: ${id}`);
+    }
+
+    const bounds = { x: 0, y: top, top, bottom: top + height, left: 0, right: 0, width: 0, height };
+    node.getBoundingClientRect = () => ({ ...bounds, toJSON: () => ({ ...bounds }) });
+
+    return node;
+}
+
 // Mock the chart-lib widget classes so the dispatcher's wiring
 // (parse, lookup, call) can be observed without dragging d3 into
 // the test bundle. Each class mock exposes a single `draw` spy
@@ -543,19 +563,11 @@ describe("renderWidgets", () => {
         };
 
         document.body.innerHTML = `<div id="d1" data-widget="donut-chart" data-payload='[]'></div>`;
-        const node = document.getElementById("d1");
         // Pretend the card is on-screen — jsdom's default all-zero rect reads as
         // not-visible, so a visible rect must be stubbed. This guards the
         // bottom-band / non-scrollable-page case: a visible card must play even
         // though the negative-margin observer would never fire for it.
-        node.getBoundingClientRect = () => ({
-            top: 100,
-            bottom: 200,
-            left: 0,
-            right: 0,
-            width: 0,
-            height: 100,
-        });
+        const node = setWidgetBounds("d1", 100, 100);
 
         renderWidgets(document.body);
 
@@ -583,17 +595,9 @@ describe("renderWidgets", () => {
         };
 
         document.body.innerHTML = `<div id="w1" data-widget="world-map" data-payload='[]'></div>`;
-        const node = document.getElementById("w1");
         // On-screen, so once the async instance resolves it plays immediately —
         // and is never observed-then-unobserved before the instance exists.
-        node.getBoundingClientRect = () => ({
-            top: 0,
-            bottom: 200,
-            left: 0,
-            right: 0,
-            width: 0,
-            height: 200,
-        });
+        const node = setWidgetBounds("w1", 0, 200);
 
         renderWidgets(document.body);
 
@@ -818,16 +822,8 @@ describe("renderWidgets", () => {
         });
 
         document.body.innerHTML = `<div id="w1" data-widget="world-map" data-payload='[]'></div>`;
-        const node = document.getElementById("w1");
         // Off-screen, so absent the retire it would defer to the observer.
-        node.getBoundingClientRect = () => ({
-            top: 10000,
-            bottom: 10100,
-            left: 0,
-            right: 0,
-            width: 0,
-            height: 100,
-        });
+        const node = setWidgetBounds("w1", 10000, 100);
 
         renderWidgets(document.body);
 
