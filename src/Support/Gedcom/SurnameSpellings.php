@@ -34,6 +34,16 @@ final class SurnameSpellings
     }
 
     /**
+     * Normalise a surname the same way as the webtrees surname list.
+     *
+     * @param string $spelling Recorded surname spelling
+     */
+    public static function key(string $spelling): string
+    {
+        return I18N::strtoupper(I18N::language()->normalize($spelling));
+    }
+
+    /**
      * The spelling that stands for the surname of each spelling: the most
      * frequent one of its group, and of equally frequent ones the first in byte
      * order.
@@ -49,7 +59,7 @@ final class SurnameSpellings
 
         foreach ($counts as $spelling => $count) {
             $spelling        = (string) $spelling;
-            $key             = I18N::strtoupper(I18N::language()->normalize($spelling));
+            $key             = self::key($spelling);
             $keys[$spelling] = $key;
 
             if (
