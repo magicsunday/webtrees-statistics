@@ -782,15 +782,16 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:552
 msgid ""
 "Age of each spouse at the recorded divorce date. The mirror axis separates "
-"men and women, as shown by the labels at each side. Both sides share the "
-"same age bands, so the two distributions can be compared side by side. Empty "
-"bands stay visible, so cohort gaps are not hidden."
+"husbands and wives, as shown by the labels at each side. Both sides share "
+"the same age bands, so the two distributions can be compared side by side. "
+"Empty bands stay visible, so cohort gaps are not hidden."
 msgstr ""
 "Alter jedes Ehepartners zum Zeitpunkt der erfassten Scheidung. Die "
-"Spiegelachse trennt Männer und Frauen. Die Beschriftungen an den beiden "
-"Seiten weisen sie aus. Beide Seiten teilen sich die gleichen Altersbänder. "
-"So lassen sich die beiden Verteilungen Seite an Seite vergleichen. Leere "
-"Bänder bleiben sichtbar. So bleiben Lücken in den Kohorten erkennbar."
+"Spiegelachse trennt Ehemänner und Ehefrauen. Die Beschriftungen an den "
+"beiden Seiten weisen sie aus. Beide Seiten teilen sich die gleichen "
+"Altersbänder. So lassen sich die beiden Verteilungen Seite an Seite "
+"vergleichen. Leere Bänder bleiben sichtbar. So bleiben Lücken in den "
+"Kohorten erkennbar."
 
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:374
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:387
@@ -2160,8 +2161,8 @@ msgid "Life-stage (living)"
 msgstr "Lebensphase (lebend)"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:546
-msgid "Life-stage at divorce · men vs. women"
-msgstr "Lebensphase zum Scheidungszeitpunkt · Männer vs. Frauen"
+msgid "Life-stage at divorce · husbands vs. wives"
+msgstr "Lebensphase zum Scheidungszeitpunkt · Ehemänner vs. Ehefrauen"
 
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:110
 msgid "Living or deceased"
