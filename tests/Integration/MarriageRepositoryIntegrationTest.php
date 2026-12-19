@@ -851,7 +851,9 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      * The start and the end of a marriage come from the facts the viewer may see.
      * In `marriage-end-visible-facts.ged` every couple married on 1 JAN 1900,
      * except F4 (1960).
-     *  - F1 has a confidential divorce in 1910 and a visible one in 1920.
+     *  - F1 has a visible undated divorce, a confidential one in 1910 and a
+     *    visible dated divorce in 1920. An undated visible divorce does not
+     *    exclude the marriage when another visible divorce has a date.
      *  - F2 has a visible undated divorce and a confidential one in 1905.
      *  - F3 ends at the confidential death of the husband in 1930, the wife died
      *    in 1940.
