@@ -114,43 +114,41 @@ foreach ($placeDispersion->distribution as $bucket => $count) {
     ];
 }
 
-$placesPanelHtml = Component::placesPanel($module)
-    ->with(
-        'views',
+$placesPanelHtml = view($module . '::modules/statistics-chart/components/places-panel', [
+    'module' => $module,
+    'views'  => [
         [
-            [
-                'view'          => 'birth',
-                'label'         => I18N::translate('Places of birth'),
-                'accent'        => Accent::Sage,
-                'total'         => $totalBirths,
-                'list'          => $birthsList,
-                'raw'           => $birthsByCountry,
-                'progressClass' => 'progress-births-country',
-                'mapIdentifier' => 'living-geo-map',
-            ],
-            [
-                'view'          => 'residence',
-                'label'         => I18N::translate('Recorded residences'),
-                'accent'        => Accent::Slate,
-                'total'         => $totalResidences,
-                'list'          => $residencesList,
-                'raw'           => $residencesByCountry,
-                'progressClass' => 'progress-residences-country',
-                'mapIdentifier' => 'residences-geo-map',
-            ],
-            [
-                'view'          => 'death',
-                'label'         => I18N::translate('Places of death'),
-                'accent'        => Accent::Wine,
-                'total'         => $totalDeaths,
-                'list'          => $deathsList,
-                'raw'           => $deathsByCountry,
-                'progressClass' => 'progress-deaths-country',
-                'mapIdentifier' => 'deaths-geo-map',
-            ],
-        ]
-    )
-    ->render();
+            'view'          => 'birth',
+            'label'         => I18N::translate('Places of birth'),
+            'accent'        => Accent::Sage,
+            'total'         => $totalBirths,
+            'list'          => $birthsList,
+            'raw'           => $birthsByCountry,
+            'progressClass' => 'progress-births-country',
+            'mapIdentifier' => 'living-geo-map',
+        ],
+        [
+            'view'          => 'residence',
+            'label'         => I18N::translate('Recorded residences'),
+            'accent'        => Accent::Slate,
+            'total'         => $totalResidences,
+            'list'          => $residencesList,
+            'raw'           => $residencesByCountry,
+            'progressClass' => 'progress-residences-country',
+            'mapIdentifier' => 'residences-geo-map',
+        ],
+        [
+            'view'          => 'death',
+            'label'         => I18N::translate('Places of death'),
+            'accent'        => Accent::Wine,
+            'total'         => $totalDeaths,
+            'list'          => $deathsList,
+            'raw'           => $deathsByCountry,
+            'progressClass' => 'progress-deaths-country',
+            'mapIdentifier' => 'deaths-geo-map',
+        ],
+    ],
+]);
 ?>
 <div class="wt-stat-grid">
 <?php

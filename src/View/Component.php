@@ -79,19 +79,6 @@ final readonly class Component
     }
 
     /**
-     * Start a new places-panel component (places tab — wraps progress-list +
-     * geo-map for each birth/residence/death view).
-     */
-    public static function placesPanel(string $module): self
-    {
-        return new self(
-            $module,
-            'places-panel',
-            ['module' => $module]
-        );
-    }
-
-    /**
      * Start a new podium component (top-N ranking list with medal decoration).
      */
     public static function podium(string $module): self
