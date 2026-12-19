@@ -70,21 +70,6 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * Sibling-age-gap distribution sees F1's three children at 1900-1902-1905 —
-     * two pairs (2y, 3y). F2 contributes nothing.
-     */
-    #[Test]
-    public function siblingAgeGapDistributionMeasuresConsecutivePairs(): void
-    {
-        $tree   = $this->importFixtureTree('children.ged');
-        $result = $this->repository($tree)->siblingAgeGapDistribution();
-
-        self::assertSame(1, $result['2y'] ?? null, '1900 → 1902 is a 2-year gap');
-        self::assertSame(1, $result['3y'] ?? null, '1902 → 1905 is a 3-year gap');
-        self::assertSame(2, array_sum($result));
-    }
-
-    /**
      * Year-only BIRT records, BEF/AFT/ABT modifiers, and BET..AND / FROM..TO
      * ranges all land in the `dates` table with `d_day = 0` and `d_mon = 0`,
      * and webtrees still synthesises a default julian-day (typically
@@ -807,7 +792,8 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
      * The multiple-birth rate and the sibling age gaps read the dated children
      * of the tree once between them. The second card after the first costs no
      * query, and both cards give on a shared repository what they give on a
-     * repository of their own.
+     * repository of their own. In this fixture, F1's children were born in
+     * 1900, 1902 and 1905, giving one two-year gap and one three-year gap.
      */
     #[Test]
     public function theTwoCardsReadTheDatedChildrenOnlyOnce(): void
@@ -828,6 +814,12 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertGreaterThan(0, $afterRate);
         self::assertSame($afterRate, $afterSecondOne);
         self::assertEquals($this->repository($tree)->multipleBirthRateByCentury(), $rate);
-        self::assertSame($this->repository($tree)->siblingAgeGapDistribution(), $gaps);
+
+        $standaloneGaps = $this->repository($tree)->siblingAgeGapDistribution();
+
+        self::assertSame($standaloneGaps, $gaps);
+        self::assertSame(1, $standaloneGaps['2y'] ?? null, '1900 → 1902 is a 2-year gap');
+        self::assertSame(1, $standaloneGaps['3y'] ?? null, '1902 → 1905 is a 3-year gap');
+        self::assertSame(2, array_sum($standaloneGaps));
     }
 }
