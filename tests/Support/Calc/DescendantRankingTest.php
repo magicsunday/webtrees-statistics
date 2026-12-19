@@ -11,15 +11,19 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Support\Calc;
 
+use Generator;
 use MagicSunday\Webtrees\Statistic\Support\Calc\DescendantRanking;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 
 use function array_pop;
 use function array_slice;
 use function array_unique;
 use function array_values;
+use function assert;
 use function count;
+use function is_int;
 use function iterator_to_array;
 use function mt_rand;
 use function mt_srand;
@@ -160,7 +164,57 @@ final class DescendantRankingTest extends TestCase
             }
         }
 
+        self::assertCount(5, $first);
         self::assertSame(array_slice($complete, 0, 5), $first);
+    }
+
+    /**
+     * Suspending on a row must not yet count the child components. A cycle
+     * expands only once, and its two paths to one leaf must queue that leaf once.
+     */
+    #[Test]
+    public function childComponentsAreCountedOnlyAfterTheCallerAdvances(): void
+    {
+        $childrenOf = ['A' => ['B', 'C'], 'B' => ['A', 'D'], 'C' => ['E'], 'D' => ['E']];
+        $count      = new ReflectionMethod(DescendantRanking::class, 'countDescendants');
+        $counted    = [];
+
+        /** @param array<string, list<string>> $adjacency */
+        $countDescendants = static function (array $adjacency, string $xref) use ($count, &$counted): int {
+            $counted[]   = (($xref === 'A') || ($xref === 'B')) ? 'cycle' : $xref;
+            $descendants = $count->invoke(null, $adjacency, $xref);
+            assert(is_int($descendants));
+
+            return $descendants;
+        };
+
+        $ranking = new ReflectionMethod(DescendantRanking::class, 'rankWithCounter');
+        $rows    = $ranking->invoke(null, $childrenOf, $countDescendants);
+        assert($rows instanceof Generator);
+
+        self::assertSame([], $counted);
+        self::assertSame(['xref' => 'A', 'count' => 4], $rows->current());
+        self::assertSame(['cycle'], $counted, 'Stopping at the first row need not count either child.');
+
+        $rows->next();
+
+        self::assertSame(['xref' => 'B', 'count' => 4], $rows->current());
+        self::assertEqualsCanonicalizing(['cycle', 'C', 'D'], $counted);
+
+        $rows->next();
+
+        self::assertSame(['xref' => 'C', 'count' => 1], $rows->current());
+        self::assertEqualsCanonicalizing(['cycle', 'C', 'D'], $counted, 'The cycle does not expand twice.');
+
+        $rows->next();
+
+        self::assertSame(['xref' => 'D', 'count' => 1], $rows->current());
+        self::assertEqualsCanonicalizing(['cycle', 'C', 'D', 'E'], $counted);
+
+        $rows->next();
+
+        self::assertFalse($rows->valid());
+        self::assertEqualsCanonicalizing(['cycle', 'C', 'D', 'E'], $counted, 'The shared leaf is only counted once.');
     }
 
     /**

@@ -28,11 +28,11 @@ use function min;
  * component. The graph is first condensed into its strongly connected
  * components, because the members of a corrupt cycle share one count and the
  * condensed graph has no cycle left. The ranking then counts every component
- * without a parent component once and a further component only when a parent
- * component has been handed out. The frontier holds the next candidates, so
- * the largest entry in it is never smaller than any individual still waiting.
- * A caller that stops after the first rows leaves every component uncounted
- * that is neither a start component nor a child of a row it received.
+ * without a parent component once. It expands a component only when the
+ * caller advances past the first row of one of its members. Before each
+ * extraction the frontier holds the next candidates, so its largest entry is
+ * never smaller than any individual still waiting. Stopping at a row leaves
+ * its component's children uncounted unless an earlier expansion queued them.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -55,6 +55,19 @@ final readonly class DescendantRanking
      * @return Generator<int, array{xref: string, count: int}>
      */
     public static function inRankOrder(array $childrenOf): Generator
+    {
+        yield from self::rankWithCounter($childrenOf, self::countDescendants(...));
+    }
+
+    /**
+     * Ranks the graph, asking for an exact count only when a component enters the frontier.
+     *
+     * @param array<array-key, list<string>>                     $childrenOf       Children of each individual, keyed by XREF
+     * @param callable(array<string, list<string>>, string): int $countDescendants Walks descendants from a component member
+     *
+     * @return Generator<int, array{xref: string, count: int}>
+     */
+    private static function rankWithCounter(array $childrenOf, callable $countDescendants): Generator
     {
         $adjacency = self::adjacency($childrenOf);
 
@@ -89,7 +102,7 @@ final readonly class DescendantRanking
             ) {
                 $queued[$node] = true;
 
-                self::enqueue($frontier, $groups[$node] ?? [$node], $adjacency);
+                self::enqueue($frontier, $groups[$node] ?? [$node], $adjacency, $countDescendants);
             }
         }
 
@@ -100,28 +113,34 @@ final readonly class DescendantRanking
                 return;
             }
 
+            yield ['xref' => $xref, 'count' => $count];
+
             $representative = $representativeOf[$xref] ?? $xref;
 
-            if (!isset($expanded[$representative])) {
-                $expanded[$representative] = true;
-
-                foreach ($groups[$representative] ?? [$representative] as $member) {
-                    foreach ($adjacency[$member] ?? [] as $child) {
-                        $childRepresentative = $representativeOf[$child] ?? $child;
-
-                        if (
-                            ($childRepresentative !== $representative)
-                            && !isset($queued[$childRepresentative])
-                        ) {
-                            $queued[$childRepresentative] = true;
-
-                            self::enqueue($frontier, $groups[$childRepresentative] ?? [$childRepresentative], $adjacency);
-                        }
-                    }
-                }
+            if (isset($expanded[$representative])) {
+                continue;
             }
 
-            yield ['xref' => $xref, 'count' => $count];
+            $expanded[$representative] = true;
+
+            foreach ($groups[$representative] ?? [$representative] as $member) {
+                foreach ($adjacency[$member] ?? [] as $child) {
+                    $childRepresentative = $representativeOf[$child] ?? $child;
+
+                    if (($childRepresentative === $representative) || isset($queued[$childRepresentative])) {
+                        continue;
+                    }
+
+                    $queued[$childRepresentative] = true;
+
+                    self::enqueue(
+                        $frontier,
+                        $groups[$childRepresentative] ?? [$childRepresentative],
+                        $adjacency,
+                        $countDescendants,
+                    );
+                }
+            }
         }
     }
 
@@ -246,15 +265,21 @@ final readonly class DescendantRanking
      * Counts the descendants of a component once and queues each of its members
      * with that count.
      *
-     * @param list<string>                $group
-     * @param array<string, list<string>> $adjacency
+     * @param DescendantFrontier                                 $frontier         Pending candidates, ordered by count and XREF
+     * @param list<string>                                       $group            Members of this component
+     * @param array<string, list<string>>                        $adjacency        Children of each individual, keyed by XREF
+     * @param callable(array<string, list<string>>, string): int $countDescendants Walks descendants from a component member
      */
-    private static function enqueue(DescendantFrontier $frontier, array $group, array $adjacency): void
-    {
+    private static function enqueue(
+        DescendantFrontier $frontier,
+        array $group,
+        array $adjacency,
+        callable $countDescendants,
+    ): void {
         $count = null;
 
         foreach ($group as $member) {
-            $count ??= self::countDescendants($adjacency, $member);
+            $count ??= $countDescendants($adjacency, $member);
 
             $frontier->insert([$count, $member]);
         }
