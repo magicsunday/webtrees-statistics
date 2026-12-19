@@ -77,6 +77,30 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
+     * An explicitly non-birth link cannot move the age of first parenthood or
+     * make a parent count; the same child remains eligible in its birth family.
+     */
+    #[Test]
+    public function earliestChildIsChosenOnlyFromBirthLinks(): void
+    {
+        $tree       = $this->importFixtureTree('age-at-first-child-pedigree.ged');
+        $repository = new ParenthoodRepository($tree);
+        $fathers    = $repository->ageAtFirstChildDistribution('M');
+        $mothers    = $repository->ageAtFirstChildDistribution('F');
+
+        // In F1 the older child is adopted; the birth in 1990 sets both ages.
+        PayloadNarrowing::assertValueAt(1, $fathers, '40–44');
+        PayloadNarrowing::assertValueAt(1, $mothers, '40–44');
+        self::assertSame(0, $fathers['25–29'] ?? 0);
+        self::assertSame(0, $mothers['25–29'] ?? 0);
+
+        // The adopted child is a birth child in F3 (no PEDI); F2 is foster-only.
+        PayloadNarrowing::assertValueAt(1, $fathers, '35–39');
+        self::assertSame(2, array_sum($fathers));
+        self::assertSame(1, array_sum($mothers));
+    }
+
+    /**
      * The family with no children must NOT contribute to either sex's
      * distribution — there is no age to compute without a dated child. Total
      * count across all buckets sums to exactly the families that had a dated

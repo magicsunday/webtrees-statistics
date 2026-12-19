@@ -26,6 +26,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\NonBirthFamilyLinks;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 
@@ -39,8 +40,8 @@ use function round;
 
 /**
  * Age-at-first-child distributions for the Family tab. For every family the
- * repository pairs the parent's BIRT julian-day with the earliest dated child's
- * BIRT julian-day, converts the delta to full years, and bucketises into the
+ * repository pairs the parent's BIRT julian-day with the earliest dated
+ * biological child's BIRT julian-day, converts the delta to full years, and bucketises into the
  * standard {@see AgeBuckets} 5-year layout — separately for fathers and mothers
  * so the histogram can render side-by-side and the generation-by-sex difference
  * (typically a few years' offset) becomes visible.
@@ -97,12 +98,15 @@ final class ParenthoodRepository
     /**
      * Per-instance cache for `ageAtFirstChildPairs`, keyed by sex. The Overview
      * tab triggers four calls (young/old × M/F) and the Family tab additionally
-     * consumes the per-decade aggregate; memoising per sex collapses them into
-     * two SELECTs total instead of one per consumer.
+     * consumes the per-decade aggregate; memoising keeps the dated links to
+     * one SELECT per sex and shares the pedigree scan across both.
      *
      * @var array<string, array<int, array{xref: string, years: int, childBirthYear: int}>>
      */
     private array $ageAtFirstChildPairsCache = [];
+
+    /** @var array<array-key, array<array-key, true>>|null */
+    private ?array $nonBirthFamilyLinks = null;
 
     /**
      * @param Tree $tree The tree the statistics are computed for
@@ -185,7 +189,8 @@ final class ParenthoodRepository
             return $this->ageAtFirstChildPairsCache[$sex];
         }
 
-        $parentColumn = Sex::from($sex)->spouseColumn();
+        $parentColumn  = Sex::from($sex)->spouseColumn();
+        $nonBirthLinks = $this->nonBirthFamilyLinks ??= NonBirthFamilyLinks::forTree($this->tree);
 
         $rows = TreeScope::table($this->tree, 'families', 'fam')
             ->join('dates AS parent_birth', static function (JoinClause $join) use ($parentColumn): void {
@@ -202,6 +207,8 @@ final class ParenthoodRepository
             ->where('child_birth.d_year', '<>', 0)
             ->select([
                 'fam.' . $parentColumn . ' AS parent_xref',
+                'famc.l_from AS child_xref',
+                'famc.l_to AS family_xref',
                 'parent_birth.d_julianday1 AS parent_birth_jd',
                 'child_birth.d_julianday1 AS child_jd',
                 'child_birth.d_type AS child_type',
@@ -220,6 +227,15 @@ final class ParenthoodRepository
         $earliest = [];
 
         foreach ($rows as $row) {
+            // The pedigree belongs to the child-family link, not to the child or
+            // to the family. Exclude it before it can become the earliest birth.
+            if (
+                ($nonBirthLinks !== [])
+                && isset($nonBirthLinks[RowCast::string($row, 'child_xref')][RowCast::string($row, 'family_xref')])
+            ) {
+                continue;
+            }
+
             $xref     = RowCast::string($row, 'parent_xref');
             $parentJd = RowCast::int($row, 'parent_birth_jd');
             $childJd  = RowCast::int($row, 'child_jd');
