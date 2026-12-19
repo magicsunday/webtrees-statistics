@@ -137,19 +137,23 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Longest-marriage picks F1 (1925 → 1980, 55 years), not F3 (1930 MARR + 06
-     * Apr 1930 DIV ≈ 95 days). Confirms that the underlying iterator picks the
-     * largest end-julian-day delta.
+     * The same fixture has a 55-year longest marriage and a 95-day shortest
+     * marriage. Use separate repository instances to keep each lookup cold.
      */
     #[Test]
-    public function longestMarriagePicksFiftyFiveYearMarriage(): void
+    public function marriageDurationRecordsPickTheLongestAndShortestSpans(): void
     {
-        $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->longestMarriageRecord();
+        $tree = $this->importFixtureTree('records.ged');
 
-        self::assertNotNull($record);
-        self::assertSame('F1', $record->family->xref());
-        self::assertSame(55, $record->durationYears);
+        $longest = (new MarriageRepository($tree, new DatedEvents($tree)))->longestMarriageRecord();
+        self::assertNotNull($longest);
+        self::assertSame('F1', $longest->family->xref());
+        self::assertSame(55, $longest->durationYears);
+
+        $shortest = (new MarriageRepository($tree, new DatedEvents($tree)))->shortestMarriageRecord();
+        self::assertNotNull($shortest);
+        self::assertSame('F3', $shortest->family->xref());
+        self::assertSame(95, $shortest->durationDays);
     }
 
     /**
@@ -167,21 +171,6 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
         self::assertNotNull($record);
         self::assertSame('F1', $record->family->xref());
         self::assertSame(60, $record->durationYears);
-    }
-
-    /**
-     * Shortest-marriage picks F3 (95 days) — confirms the
-     * minimum-end-julian-day branch of the shared iterator.
-     */
-    #[Test]
-    public function shortestMarriagePicksTheNinetyFiveDayMarriage(): void
-    {
-        $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree)))->shortestMarriageRecord();
-
-        self::assertNotNull($record);
-        self::assertSame('F3', $record->family->xref());
-        self::assertSame(95, $record->durationDays);
     }
 
     /**
@@ -206,35 +195,23 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Largest-family picks F2 (6 children) — the only family with children in
-     * the fixture.
+     * F2 has six children and holds the largest-family record. Both parents
+     * have the same individual total, so the smaller XREF I7 wins the tie.
      */
     #[Test]
-    public function largestFamilyPicksTheSixChildFamily(): void
+    public function familySizeRecordsPickTheLargestFamilyAndTheLowestTiedParent(): void
     {
-        $tree   = $this->importFixtureTree('records.ged');
-        $record = (new FamilyRankingRepository($tree))->largestFamilyRecord();
+        $tree = $this->importFixtureTree('records.ged');
 
-        self::assertNotNull($record);
-        self::assertSame('F2', $record->family->xref());
-        self::assertSame(6, $record->count);
-    }
+        $largest = (new FamilyRankingRepository($tree))->largestFamilyRecord();
+        self::assertNotNull($largest);
+        self::assertSame('F2', $largest->family->xref());
+        self::assertSame(6, $largest->count);
 
-    /**
-     * Most children per person — BigDad (I7) and BigMom (I8) both belong to F2
-     * with six children, a genuine tie. The deterministic tie-break (secondary
-     * `orderBy('link.l_from')`) keeps the byte-order-smaller xref, so I7 wins
-     * stably — no longer "either is correct, DB-natural-order".
-     */
-    #[Test]
-    public function mostChildrenPerPersonAggregatesAcrossAllFams(): void
-    {
-        $tree   = $this->importFixtureTree('records.ged');
-        $record = (new FamilyRankingRepository($tree))->mostChildrenPerPersonRecord();
-
-        self::assertNotNull($record);
-        self::assertSame('I7', $record->individual->xref(), 'tie between I7 and I8 resolves to the smaller xref');
-        self::assertSame(6, $record->count);
+        $mostChildren = (new FamilyRankingRepository($tree))->mostChildrenPerPersonRecord();
+        self::assertNotNull($mostChildren);
+        self::assertSame('I7', $mostChildren->individual->xref(), 'tie between I7 and I8 resolves to the smaller xref');
+        self::assertSame(6, $mostChildren->count);
     }
 
     /**
