@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
+use Fisharebest\Webtrees\Elements\PedigreeLinkageType;
+use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\Individual;
@@ -24,11 +26,14 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
 use function array_chunk;
 use function array_column;
+use function array_intersect;
 use function array_values;
 use function is_string;
 use function preg_match;
 use function preg_match_all;
+use function preg_split;
 use function sort;
+use function str_starts_with;
 
 use const PREG_SET_ORDER;
 use const SORT_STRING;
@@ -76,9 +81,10 @@ final class ParentMapRepository
      * Build a child-id → [father-id|null, mother-id|null] map for the
      * configured tree. Children with no resolvable FAM-spouse pair are absent
      * from the map; callers treat absence as "root of the walk — no further
-     * ancestors known". A child with several FAMC families (a birth family plus
-     * an adoptive/foster one) resolves to a single, DETERMINISTIC pair: the
-     * family carrying the most parent information, ties broken on the
+     * ancestors known". Non-birth FAMC links do not contribute. A child with
+     * several birth links (including links with unspecified pedigree) resolves
+     * to a single, deterministic pair: the family carrying the most parent
+     * information, ties broken on the
      * lexicographically lowest family xref (the xref column is text, so the
      * ordering is byte/sort order, not numeric) — never the arbitrary,
      * engine-dependent last row. Malformed parent slots are dropped before
@@ -130,6 +136,21 @@ final class ParentMapRepository
             $childFamilies[$child][] = $family;
         }
 
+        // Unspecified pedigree is birth. Only children with a PEDI line need
+        // their committed record parsed; keep the indexed family order and do
+        // not load full GEDCOM for the ordinary, unannotated links.
+        foreach (TreeScope::individualGedcomRows($this->tree, ["%\n2 PEDI%"]) as $row) {
+            $child = RowCast::string($row, 'xref');
+
+            if (!isset($childFamilies[$child])) {
+                continue;
+            }
+
+            $birthFamilies = $this->committedBirthFamilyXrefs($child, RowCast::string($row, 'gedcom'));
+
+            $childFamilies[$child] = array_values(array_intersect($childFamilies[$child], $birthFamilies));
+        }
+
         $familyParents = [];
 
         foreach ($this->familyRows() as $row) {
@@ -143,8 +164,8 @@ final class ParentMapRepository
 
     /**
      * Build the parent map of the given children as the current viewer may see
-     * it. A child contributes a family only through a `FAMC` fact the viewer may
-     * see, and only a family the viewer may see counts, in which the link to the
+     * it. A child contributes a family only through a birth `FAMC` fact the
+     * viewer may see, and only a family the viewer may see counts, in which the link to the
      * child is not restricted. A parent counts only when neither the spouse link
      * nor the family link of the parent is restricted. Among those families the
      * same resolution rules apply as in {@see build()}. The result is not cached.
@@ -184,15 +205,12 @@ final class ParentMapRepository
                 continue;
             }
 
-            foreach ($individual->facts(['FAMC']) as $fact) {
-                // A value that is no pointer links nothing.
-                if (preg_match('/^@(' . Gedcom::REGEX_XREF . ')@$/', $fact->value(), $match) === 1) {
-                    $childFamilies[$child][] = $match[1];
-                }
-            }
+            $families = $this->birthFamilyXrefs($individual);
 
-            if (isset($childFamilies[$child])) {
-                sort($childFamilies[$child], SORT_STRING);
+            if ($families !== []) {
+                sort($families, SORT_STRING);
+
+                $childFamilies[$child] = $families;
             }
         }
 
@@ -242,6 +260,71 @@ final class ParentMapRepository
         }
 
         return $parentOf;
+    }
+
+    /**
+     * Read eligible links from committed text without resolving individual or
+     * family records through the factory. The aggregate already reads the
+     * indexed links regardless of viewer and never includes pending edits.
+     *
+     * @return list<string>
+     */
+    private function committedBirthFamilyXrefs(string $child, string $gedcom): array
+    {
+        $families = [];
+        $record   = new Individual($child, '', null, $this->tree);
+
+        // Use the host's fact boundaries. Only FAMC facts need to be parsed.
+        foreach (preg_split('/\n(?=1)/', $gedcom) ?: [] as $factText) {
+            if (!str_starts_with($factText, '1 FAMC ')) {
+                continue;
+            }
+
+            $family = $this->birthFamilyXref(new Fact($factText, $record, ''));
+
+            if ($family !== null) {
+                $families[] = $family;
+            }
+        }
+
+        return $families;
+    }
+
+    /**
+     * Read eligible links through the host's viewer-aware fact filter.
+     *
+     * @return list<string>
+     */
+    private function birthFamilyXrefs(Individual $individual): array
+    {
+        $families = [];
+
+        foreach ($individual->facts(['FAMC']) as $fact) {
+            $family = $this->birthFamilyXref($fact);
+
+            if ($family !== null) {
+                $families[] = $family;
+            }
+        }
+
+        return $families;
+    }
+
+    /**
+     * Return the family link only if the host interprets its pedigree as birth
+     * or unspecified. The host canonicalises PEDI, including mixed-case imports.
+     */
+    private function birthFamilyXref(Fact $fact): ?string
+    {
+        $pedigree = $fact->attribute('PEDI');
+
+        if (($pedigree !== '') && ($pedigree !== PedigreeLinkageType::VALUE_BIRTH)) {
+            return null;
+        }
+
+        return preg_match('/^@(' . Gedcom::REGEX_XREF . ')@$/', $fact->value(), $match) === 1
+            ? $match[1]
+            : null;
     }
 
     /**
@@ -384,13 +467,10 @@ final class ParentMapRepository
     /**
      * Pick one parent pair per child from the families it belongs to.
      *
-     * A child may carry several FAMC links (a birth family plus an
-     * adoptive/foster one). The family carrying the most parent information
-     * wins (both parents > one > none), and equal-score ties resolve to the
-     * lexicographically lowest family xref, which an ascending family list makes
-     * the first seen. The `2 PEDI` value of a link is not evaluated, so birth vs.
-     * adoptive is not distinguished. The choice is deterministic, not
-     * pedigree-aware.
+     * Only birth links reach this step. The family carrying the most parent
+     * information wins (both parents > one > none), and equal-score ties resolve
+     * to the lexicographically lowest family xref, which an ascending family
+     * list makes the first seen.
      *
      * @param array<array-key, list<string>>                          $childFamilies Families of each child in ascending order
      * @param array<array-key, array{0: string|null, 1: string|null}> $familyParents Parent pair of each family that counts

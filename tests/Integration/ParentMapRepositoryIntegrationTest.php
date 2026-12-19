@@ -14,10 +14,12 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use PHPUnit\Framework\Attributes\Test;
 
+use function implode;
+
 /**
  * End-to-end test of {@see ParentMapRepository} against `parent-map-multi-famc.ged`,
- * focused on the deterministic resolution of a child carrying MORE THAN ONE
- * `FAMC` link (a birth family plus an adoptive/secondary family):
+ * focused on deterministic resolution among several eligible `FAMC` links.
+ * The multi-family fixture does not specify a pedigree type:
  *
  *   I1 (Child A) → F2 [father I11, mother I12] and F1 [father I10 only]
  *   I2 (Child B) → F4 [both], F3 [both] and F5 [both] — a three-way tie
@@ -166,5 +168,36 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
         self::assertNotContains('I16', $parentOf['I2']);
         self::assertNotContains('I18', $parentOf['I2']);
         self::assertNotContains('I19', $parentOf['I2']);
+    }
+
+    /**
+     * The same birth-only rule applies to the whole tree and the visible map.
+     * A mixed-case birth link with one parent wins over an adoption with two;
+     * a missing PEDI stays eligible even beside an explicitly non-birth link.
+     */
+    #[Test]
+    public function bothMapsExcludeNonBirthLinksBeforeSelectingAParentPair(): void
+    {
+        $children = [
+            'C1' => "0 @C1@ INDI\n1 NAME One /Child/\n1 FAMC @F1@\n2 PEDI aDoPtEd\n1 FAMC @F2@\n2 PEDI bIrTh\n1 DEAT Y\n",
+            'C2' => "0 @C2@ INDI\n1 NAME Two /Child/\n1 FAMC @F1@\n2 PEDI adopted\n1 FAMC @F3@\n2 PEDI sealing\n1 DEAT Y\n",
+            'C3' => "0 @C3@ INDI\n1 NAME Three /Child/\n1 FAMC @F1@\n2 PEDI foster\n1 FAMC @F3@\n1 DEAT Y\n",
+        ];
+
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n" . implode('', $children)
+            . "0 @P1@ INDI\n1 NAME First /Parent/\n1 SEX M\n1 FAMS @F1@\n1 DEAT Y\n"
+            . "0 @P2@ INDI\n1 NAME Second /Parent/\n1 SEX F\n1 FAMS @F1@\n1 DEAT Y\n"
+            . "0 @P3@ INDI\n1 NAME Third /Parent/\n1 SEX F\n1 FAMS @F2@\n1 DEAT Y\n"
+            . "0 @P4@ INDI\n1 NAME Fourth /Parent/\n1 SEX M\n1 FAMS @F3@\n1 DEAT Y\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 WIFE @P2@\n1 CHIL @C1@\n1 CHIL @C2@\n1 CHIL @C3@\n"
+            . "0 @F2@ FAM\n1 WIFE @P3@\n1 CHIL @C1@\n"
+            . "0 @F3@ FAM\n1 HUSB @P4@\n1 CHIL @C2@\n1 CHIL @C3@\n"
+            . "0 TRLR\n";
+
+        $repository = new ParentMapRepository($this->importGedcomTree('birth-parents', $gedcom));
+        $expected   = ['C1' => [null, 'P3'], 'C3' => ['P4', null]];
+
+        self::assertSame($expected, $repository->build());
+        self::assertSame($expected, $repository->buildVisible($children));
     }
 }
