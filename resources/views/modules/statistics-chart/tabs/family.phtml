@@ -77,13 +77,13 @@ $divorcesByCenturyBars = CenturyBarRowMapper::divorces($divorcesByCentury);
 
 // Pre-built MirrorHistogram rows — the named factory methods keep
 // the `I18N::plural(...)` calls literal so xgettext picks the
-// husband / wife / father / mother / man / woman msgids up.
+// husband / wife / father / mother msgids up.
 $ageAtMarriageMRows   = MirrorBandRowMapper::husbands($ageAtMarriageM);
 $ageAtMarriageFRows   = MirrorBandRowMapper::wives($ageAtMarriageF);
 $ageAtFirstChildMRows = MirrorBandRowMapper::fathers($ageAtFirstChildM);
 $ageAtFirstChildFRows = MirrorBandRowMapper::mothers($ageAtFirstChildF);
-$divorceAgeMRows      = MirrorBandRowMapper::men($divorceAgeM);
-$divorceAgeFRows      = MirrorBandRowMapper::women($divorceAgeF);
+$divorceAgeMRows      = MirrorBandRowMapper::husbands($divorceAgeM);
+$divorceAgeFRows      = MirrorBandRowMapper::wives($divorceAgeF);
 
 $divorceCohortSeries = DivorceCohortRowMapper::toLineSeries($cohortRates);
 $cohortCategories    = $divorceCohortSeries['categories'];
@@ -543,13 +543,13 @@ echo Card::for($module, I18N::translate('Divorces by century'))
     ->render();
 
 echo Card::for($module, I18N::translate('Divorces by age band'))
-    ->withSub(I18N::translate('Life-stage at divorce · men vs. women'))
+    ->withSub(I18N::translate('Life-stage at divorce · husbands vs. wives'))
     ->withEyebrow(I18N::translate('Age'))
     ->withAccent(Accent::Deceased)
     ->withIllustration(Illustration::BrokenHeart)
     ->withInfo(
         I18N::translate(
-            'Age of each spouse at the recorded divorce date. The mirror axis separates men and women, as shown by the labels at each side. Both sides share the same age bands, so the two distributions can be compared side by side. Empty bands stay visible, so cohort gaps are not hidden.'
+            'Age of each spouse at the recorded divorce date. The mirror axis separates husbands and wives, as shown by the labels at each side. Both sides share the same age bands, so the two distributions can be compared side by side. Empty bands stay visible, so cohort gaps are not hidden.'
         )
     )
     ->withSpan(4)
@@ -557,8 +557,8 @@ echo Card::for($module, I18N::translate('Divorces by age band'))
         Widget::mirrorHistogram($module)
             ->with('top', $divorceAgeMRows)
             ->with('bottom', $divorceAgeFRows)
-            ->with('topLabel', I18N::translate('Men'))
-            ->with('bottomLabel', I18N::translate('Women'))
+            ->with('topLabel', I18N::translate('Husbands'))
+            ->with('bottomLabel', I18N::translate('Wives'))
             ->render()
     )
     ->render();
