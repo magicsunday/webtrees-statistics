@@ -67,6 +67,12 @@
     --mute:         #888888;
     --deceased:     #3a3328;
 
+    /* Small-text colors, separate from decorative accents and chart fills. */
+    --muted-small-text: #626262;
+    --ochre-small-text: #855e20;
+    --wine-small-text:  #b4352a;
+    --sage-small-text:  #26774e;
+
     /* Hero shell (consumed in S2) */
     --hero-bg-from: #0d0d0d;
     --hero-bg-to:   #2a2a2a;
@@ -174,6 +180,12 @@
     --rose:         #e89aa0;
     --mute:         #999999;
     --deceased:     #c0c0c0;
+
+    /* Preserve the dark palette until the rendered dark-mode audit. */
+    --muted-small-text: var(--ink-3);
+    --ochre-small-text: var(--ochre);
+    --wine-small-text:  var(--wine);
+    --sage-small-text:  var(--sage);
 
     --hero-bg-from: #000000;
     --hero-bg-to:   #141414;
@@ -541,12 +553,12 @@
     font-size:            10px;
     font-weight:          400;
     letter-spacing:       0.1em;
-    color:                var(--ink-3);
+    color:                var(--muted-small-text);
     font-variant-numeric: tabular-nums;
 }
 
 .wt-statistics-chart .wt-stat-nav-btn.nav-link.active .wt-stat-nav-num {
-    color: var(--wine);
+    color: var(--wine-small-text);
 }
 
 .wt-statistics-chart .wt-stat-nav-lab {
@@ -598,7 +610,7 @@
     font-weight:    500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color:          var(--ochre);
+    color:          var(--ochre-small-text);
 }
 
 .wt-statistics-chart .wt-stat-section-title {
@@ -735,7 +747,7 @@
     font-weight:    500;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color:          var(--ochre);
+    color:          var(--ochre-small-text);
 }
 
 .wt-statistics-chart .wt-stat-card-title {
@@ -1295,7 +1307,7 @@
 }
 
 .wt-statistics-chart .wt-stat-donut-chart-legend-pct {
-    color:                var(--ink-3);
+    color:                var(--muted-small-text);
     font-family:          var(--mono);
     font-size:            12px;
     text-align:           right;
@@ -1626,7 +1638,7 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     font-weight:    600;
-    color:          var(--sage);
+    color:          var(--sage-small-text);
 }
 
 .wt-statistics-chart .msc-name-timeline-secondary {
