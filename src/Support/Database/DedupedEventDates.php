@@ -18,6 +18,8 @@ use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 
+use function implode;
+
 /**
  * Builder factory that collapses webtrees' two-row encoding of an imprecise
  * date down to exactly one representative row per individual, so any "count
@@ -39,22 +41,10 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
  * `BET DEC 1880 AND JAN 1881` record into the non-existent month "January
  * 1880", whereas the lower-bound row is correctly "December 1880".
  *
- * The result is guaranteed exact-once per individual: a `GROUP BY d_gid` over
- * the matched lower-bound rows collapses the rare tie where two same-fact rows
- * share the minimum `d_julianday1` (e.g. a Gregorian and a Julian birth event
- * that map to the same julian day) — without it that individual would surface
- * twice and split across two buckets, the very defect this helper exists to
- * remove. For a single-row individual the `GROUP BY` is a no-op. On a genuine
- * cross-calendar tie the surviving `d_year` / `d_mon` / `d_day` are the
- * per-column minima of the tied rows and may therefore be drawn from different
- * rows. The exact-once cardinality holds regardless — the `GROUP BY` emits one
- * row per individual, so every consumer counts each record once. A consumer
- * that reads a single column (century, year, month) is fully correct; a
- * consumer that combines `d_mon` and `d_day` from the same row (the zodiac
- * card) is also correct for the common range case, where the two bounds carry
- * distinct julian days and the join-back matches one whole row, and on the rare
- * tie could at worst place the still-counted-once individual in an adjacent
- * bucket.
+ * Rows sharing the earliest lower bound prefer Gregorian. Remaining ties
+ * compare the calendar code, then the native year, month and day in that order.
+ * The query eliminates any row with a better same-day candidate rather than
+ * taking independent column minima. Identical projected rows count once.
  *
  * The returned builder reads like a virtual `event_dates` table with columns
  * `d_gid, d_type, d_year, d_mon, d_day, d_julianday1`; a consumer chains its own
@@ -101,25 +91,53 @@ final readonly class DedupedEventDates
             ->select(['d_gid', new Expression('MIN(d_julianday1) AS min_jd')])
             ->groupBy('d_gid');
 
+        $better = self::restrictToDatedFact(TreeScope::table($tree, 'dates', 'better'), $fact, 'better.')
+            ->select('better.d_gid')
+            ->whereColumn('better.d_gid', 'd.d_gid')
+            ->whereColumn('better.d_julianday1', 'd.d_julianday1')
+            ->whereRaw(self::precedes('better', 'd'));
+
         $representativeRows = self::restrictToDatedFact(TreeScope::table($tree, 'dates', 'd'), $fact, 'd.')
             ->joinSub($representatives, 'rep', static function (JoinClause $join): void {
                 $join
                     ->on('rep.d_gid', '=', 'd.d_gid')
                     ->on('rep.min_jd', '=', 'd.d_julianday1');
             })
-            ->groupBy('d.d_gid')
-            ->select([
-                'd.d_gid',
-                DateAggregate::min('d', 'd_type', 'd_type'),
-                DateAggregate::min('d', 'd_year', 'd_year'),
-                DateAggregate::min('d', 'd_mon', 'd_mon'),
-                DateAggregate::min('d', 'd_day', 'd_day'),
-                DateAggregate::min('d', 'd_julianday1', 'd_julianday1'),
-            ]);
+            ->whereNotExists($better)
+            ->distinct()
+            ->select(['d.d_gid', 'd.d_type', 'd.d_year', 'd.d_mon', 'd.d_day', 'd.d_julianday1']);
 
         return DB::connection()
             ->query()
             ->fromSub($representativeRows, 'event_dates');
+    }
+
+    /**
+     * Compare two rows on the same day. The first different sort key decides;
+     * a tie in all exposed fields is left to DISTINCT. Scalar CASE comparisons
+     * also run on hosts without window functions or row-value comparisons.
+     *
+     * @param string $candidate Alias of the potentially better row
+     * @param string $current   Alias of the row being considered
+     */
+    private static function precedes(string $candidate, string $current): string
+    {
+        $grammar = DB::connection()->getQueryGrammar();
+        $left    = $grammar->wrap($candidate . '.d_type');
+        $right   = $grammar->wrap($current . '.d_type');
+        $cases   = [
+            "WHEN $left = '@#DGREGORIAN@' AND $right <> '@#DGREGORIAN@' THEN 1",
+            "WHEN $left <> '@#DGREGORIAN@' AND $right = '@#DGREGORIAN@' THEN 0",
+        ];
+
+        foreach (['d_type', 'd_year', 'd_mon', 'd_day'] as $column) {
+            $left    = $grammar->wrap($candidate . '.' . $column);
+            $right   = $grammar->wrap($current . '.' . $column);
+            $cases[] = "WHEN $left < $right THEN 1";
+            $cases[] = "WHEN $left > $right THEN 0";
+        }
+
+        return 'CASE ' . implode(' ', $cases) . ' ELSE 0 END = 1';
     }
 
     /**
@@ -131,10 +149,9 @@ final readonly class DedupedEventDates
      * calendar and leaves the conversion to the consumer. The `d_julianday1`
      * predicate is a no-op for Gregorian/Julian dated rows (the import always
      * synthesises a julian day for a known year), so their universe is
-     * unchanged. Both the lower-bound subquery and the join-back query share
-     * these predicates; the outer copy is load-bearing, not redundant, because a
-     * foreign-fact / year-less / julian-day-less row sharing the representative's
-     * julian day would otherwise join back and corrupt the collapse.
+     * unchanged. The lower-bound subquery, join-back and tie candidates share
+     * these predicates. Otherwise an ineligible row could join the lower bound
+     * or eliminate an eligible row on the same day.
      *
      * @param Builder $query  The `dates` query to constrain
      * @param string  $fact   The GEDCOM fact tag to keep

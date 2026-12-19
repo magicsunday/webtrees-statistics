@@ -181,14 +181,10 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Two same-fact rows that share the minimum `d_julianday1` (e.g. a Gregorian
-     * and a Julian birth that map to the same julian day) must not surface the
-     * individual twice — the `GROUP BY d_gid` keeps it exact-once. The collapse
-     * is deterministic (numeric column minima), and the outer fact / date-type /
-     * year filters keep an off-fact, off-calendar or year-less tie row from
-     * joining back and corrupting the surviving values. Each injected poison row
-     * carries a MIN-winning year (below the genuine 1900) so that a dropped
-     * outer filter would visibly lower the surviving `d_year`.
+     * The earliest-day tie must yield one whole row. A row outside the requested
+     * fact or without a year cannot win, even if it shares the lower bound.
+     * Gregorian wins over any other calendar; within Gregorian, the earlier
+     * numeric month decides without borrowing a day from the losing row.
      */
     #[Test]
     public function collapsesJulianDayTieToOneRow(): void
@@ -210,24 +206,24 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
         // (b) Off-fact (DEAT): the outer d_fact filter must reject it.
         DB::table('dates')->insert($this->dateRow($tree, 'DEAT', '@#DGREGORIAN@', 1, 1));
 
-        // (c) A Hebrew BIRT tie row is no longer rejected by calendar — it joins
-        // I1's collapse. Its native Hebrew year (5661) sits far above the
-        // Gregorian 1900, so the year minimum still surfaces 1900 and the
-        // Gregorian d_type (G < H) wins the type minimum: the cross-calendar tie
-        // stays one coherent row and does not corrupt the survivor.
+        // (c) Both calendars are eligible, but neither beats Gregorian.
+        // French Republican sorts before Gregorian by code.
         DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DHEBREW@', 1, 5661));
+        DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DFRENCH R@', 1, 108));
 
         // (d) Year-less (d_year = 0): the outer d_year<>0 filter must reject it.
         DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DGREGORIAN@', 1, 0));
 
         $yearByGid = [];
         $monByGid  = [];
+        $dayByGid  = [];
         $typeByGid = [];
 
         foreach (DedupedEventDates::query($tree, 'BIRT')->get() as $row) {
             $gid             = RowCast::string($row, 'd_gid');
             $yearByGid[$gid] = RowCast::int($row, 'd_year');
             $monByGid[$gid]  = RowCast::int($row, 'd_mon');
+            $dayByGid[$gid]  = RowCast::int($row, 'd_day');
             $typeByGid[$gid] = RowCast::string($row, 'd_type');
         }
 
@@ -236,9 +232,42 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
             $this->birthGids($tree),
             'The shared-julian-day tie stays one row per individual.',
         );
-        PayloadNarrowing::assertValueAt(1900, $yearByGid, 'I1', 'No off-fact or year-less tie row corrupts the survivor, and the kept Hebrew tie keeps the lower Gregorian-scale year.');
-        PayloadNarrowing::assertValueAt(1, $monByGid, 'I1', 'The numeric month minimum wins the Gregorian tie.');
-        PayloadNarrowing::assertValueAt('@#DGREGORIAN@', $typeByGid, 'I1', 'The Gregorian calendar wins the cross-calendar type minimum (G < H), so a consumer converts I1 by the native Gregorian year, not the Hebrew julian day.');
+        PayloadNarrowing::assertValueAt(1900, $yearByGid, 'I1');
+        PayloadNarrowing::assertValueAt(1, $monByGid, 'I1', 'The earlier numeric month wins the Gregorian tie.');
+        PayloadNarrowing::assertValueAt(1, $dayByGid, 'I1', 'The day of the losing December row is not used.');
+        PayloadNarrowing::assertValueAt('@#DGREGORIAN@', $typeByGid, 'I1', 'Gregorian wins independently of calendar-code order.');
+    }
+
+    /**
+     * A same-day Julian December and Gregorian January birth stays a single
+     * January 1900 event, not the January 1899 event produced by column minima.
+     */
+    #[Test]
+    public function keepsTheGregorianDateOfASameDayCrossCalendarBirth(): void
+    {
+        $tree = $this->importFixtureTree('same-day-cross-calendar-birth.ged');
+
+        $rawDates = DB::table('dates')
+            ->where('d_file', '=', $tree->id())
+            ->where('d_gid', '=', 'I1')
+            ->where('d_fact', '=', 'BIRT')
+            ->get();
+
+        self::assertCount(2, $rawDates, 'Both dates exist in the index.');
+
+        foreach ($rawDates as $rawDate) {
+            self::assertSame(2415021, RowCast::int($rawDate, 'd_julianday1'));
+        }
+
+        $rows = DedupedEventDates::query($tree, 'BIRT')->get();
+        $row  = $rows->first();
+
+        self::assertCount(1, $rows);
+        self::assertNotNull($row);
+        self::assertSame('@#DGREGORIAN@', RowCast::string($row, 'd_type'));
+        self::assertSame(1900, RowCast::int($row, 'd_year'));
+        self::assertSame(1, RowCast::int($row, 'd_mon'));
+        self::assertSame(1, RowCast::int($row, 'd_day'));
     }
 
     /**

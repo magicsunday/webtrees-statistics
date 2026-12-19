@@ -1012,6 +1012,23 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * One birth recorded as Julian December and Gregorian January belongs in
+     * January of the 1900 period, never in the 1875 period or both periods.
+     */
+    #[Test]
+    public function eventHeatmapByPeriodMonthKeepsASameDayCrossCalendarBirthInOneBucket(): void
+    {
+        $tree   = $this->importFixtureTree('same-day-cross-calendar-birth.ged');
+        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+
+        self::assertSame(['1900'], $result->rows);
+
+        $period = $result->values[0] ?? self::fail('Expected the 1900 period row');
+        PayloadNarrowing::assertValueAt(1, $period, 0, 'January holds the same-day birth.');
+        self::assertSame(1, $this->matrixTotal($result->values));
+    }
+
+    /**
      * A birth that names only a Hebrew year has no month and is left out of the
      * matrix, although the conversion of its julian day would give it one.
      */
