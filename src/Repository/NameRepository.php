@@ -117,11 +117,11 @@ final class NameRepository
     private readonly GivenNameKeys $givenNameKeys;
 
     /**
-     * Occurrences of each surname spelling, read once per request.
+     * Unique bearer totals by representative surname, read once per request.
      *
      * @var array<array-key, int>|null
      */
-    private ?array $surnameSpellingCounts = null;
+    private ?array $surnameBearerTotals = null;
 
     /**
      * @param Tree        $tree        The tree whose names to aggregate
@@ -175,39 +175,71 @@ final class NameRepository
     }
 
     /**
-     * Occurrences of every surname that reaches `$threshold`, keyed by the
-     * spelling that stands for it. The database groups the exact spellings, by
-     * their bytes on MySQL and MariaDB, and the spellings are merged afterwards
-     * in PHP.
+     * Number of different individuals with each surname that reaches the threshold.
      *
-     * @param int $threshold Lower bound on the occurrences a surname must have
+     * @param int $threshold Lower bound on the number of people with the surname
      *
      * @return array<array-key, int>
      */
     private function surnameTotals(int $threshold): array
     {
-        if ($this->surnameSpellingCounts === null) {
-            $rows = $this->baseSurnameQuery()
-                ->select([DB::binaryColumn('n_surn', 'surname'), new Expression('COUNT(n_surn) AS total')])
-                ->groupBy([DB::binaryColumn('n_surn')])
-                ->get();
+        $totals = $this->surnameBearerTotals ??= $this->countSurnameBearers();
 
-            $this->surnameSpellingCounts = [];
+        return array_filter($totals, static fn (int $total): bool => $total >= $threshold);
+    }
 
-            foreach ($rows as $row) {
-                $this->surnameSpellingCounts[RowCast::string($row, 'surname')] = RowCast::int($row, 'total');
+    /**
+     * Count each spelling once per individual for the display label, and count
+     * each normalised surname only once per individual for the displayed total.
+     *
+     * @return array<array-key, int>
+     */
+    private function countSurnameBearers(): array
+    {
+        $rows = $this->baseSurnameQuery()
+            ->select(['n_id', DB::binaryColumn('n_surn', 'surname')])
+            ->orderBy(DB::binaryColumn('n_id'))
+            ->cursor();
+
+        $lastId        = null;
+        $seenSpellings = [];
+        $seenKeys      = [];
+        $keys          = [];
+        $spellingCount = [];
+        $bearerCount   = [];
+
+        foreach ($rows as $row) {
+            $id = RowCast::string($row, 'n_id');
+
+            if ($id !== $lastId) {
+                $lastId        = $id;
+                $seenSpellings = [];
+                $seenKeys      = [];
+            }
+
+            $spelling = RowCast::string($row, 'surname');
+
+            if (isset($seenSpellings[$spelling])) {
+                continue;
+            }
+
+            $seenSpellings[$spelling] = true;
+            $spellingCount[$spelling] = ($spellingCount[$spelling] ?? 0) + 1;
+            $key                      = $keys[$spelling] ??= SurnameSpellings::key($spelling);
+
+            if (!isset($seenKeys[$key])) {
+                $seenKeys[$key]    = true;
+                $bearerCount[$key] = ($bearerCount[$key] ?? 0) + 1;
             }
         }
 
-        $representatives = SurnameSpellings::representatives($this->surnameSpellingCounts);
-        $totals          = [];
+        $totals = [];
 
-        foreach ($this->surnameSpellingCounts as $spelling => $count) {
-            $surname          = $representatives[$spelling] ?? (string) $spelling;
-            $totals[$surname] = ($totals[$surname] ?? 0) + $count;
+        foreach (SurnameSpellings::representatives($spellingCount) as $spelling => $representative) {
+            $totals[$representative] = $bearerCount[$keys[$spelling]];
         }
 
-        return array_filter($totals, static fn (int $total): bool => $total >= $threshold);
+        return $totals;
     }
 
     /**

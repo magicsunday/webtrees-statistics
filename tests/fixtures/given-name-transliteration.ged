@@ -11,7 +11,7 @@
 1 NAME Fixture
 0 @I1@ INDI
 1 NAME José /Test/
-2 ROMN Jose /Test/
+2 ROMN Jose /TEST/
 1 SEX M
 0 @I2@ INDI
 1 NAME José /Test/

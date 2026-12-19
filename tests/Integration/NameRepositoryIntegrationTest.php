@@ -650,6 +650,12 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
         PayloadNarrowing::assertValueAt(2, $byLabel, 'José');
         PayloadNarrowing::assertValueAt(1, $byLabel, 'Wilhelm');
         self::assertArrayNotHasKey('Jose', $byLabel);
+
+        self::assertSame(
+            [['label' => 'Test', 'value' => 3]],
+            $this->repository($tree)->topSurnames(10),
+            'The ROMN row does not make the first bearer count twice.',
+        );
     }
 
     /**
