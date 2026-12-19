@@ -53,10 +53,12 @@ declare(strict_types=1);
  * and type-checked by it (ci:test:php:lint, ci:test:php:phpstan:glue).
  */
 
+use Aura\Router\RouterContainer;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Contracts\UserInterface;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Gedcom;
+use Fisharebest\Webtrees\Http\Routes\WebRoutes;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Services\ModuleService;
@@ -66,6 +68,8 @@ use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Webtrees;
 use MagicSunday\Webtrees\Statistic\Module;
 use MagicSunday\Webtrees\Statistic\Statistic;
+use Psr\Http\Message\ServerRequestFactoryInterface;
+use Psr\Http\Message\ServerRequestInterface;
 
 // This dev script lives in the global namespace, so `use function` for global
 // built-ins (count, sprintf, …) would be a no-op and trigger a PHP warning;
@@ -264,6 +268,21 @@ if ($module === null) {
     exit(1);
 }
 
+// Wire the CLI request like the web middleware, so records can generate
+// route URLs. The URL is a placeholder; the profiler does not send requests.
+$routerContainer = new RouterContainer('/');
+(new WebRoutes())->load($routerContainer->getMap());
+Registry::container()->set(RouterContainer::class, $routerContainer);
+
+$request = Registry::container()->get(ServerRequestFactoryInterface::class)
+    ->createServerRequest('GET', 'https://webtrees.test/index.php')
+    ->withAttribute('base_url', 'https://webtrees.test')
+    ->withAttribute('client-ip', '127.0.0.1')
+    ->withAttribute('user', Auth::user())
+    ->withAttribute('tree', $tree);
+
+Registry::container()->set(ServerRequestInterface::class, $request);
+
 $module->boot();
 
 $limitNote = applyTimeLimit($timeout);
@@ -369,6 +388,7 @@ $tabs = [
         'getMediaByType'                       => fn () => $statistic->getMediaByType(),
         'getSourceCitationCoverage'            => fn () => $statistic->getSourceCitationCoverage(),
         'getSourceCitationCoverageByCentury'   => fn () => $statistic->getSourceCitationCoverageByCentury(),
+        'getPartnershipReachSummary'            => fn () => $statistic->getPartnershipReachSummary(),
         'getGenerationDepthSummary'            => fn () => $statistic->getGenerationDepthSummary(),
         'getAverageGenerationLength'           => fn () => $statistic->getAverageGenerationLength(),
         'getAveragePedigreeCompleteness'       => fn () => $statistic->getAveragePedigreeCompleteness(),
