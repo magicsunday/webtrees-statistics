@@ -18,12 +18,14 @@ use Fisharebest\Webtrees\Tree;
 use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
+use MagicSunday\Webtrees\Statistic\Model\Tree\TreeRecordsReport;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParenthoodRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
+use MagicSunday\Webtrees\Statistic\View\WidgetJson;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_map;
@@ -75,6 +77,28 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
         self::assertNotNull($record);
         self::assertSame('I1', $record->individual->xref());
         self::assertSame(110, $record->ageYears);
+
+        // Pin forwarding of a populated record to its own JSON serializer,
+        // without a second tree import just to exercise the composite payload.
+        $report = new TreeRecordsReport(
+            $record,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+        );
+
+        self::assertStringStartsWith('{"oldestDeceased":{"xref":"I1","ageYears":110},"oldestLiving":null,', WidgetJson::encode($report));
     }
 
     /**
