@@ -62,6 +62,18 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A zero limit leaves the list empty even when the tree has a surname to rank.
+     */
+    #[Test]
+    public function topSurnamesReturnsNoRowsForZeroLimit(): void
+    {
+        $repository = $this->repository($this->importFixtureTree('name-trends.ged'));
+
+        self::assertSame([], $repository->topSurnames(0));
+        self::assertSame([['label' => 'Test', 'value' => 12]], $repository->topSurnames(1));
+    }
+
+    /**
      * Pins the boundary of the threshold. The single surname "Test" appears on
      * all twelve individuals, so the cardinality cliff sits at the population
      * size: threshold ≤ 12 returns 1, threshold ≥ 13 returns 0. Pinning both
@@ -696,8 +708,8 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Spellings that differ only in case or accents are one surname, as in the
-     * surname lists of webtrees. `surname-spellings.ged` holds four names of
+     * In the test's English (en-US) locale, the surname lists of webtrees
+     * merge these spellings. `surname-spellings.ged` holds four names of
      * the Müller group (two Müller, one Muller, one MULLER), three of the
      * Smith group and two of the Berg group (one Berg, one BERG). Each group
      * shows its most frequent spelling, and a tie shows the spelling that comes

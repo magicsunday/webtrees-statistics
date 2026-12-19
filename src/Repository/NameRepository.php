@@ -149,6 +149,10 @@ final class NameRepository
      */
     public function topSurnames(int $limit, int $threshold = 1): array
     {
+        if ($limit === 0) {
+            return [];
+        }
+
         $totals  = $this->surnameTotals($threshold);
         $entries = [];
 

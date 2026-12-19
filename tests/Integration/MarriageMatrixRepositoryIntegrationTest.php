@@ -279,9 +279,9 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * The chord diagram joins the spellings that webtrees merges, so the three
-     * marriages of `surname-spellings.ged` connect one Müller and one Smith
-     * node.
+     * In the test's English (en-US) locale, the chord diagram joins the
+     * spellings that webtrees merges. The three marriages of `surname-spellings.ged`
+     * connect one Müller and one Smith node.
      */
     #[Test]
     public function surnameMarriageMatrixMergesTheSpellingsOfASurname(): void
@@ -291,5 +291,19 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
 
         self::assertSame(['Müller', 'Smith'], $result->labels);
         self::assertSame([[0, 3], [3, 0]], $result->matrix);
+    }
+
+    /**
+     * Under the English (en-US) locale, Muller and Müller become one surname,
+     * so one marriage contributes exactly one cell on the diagonal.
+     */
+    #[Test]
+    public function surnameMarriageMatrixCountsAMergedSurnameOnTheDiagonalOnce(): void
+    {
+        $tree   = $this->importFixtureTree('surname-marriage-matrix-merged-diagonal.ged');
+        $result = $this->repository($tree)->surnameMarriageMatrix(8);
+
+        self::assertSame(['Muller'], $result->labels);
+        self::assertSame([[1]], $result->matrix);
     }
 }
