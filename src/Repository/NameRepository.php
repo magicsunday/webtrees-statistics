@@ -19,11 +19,10 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
+use MagicSunday\Webtrees\Statistic\Aggregator\CohortLineChartBuilder;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use MagicSunday\Webtrees\Statistic\Enum\Sex;
-use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Payload\LineChartPayload;
-use MagicSunday\Webtrees\Statistic\Support\Calc\CenturySpan;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
@@ -517,43 +516,12 @@ final class NameRepository
             return new LineChartPayload(categories: [], series: []);
         }
 
-        $categories            = [];
-        $sonValues             = [];
-        $sonTooltips           = [];
-        $sonTooltipLabels      = [];
-        $daughterValues        = [];
-        $daughterTooltips      = [];
-        $daughterTooltipLabels = [];
-
-        foreach (CenturySpan::covering($qualifying) as $century) {
-            $longLabel = CenturyName::longLabel($century);
-
-            $categories[] = CenturyName::compactLabel($century);
-
-            [$sonValues[], $sonTooltips[]]           = $this->seriesRow($fatherSon[$century] ?? null, 'son');
-            $sonTooltipLabels[]                      = $longLabel;
-            [$daughterValues[], $daughterTooltips[]] = $this->seriesRow($motherDaughter[$century] ?? null, 'daughter');
-            $daughterTooltipLabels[]                 = $longLabel;
-        }
-
-        return new LineChartPayload(
-            categories: $categories,
-            series: [
-                new LineChartSeries(
-                    name: I18N::translate('Father → son'),
-                    values: $sonValues,
-                    tooltips: $sonTooltips,
-                    tooltipLabels: $sonTooltipLabels,
-                    class: 'male',
-                ),
-                new LineChartSeries(
-                    name: I18N::translate('Mother → daughter'),
-                    values: $daughterValues,
-                    tooltips: $daughterTooltips,
-                    tooltipLabels: $daughterTooltipLabels,
-                    class: 'female',
-                ),
-            ],
+        return CohortLineChartBuilder::byCentury(
+            $qualifying,
+            I18N::translate('Father → son'),
+            I18N::translate('Mother → daughter'),
+            fn (int $century): array => $this->seriesRow($fatherSon[$century] ?? null, 'son'),
+            fn (int $century): array => $this->seriesRow($motherDaughter[$century] ?? null, 'daughter'),
         );
     }
 
