@@ -132,10 +132,9 @@ final class MarriageRepository
     private const int MAX_PLAUSIBLE_MARRIAGE_DURATION = 90;
 
     /**
-     * Per-instance cache for the marriage-duration row plucks.
-     * `longestMarriageRecord` + `shortestMarriageRecord` +
-     * `durationDistribution` all walk the same rows; sharing the materialised
-     * list collapses three SELECTs into one.
+     * Per-instance cache for the visible marriage-duration pairs. The
+     * distribution, single records and extremes reuse the materialised list
+     * rather than resolving the same candidate families and facts again.
      *
      * @var array<int, array{marrJd: int, endJd: int, xref: string, endReason: MarriageEndReason}>|null
      */
@@ -214,10 +213,9 @@ final class MarriageRepository
     }
 
     /**
-     * Marriage-duration distribution: years between the visible MARR and the
-     * first visible DIV or spouse DEAT after it, bucketed by DURATION_BUCKET up to
-     * DURATION_MAX. A marriage whose visible divorces carry no usable date is left
-     * out.
+     * Years from the visible wedding to the end selected by
+     * {@see marriageDurationPairs()}, bucketed by DURATION_BUCKET up to
+     * DURATION_MAX.
      *
      * @return array<string, int>
      */
@@ -235,12 +233,11 @@ final class MarriageRepository
     }
 
     /**
-     * Single longest-marriage record holder: the family with the biggest (end
-     * julian-day − MARR julian-day) delta, where the end is the first visible
-     * event after the wedding, the DIV, the husband's DEAT or the wife's DEAT.
-     * Returns null when no family has both a MARR date AND a determinable end
-     * date. Spans beyond
-     * {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years are skipped.
+     * Single longest-marriage record holder, ranked by whole years and then
+     * by XREF in byte order. The end follows the visible-fact rule in
+     * {@see marriageDurationPairs()}. Returns null when no positive span
+     * qualifies. Spans beyond {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years
+     * are skipped.
      */
     public function longestMarriageRecord(): ?FamilyDurationYearsRecord
     {
@@ -363,8 +360,9 @@ final class MarriageRepository
         }
 
         // Rank by day delta once, with a stable XREF tiebreak so equal-duration
-        // marriages keep a reproducible order at the list cutoff. The label is
-        // resolved only for the rows that actually make a list.
+        // marriages keep a reproducible order at the list cutoff. The final
+        // couple labels are resolved for listed rows only; collecting the
+        // visible duration pairs already resolves candidate families.
         usort(
             $candidates,
             static function (array $a, array $b): int {
@@ -425,8 +423,8 @@ final class MarriageRepository
 
             // A family the viewer may not see never reaches this list, and
             // fullName() applies webtrees' own name privacy to the couple label.
-            // The end-cause gate is a second check on the record resolved here
-            // (AGENTS.md, Privacy).
+            // Keep the end-cause gate as defence in depth when resolving the
+            // family again (AGENTS.md, Privacy).
             $out[] = new MarriageDurationExtreme(
                 familyXref: $row['xref'],
                 label: RecordName::plain($family->fullName()),
@@ -613,9 +611,10 @@ final class MarriageRepository
      * approval adds does not bring a family in. Callers turn it into
      * years (durationDistribution, longestMarriageRecord) or days
      * (shortestMarriageRecord). The days come from the facts the viewer may see
-     * in webtrees. The end is the first visible divorce or visible death of a
-     * spouse after the wedding, and `endReason` names that same event. Of several
-     * deaths of a spouse the first one listed counts. A family with a visible
+     * in webtrees. Compare the earliest visible divorce after the wedding with
+     * each spouse's first listed visible death with a valid date, if that death
+     * is after the wedding. The earliest candidate ends the marriage, with
+     * divorce winning a tie. A family with a visible
      * divorce but no usable divorce date is left out, because the end of its
      * marriage is unknown. Memoised per instance.
      *
@@ -761,11 +760,10 @@ final class MarriageRepository
         // visible remarriage of the couple does not hide a later one.
         $divJd = $this->earliestFactDay($divorces, $marrJd);
 
-        // The marriage's end is the earliest terminating event recorded
-        // after the wedding. A divorce or death dated on or before the
-        // marriage cannot end it — a data-entry inversion or an event
-        // mis-attached to the family — so such a date is ignored rather
-        // than letting it drop the whole (otherwise datable) marriage.
+        // Compare the earliest visible divorce after the wedding with the first
+        // listed visible death with a valid date of each spouse. A death on
+        // or before the wedding cannot end it, and does not make a later
+        // death of the same spouse eligible.
         $endJd = $this->earliestAfter($marrJd, [
             $divJd,
             $this->spouseDeathDay($family, 'HUSB', $family->husband()),

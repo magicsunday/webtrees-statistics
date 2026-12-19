@@ -23,14 +23,10 @@ use function ob_start;
 use function substr_count;
 
 /**
- * Renders the `marriage-extremes` partial against the privacy-suppression
- * contract: a row whose end-cause was suppressed to null (because the family
- * record is not visible) must render its couple and duration, and still emit an
- * empty end-cause line so every row keeps the same height and the column layout
- * does not jump; a visible row shows the localised cause in that same line. The
- * repository side of the null is covered by the integration suite; this locks
- * the view's consumption of it so a dropped null-arm (which would throw an
- * UnhandledMatchError) or an inverted condition is caught.
+ * Renders the `marriage-extremes` partial with and without a disclosed end
+ * cause. A row with no cause still renders its couple, duration and an
+ * empty reason line to keep the column layout steady. A row with a cause
+ * shows the localised label in that same line.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -95,7 +91,7 @@ final class MarriageExtremesViewTest extends TestCase
     }
 
     /**
-     * A row whose end-cause was suppressed to null keeps its couple label and
+     * A row with a null end cause keeps its couple label and
      * its ranked duration, and still emits an empty reason line — same element,
      * no cause label — so its height matches a visible row and the column does
      * not jump.
