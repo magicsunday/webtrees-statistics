@@ -489,7 +489,9 @@ final class NameRepository
         $daughterTooltips      = [];
         $daughterTooltipLabels = [];
 
-        foreach (CenturySpan::covering($qualifying) as $century) {
+        $axis = CenturySpan::covering($qualifying);
+
+        foreach ($axis as $century) {
             $longLabel = CenturyName::longLabel($century);
 
             $categories[] = CenturyName::compactLabel($century);
@@ -518,6 +520,7 @@ final class NameRepository
                     class: 'female',
                 ),
             ],
+            axisLabels: CenturyName::compactAxisLabels($axis),
         );
     }
 
