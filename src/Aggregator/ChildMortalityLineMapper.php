@@ -18,6 +18,9 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\CenturySpan;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 
 use function array_column;
+use function count;
+use function explode;
+use function preg_replace;
 
 /**
  * Map the per-century child-mortality rows into the timeline chart payload.
@@ -47,13 +50,15 @@ final readonly class ChildMortalityLineMapper
         $byCentury = array_column($entries, null, 'century');
 
         $categories    = [];
+        $axisLabels    = [];
         $values        = [];
         $tooltips      = [];
         $tooltipLabels = [];
 
         foreach (CenturySpan::covering(array_column($entries, 'century')) as $century) {
             $entry           = $byCentury[$century] ?? null;
-            $categories[]    = CenturyName::compactLabel($century);
+            $category        = CenturyName::compactLabel($century);
+            $categories[]    = $category;
             $values[]        = $entry['rate'] ?? null;
             $tooltipLabels[] = CenturyName::longLabel($century);
             $tooltips[]      = $entry === null
@@ -64,6 +69,14 @@ final readonly class ChildMortalityLineMapper
                     I18N::number($entry['died']),
                     I18N::number($entry['total']),
                 );
+
+            if ($century < 0) {
+                $axisLabel = self::bceAxisLabel(CenturyName::compactLabel(-$century));
+
+                if ($axisLabel !== null) {
+                    $axisLabels[$category] = $axisLabel;
+                }
+            }
         }
 
         return new LineChartPayload(
@@ -76,6 +89,38 @@ final readonly class ChildMortalityLineMapper
                     tooltipLabels: $tooltipLabels,
                 ),
             ],
+            axisLabels: $axisLabels,
         );
+    }
+
+    /**
+     * Split at the translation's argument boundary, not at a word or at a
+     * known era-marker spelling. If the catalogue puts other text on both
+     * sides of the century, leave the original one-line tick in place.
+     */
+    private static function bceAxisLabel(string $century): ?string
+    {
+        $placeholder = "\u{E000}";
+        $parts       = explode($placeholder, I18N::translate('%s BCE', $placeholder), 3);
+
+        if (count($parts) !== 2) {
+            return null;
+        }
+
+        [$prefix, $suffix] = $parts;
+
+        if ($prefix === '') {
+            $era = preg_replace('/^\h+/u', '', $suffix);
+
+            return ($era === null) || ($era === '') ? null : $century . "\n" . $era;
+        }
+
+        if ($suffix === '') {
+            $era = preg_replace('/\h+$/uD', '', $prefix);
+
+            return ($era === null) || ($era === '') ? null : $era . "\n" . $century;
+        }
+
+        return null;
     }
 }
