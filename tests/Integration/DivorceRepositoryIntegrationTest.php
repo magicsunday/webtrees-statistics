@@ -262,10 +262,10 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
      * while a divorce the viewer may see still does. In
      * `divorce-hidden-family.ged` F1 and F2 carry `1 DIV Y`, and F2 itself is
      * restricted with `1 RESN confidential`. The administrator sees two divorces
-     * of four marriages, a visitor only the one of F1.
+     * of four marriages; a visitor or member sees one out of three.
      */
     #[Test]
-    public function divorceRateByMarriageCohortLeavesOutTheDivorceOfAHiddenFamily(): void
+    public function divorceRateByMarriageCohortUsesTheSameVisibleFamiliesForBothCounts(): void
     {
         $tree = $this->importFixtureTree('divorce-hidden-family.ged');
 
@@ -278,10 +278,40 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertFalse($hidden->canShow(), 'precondition: the visitor does not see the family F2');
 
         self::assertSame(
-            [1890 => 0.25],
+            [1890 => 0.3333],
             $this->repository($tree)->divorceRateByMarriageCohort(),
-            'the visible divorce of F1 counts, the one of the hidden family F2 does not',
+            'the visitor sees the divorce of F1 and three marriages',
         );
+
+        $this->loginAsMember($tree);
+
+        self::assertSame(
+            [1890 => 0.3333],
+            $this->repository($tree)->divorceRateByMarriageCohort(),
+            'ordinary membership does not unhide a confidential family',
+        );
+    }
+
+    #[Test]
+    public function divorceRateByMarriageCohortRequiresAVisibleMarriageFact(): void
+    {
+        $records = [
+            "0 @F1@ FAM\n1 MARR\n2 DATE 1 JAN 1891\n1 DIV Y",
+            "0 @F2@ FAM\n1 MARR\n2 DATE 1 JAN 1892",
+            "0 @F3@ FAM\n1 MARR\n2 DATE 1 JAN 1893",
+            "0 @F4@ FAM\n1 MARR\n2 DATE 1 JAN 1894\n2 RESN confidential\n1 DIV Y",
+        ];
+        $tree = $this->importGedcomTree('cohort-marriage-visibility', "0 HEAD\n1 CHAR UTF-8\n" . implode("\n", $records) . "\n0 TRLR\n");
+
+        self::assertSame([1890 => 0.5], $this->repository($tree)->divorceRateByMarriageCohort());
+
+        Auth::logout();
+
+        $family = Registry::familyFactory()->make('F4', $tree);
+        self::assertInstanceOf(Family::class, $family);
+        self::assertTrue($family->canShow());
+        self::assertTrue($family->facts(['MARR'])->isEmpty());
+        self::assertSame([1890 => 0.3333], $this->repository($tree)->divorceRateByMarriageCohort());
     }
 
     /**

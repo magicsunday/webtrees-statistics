@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
+use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Aggregator\EventCenturyTally;
@@ -22,16 +23,20 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
-use MagicSunday\Webtrees\Statistic\Support\Database\FamiliesWithFact;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
+use function array_chunk;
 use function array_keys;
 use function array_slice;
+use function array_values;
 use function intdiv;
 use function ksort;
 use function max;
 use function round;
+use function strval;
 
 /**
  * Divorce-related aggregations for the Family tab. Built on the same join chain
@@ -144,10 +149,10 @@ final readonly class DivorceRepository
      * Divorce rate per marriage cohort. Cohort = decade of MARR event; rate =
      * `divorced / total` within that decade. Output is keyed by integer decade
      * start (1900, 1910, …); the value is a fraction 0.0–1.0 rounded to 4
-     * decimals. The display layer renders the suffix via
-     * `I18N::translate('%ss', $cohort)`. A family counts as divorced only when
-     * the viewer may see the family and one of its `DIV` facts, with or without
-     * a date, see {@see FamiliesWithFact::ids()}.
+     * decimals.
+     * The viewer must be able to see the family and its earliest usable marriage
+     * fact. Only a visible divorce in that family contributes to the numerator,
+     * even if the divorce date is not recorded.
      *
      * Three filters keep the result tight on real trees that span many
      * centuries:
@@ -165,84 +170,60 @@ final readonly class DivorceRepository
      */
     public function divorceRateByMarriageCohort(): array
     {
-        // A ranged MARR date produces two `dates` rows, so a FAM with a ranged
-        // MARR surfaces twice. Collapse to one tick per FAM in PHP onto its
-        // earliest marriage. The lower-bound MARR row is resolved row-coherently
-        // (its d_type, d_year and d_julianday1 taken together) so a FAM whose
-        // two marriages are dated in different calendars still converts the
-        // cohort year from the earlier one. The divorced families come from the
-        // facts the viewer may see, dated or not, because the date index holds no
-        // row for a divorce without a date line and carries no privacy check.
-        $divorcedFamilies = FamiliesWithFact::ids($this->tree, 'DIV');
-
-        $rows = TreeScope::table($this->tree, 'families')
+        // A dated MARR in the accepted index narrows the lookup, but the
+        // index does not decide which facts the current viewer may see.
+        $candidates = TreeScope::table($this->tree, 'families')
             ->join('dates AS marr', static function (JoinClause $join): void {
                 DateJoin::on($join, 'marr', 'f_file', 'f_id', 'MARR');
                 $join->where('marr.d_year', '<>', 0);
             })
-            ->select([
-                'families.f_id AS family_id',
-                'marr.d_type AS marr_type',
-                'marr.d_year AS marr_year',
-                'marr.d_julianday1 AS marr_jd',
-            ])
-            ->get();
+            ->distinct()
+            ->pluck('families.f_id')
+            ->map(strval(...))
+            ->all();
 
-        /** @var array<string, array{marrJd: int, marrType: string, marrYear: int, divorced: bool}> $perFamily */
-        $perFamily = [];
-
-        foreach ($rows as $row) {
-            $familyId = RowCast::string($row, 'family_id');
-            $marrJd   = RowCast::int($row, 'marr_jd');
-
-            if ($familyId === '') {
-                continue;
-            }
-
-            if ($marrJd <= 0) {
-                continue;
-            }
-
-            $divorced = isset($divorcedFamilies[$familyId]);
-
-            if (!isset($perFamily[$familyId])) {
-                $perFamily[$familyId] = [
-                    'marrJd'   => $marrJd,
-                    'marrType' => RowCast::string($row, 'marr_type'),
-                    'marrYear' => RowCast::int($row, 'marr_year'),
-                    'divorced' => $divorced,
-                ];
-
-                continue;
-            }
-
-            if ($marrJd < $perFamily[$familyId]['marrJd']) {
-                $perFamily[$familyId]['marrJd']   = $marrJd;
-                $perFamily[$familyId]['marrType'] = RowCast::string($row, 'marr_type');
-                $perFamily[$familyId]['marrYear'] = RowCast::int($row, 'marr_year');
-            }
-        }
-
+        /** @var array<int, array{total: int, divorced: int}> $perCohort */
         $perCohort = [];
 
-        foreach ($perFamily as $family) {
-            // Bucket by the GREGORIAN marriage year: native d_year for
-            // Gregorian/Julian, the lower-bound julian day converted otherwise.
-            $marrYear = GregorianDate::year($family['marrType'], $family['marrYear'], $family['marrJd']);
+        foreach (array_chunk($candidates, VisibleFamily::CHUNK_SIZE) as $chunk) {
+            $gedcoms = [];
 
-            if ($marrYear === 0) {
-                continue;
+            foreach (TreeScope::table($this->tree, 'families')->whereIn('f_id', $chunk)->select(['f_id', 'f_gedcom'])->get() as $row) {
+                $gedcoms[RowCast::string($row, 'f_id')] = RowCast::string($row, 'f_gedcom');
             }
 
-            $cohort = intdiv($marrYear, 10) * 10;
+            VisibleFamily::withinScope(
+                $this->tree,
+                function () use ($gedcoms, &$perCohort): void {
+                    VisibleFamily::preloadMembers($this->tree, array_values($gedcoms));
 
-            $perCohort[$cohort] ??= ['total' => 0, 'divorced' => 0];
+                    foreach ($gedcoms as $id => $gedcom) {
+                        $family = VisibleFamily::find($this->tree, (string) $id, $gedcom);
 
-            ++$perCohort[$cohort]['total'];
+                        if (!$family instanceof Family) {
+                            continue;
+                        }
 
-            if ($family['divorced']) {
-                ++$perCohort[$cohort]['divorced'];
-            }
+                        $year = $this->earliestVisibleMarriageYear($family);
+
+                        if ($year === 0) {
+                            continue;
+                        }
+
+                        $cohort = intdiv($year, 10) * 10;
+                        $perCohort[$cohort] ??= ['total' => 0, 'divorced' => 0];
+                        ++$perCohort[$cohort]['total'];
+
+                        // Keep the accepted-tag boundary of the divorce share:
+                        // a pending-only DIV is not discovered by this card.
+                        if (GedcomScanner::hasTagAnchored($gedcom, 'DIV')
+                            && $family->facts(['DIV'], ignore_deleted: !$family->isPendingDeletion())->isNotEmpty()
+                        ) {
+                            ++$perCohort[$cohort]['divorced'];
+                        }
+                    }
+                },
+            );
         }
 
         ksort($perCohort);
@@ -300,5 +281,31 @@ final readonly class DivorceRepository
         }
 
         return $rates;
+    }
+
+    private function earliestVisibleMarriageYear(Family $family): int
+    {
+        $earliest = null;
+
+        // A pending deletion of the whole record still counts until accepted,
+        // as with the divorce fact. Ignore removed facts in other pending edits.
+        foreach ($family->facts(['MARR'], ignore_deleted: !$family->isPendingDeletion()) as $fact) {
+            $date = $fact->date();
+
+            if (!$date->isOK()) {
+                continue;
+            }
+
+            $candidate = $date->minimumDate();
+            $day       = $candidate->minimumJulianDay();
+
+            if (($day > 0) && (($earliest === null) || ($day < $earliest->minimumJulianDay()))) {
+                $earliest = $candidate;
+            }
+        }
+
+        return $earliest === null
+            ? 0
+            : GregorianDate::year($earliest->format('%@'), $earliest->year, $earliest->minimumJulianDay());
     }
 }
