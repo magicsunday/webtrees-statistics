@@ -26,6 +26,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
@@ -948,7 +949,8 @@ final class ChildrenRepository
      * child without a full birth date, a link without a family or a child and a
      * date without a julian day are left out, since the julian day is the
      * date-presence guard (positive for every real date, BCE included, and 0 for
-     * the date-less sentinel).
+     * the date-less sentinel). An explicitly disproven child-family link is
+     * skipped without affecting any other family links for that child.
      *
      * @return array<string, array<string, array{jd: int, type: string, year: int}>>
      */
@@ -963,9 +965,18 @@ final class ChildrenRepository
             ->join('dates AS birth', static function (JoinClause $join): void {
                 DateJoin::on($join, 'birth', 'l_file', 'l_from', 'BIRT', null, true);
             })
+            // The link index does not store FAMC:STAT. Only fetch GEDCOM
+            // for possible matches, then confirm the exact family below.
+            ->leftJoin('individuals AS child', static function (JoinClause $join): void {
+                $join
+                    ->on('child.i_file', '=', 'link.l_file')
+                    ->on('child.i_id', '=', 'link.l_from')
+                    ->where('child.i_gedcom', 'LIKE', '%2 STAT DISPROVEN%');
+            })
             ->select([
                 'l_from AS child_id',
                 'l_to AS family_id',
+                'child.i_gedcom AS child_gedcom',
                 'birth.d_type AS birth_type',
                 'birth.d_year AS birth_year',
                 'birth.d_julianday1 AS birth_jd',
@@ -988,6 +999,10 @@ final class ChildrenRepository
             }
 
             if ($birthJd <= 0) {
+                continue;
+            }
+
+            if (GedcomScanner::hasDisprovenChildLink(RowCast::string($row, 'child_gedcom'), $famId)) {
                 continue;
             }
 

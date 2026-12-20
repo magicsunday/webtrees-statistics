@@ -85,6 +85,21 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * A child excluded in one family still contributes in another family.
+     */
+    #[Test]
+    public function siblingAgeGapsExcludeOnlyTheDisprovenFamilyLink(): void
+    {
+        $tree = $this->importFixtureTree('children-disproven-family-link.ged');
+        $gaps = $this->repository($tree)->siblingAgeGapDistribution();
+
+        self::assertSame(0, $gaps['2y'] ?? null, 'The disproven family must not count the 1902 child.');
+        self::assertSame(1, $gaps['5y'] ?? null, 'The challenged link still counts in the first family.');
+        self::assertSame(1, $gaps['3y'] ?? null, 'The same 1902 child still counts in the proven family.');
+        self::assertSame(2, array_sum($gaps));
+    }
+
+    /**
      * Year-only BIRT records, BEF/AFT/ABT modifiers, and BET..AND / FROM..TO
      * ranges all land in the `dates` table with `d_day = 0` and `d_mon = 0`,
      * and webtrees still synthesises a default julian-day (typically

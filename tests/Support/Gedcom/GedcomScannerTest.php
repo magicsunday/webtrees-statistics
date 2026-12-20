@@ -33,6 +33,25 @@ use function str_replace;
  */
 final class GedcomScannerTest extends TestCase
 {
+    /** @return iterable<string, array{string, string, bool}> */
+    public static function childLinkStatuses(): iterable
+    {
+        yield 'disproven after another subtag' => ["0 @I1@ INDI\n1 FAMC @F1@\n2 PEDI BIRTH\n2 STAT DISPROVEN", 'F1', true];
+        yield 'CRLF' => ["0 @I1@ INDI\r\n1 FAMC @F1@\r\n2 STAT DISPROVEN\r\n", 'F1', true];
+        yield 'other family' => ["0 @I1@ INDI\n1 FAMC @F1@\n2 STAT DISPROVEN\n1 FAMC @F10@\n2 STAT PROVEN", 'F10', false];
+        yield 'nested status' => ["0 @I1@ INDI\n1 FAMC @F1@\n2 NOTE refuted\n3 STAT DISPROVEN", 'F1', false];
+        yield 'other fact' => ["0 @I1@ INDI\n1 FAMC @F1@\n1 BIRT\n2 STAT DISPROVEN", 'F1', false];
+        yield 'challenged' => ["0 @I1@ INDI\n1 FAMC @F1@\n2 STAT CHALLENGED", 'F1', false];
+        yield 'longer status is not the GEDCOM token' => ["0 @I1@ INDI\n1 FAMC @F1@\n2 STAT DISPROVENSOMETHING", 'F1', false];
+    }
+
+    #[Test]
+    #[DataProvider('childLinkStatuses')]
+    public function detectsOnlyDirectDisprovenStatusOnTheMatchingFamily(string $gedcom, string $family, bool $expected): void
+    {
+        self::assertSame($expected, GedcomScanner::hasDisprovenChildLink($gedcom, $family));
+    }
+
     /**
      * @return iterable<string, array{0: string, 1: list<string>, 2: bool}>
      */

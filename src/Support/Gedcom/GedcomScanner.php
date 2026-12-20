@@ -51,6 +51,24 @@ final readonly class GedcomScanner
     }
 
     /**
+     * Whether this individual explicitly disproves the connection to one
+     * family. Only a direct STAT line in that FAMC block belongs to the link;
+     * a status on an event, on another FAMC or under a note does not.
+     *
+     * @param string $gedcom     Individual record to read
+     * @param string $familyXref Target family xref, without GEDCOM delimiters
+     */
+    public static function hasDisprovenChildLink(string $gedcom, string $familyXref): bool
+    {
+        $family = preg_quote($familyXref, '/');
+
+        return preg_match(
+            '/(?:^|\r?\n)1 FAMC @' . $family . '@[ \t]*(?:\r?\n(?:[2-9]|[1-9][0-9]+) [^\r\n]*+)*?\r?\n2 STAT DISPROVEN[ \t]*(?=\r?\n|$)/',
+            $gedcom,
+        ) === 1;
+    }
+
+    /**
      * True when the GEDCOM blob contains `\n1 <tag>` for any tag in the list,
      * anchored so substring tags (e.g. `DIV` vs `DIVF`) cannot collide.
      *
