@@ -200,6 +200,96 @@ jest.unstable_mockModule("d3-geo", () => ({
 
 const { renderWidgets } = await import("../modules/index.js");
 
+describe.each([
+    { widgetType: "sankey-flow", Widget: SankeyFlow, drawSpy: sankeyFlowDrawSpy },
+    { widgetType: "heatmap", Widget: Heatmap, drawSpy: heatmapDrawSpy },
+])("$widgetType width changes", ({ widgetType, Widget, drawSpy }) => {
+    let observer;
+    let host;
+    let width;
+    const relayout = jest.fn();
+    const createObserver = jest.fn((callback) => {
+        observer = {
+            notify: () => callback([{ target: host }]),
+            observe: jest.fn(),
+            unobserve: jest.fn(),
+            disconnect: jest.fn(),
+        };
+
+        return observer;
+    });
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        createObserver.mockClear();
+        drawSpy.mockClear();
+        relayout.mockClear();
+        document.body.innerHTML = `<div data-widget="${widgetType}"></div>`;
+        host = document.body.firstElementChild;
+        width = 720;
+        Object.defineProperty(host, "clientWidth", { get: () => width });
+        window.ResizeObserver = createObserver;
+        Widget.prototype.relayout = relayout;
+    });
+
+    afterEach(() => {
+        delete Widget.prototype.relayout;
+        delete window.ResizeObserver;
+        document.body.innerHTML = "";
+        jest.useRealTimers();
+    });
+
+    test("ignores height-only and sub-threshold signals, then coalesces width changes", () => {
+        const { disconnect } = renderWidgets(document.body);
+        expect(observer.observe).toHaveBeenCalledWith(host);
+
+        observer.notify(); // ResizeObserver also reports height-only changes.
+        width += 1;
+        observer.notify();
+        jest.advanceTimersByTime(100);
+        expect(relayout).not.toHaveBeenCalled();
+
+        width = 500;
+        observer.notify();
+        jest.advanceTimersByTime(60);
+        width = 450;
+        observer.notify();
+        jest.advanceTimersByTime(60);
+        expect(relayout).not.toHaveBeenCalled();
+        observer.notify(); // Same width must not restart the debounce.
+        jest.advanceTimersByTime(25);
+        expect(relayout).toHaveBeenCalledTimes(1);
+        expect(drawSpy).toHaveBeenCalledTimes(1);
+        disconnect();
+    });
+
+    test("cancels the queued work on teardown or when a host detaches", () => {
+        const first = renderWidgets(document.body);
+        width = 480;
+        observer.notify();
+        first.disconnect();
+        expect(observer.disconnect).toHaveBeenCalledTimes(1);
+        jest.advanceTimersByTime(100);
+        expect(relayout).not.toHaveBeenCalled();
+
+        const second = renderWidgets(document.body);
+        width = 440;
+        observer.notify();
+        host.remove();
+        jest.advanceTimersByTime(100);
+        expect(relayout).not.toHaveBeenCalled();
+        expect(observer.unobserve).toHaveBeenCalledWith(host);
+        second.disconnect();
+    });
+
+    test("does not observe an older widget without the public relayout capability", () => {
+        delete Widget.prototype.relayout;
+        renderWidgets(document.body).disconnect();
+        expect(drawSpy).toHaveBeenCalledTimes(1);
+        expect(createObserver).not.toHaveBeenCalled();
+    });
+});
+
 describe("renderWidgets", () => {
     beforeEach(() => {
         donutDrawSpy.mockClear();
