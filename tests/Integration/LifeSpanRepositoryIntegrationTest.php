@@ -1253,6 +1253,10 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         // Sex/century means: one BCE category, both sexes above the floor.
         $means = $repository->averageLifespanBySexAndCentury();
         self::assertSame([$bceLabel], $means->categories);
+        self::assertEquals(
+            (object) ['1st cent. BCE' => "1st cent.\nBCE"],
+            $means->jsonSerialize()['axisLabels'] ?? null,
+        );
         $maleTooltip = PayloadNarrowing::seriesAt($means, 0)->tooltips[0]
             ?? self::fail('Expected a male-cohort tooltip');
         self::assertStringContainsString('n = 18', $maleTooltip);

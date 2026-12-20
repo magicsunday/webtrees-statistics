@@ -855,7 +855,9 @@ final class LifeSpanRepository
             )
         );
 
-        foreach (CenturySpan::covering($qualifying) as $century) {
+        $axis = CenturySpan::covering($qualifying);
+
+        foreach ($axis as $century) {
             $perSex = $cohorts[$century] ?? ['M' => ['sum' => 0, 'n' => 0], 'F' => ['sum' => 0, 'n' => 0]];
 
             $categories[] = CenturyName::compactLabel($century);
@@ -907,6 +909,7 @@ final class LifeSpanRepository
                     class: 'female',
                 ),
             ],
+            axisLabels: CenturyName::compactAxisLabels($axis),
         );
     }
 

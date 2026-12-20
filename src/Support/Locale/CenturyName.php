@@ -14,7 +14,10 @@ namespace MagicSunday\Webtrees\Statistic\Support\Locale;
 use Fisharebest\Webtrees\I18N;
 
 use function abs;
+use function count;
+use function explode;
 use function intdiv;
+use function preg_replace;
 use function str_contains;
 use function strip_tags;
 
@@ -148,6 +151,64 @@ final readonly class CenturyName
             I18N::translate('Century'),
             I18N::translate('%s cent.', $ordinal),
         );
+    }
+
+    /**
+     * Optional display-only captions for a line chart's century ticks. The
+     * unsplit category remains the key used by points and tooltips.
+     *
+     * @param list<int> $centuries The signed centuries on the axis
+     *
+     * @return array<string, string>
+     */
+    public static function compactAxisLabels(array $centuries): array
+    {
+        $labels = [];
+
+        foreach ($centuries as $century) {
+            if ($century >= 0) {
+                continue;
+            }
+
+            $label = self::bceAxisLabel(self::compactLabel(-$century));
+
+            if ($label !== null) {
+                $labels[self::compactLabel($century)] = $label;
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Split at the translation's argument boundary, not at a word or at a
+     * known era-marker spelling. If the catalogue puts other text on both
+     * sides of the century, leave the original one-line tick in place.
+     */
+    private static function bceAxisLabel(string $century): ?string
+    {
+        $placeholder = "\u{E000}";
+        $parts       = explode($placeholder, I18N::translate('%s BCE', $placeholder), 3);
+
+        if (count($parts) !== 2) {
+            return null;
+        }
+
+        [$prefix, $suffix] = $parts;
+
+        if ($prefix === '') {
+            $era = preg_replace('/^\h+/u', '', $suffix);
+
+            return ($era === null) || ($era === '') ? null : $century . "\n" . $era;
+        }
+
+        if ($suffix === '') {
+            $era = preg_replace('/\h+$/uD', '', $prefix);
+
+            return ($era === null) || ($era === '') ? null : $era . "\n" . $century;
+        }
+
+        return null;
     }
 
     /**

@@ -439,6 +439,10 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
             [CenturyName::compactLabel(-1)],
             $result->categories,
         );
+        self::assertEquals(
+            (object) ['1st cent. BCE' => "1st cent.\nBCE"],
+            $result->jsonSerialize()['axisLabels'] ?? null,
+        );
         $series = PayloadNarrowing::firstSeries($result);
         self::assertSame('Twins', $series->name);
         $twinsBce = $series->values[0] ?? self::fail('Twins series is missing its BCE value');
@@ -470,6 +474,10 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(
             array_map(CenturyName::compactLabel(...), [-1, ...range(1, 20)]),
             $result->categories,
+        );
+        self::assertEquals(
+            (object) ['1st cent. BCE' => "1st cent.\nBCE"],
+            $result->jsonSerialize()['axisLabels'] ?? null,
         );
         $series = PayloadNarrowing::firstSeries($result);
         self::assertSame(array_fill(0, 19, null), array_slice($series->values, 1, -1));

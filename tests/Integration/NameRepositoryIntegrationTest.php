@@ -264,6 +264,10 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
         $result = $this->repository($tree)->sameSexNamePassdownByCentury();
 
         self::assertSame([CenturyName::compactLabel(-1)], $result->categories);
+        self::assertEquals(
+            (object) ['1st cent. BCE' => "1st cent.\nBCE"],
+            $result->jsonSerialize()['axisLabels'] ?? null,
+        );
 
         $fatherSon      = PayloadNarrowing::firstSeries($result);
         $motherDaughter = PayloadNarrowing::seriesAt($result, 1);

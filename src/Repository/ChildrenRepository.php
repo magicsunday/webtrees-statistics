@@ -418,7 +418,9 @@ final class ChildrenRepository
         $tooltips      = [];
         $tooltipLabels = [];
 
-        foreach (CenturySpan::covering($qualifying) as $century) {
+        $axis = CenturySpan::covering($qualifying);
+
+        foreach ($axis as $century) {
             $childCounts     = $perCentury[$century] ?? [];
             $familyCount     = count($childCounts);
             $categories[]    = CenturyName::compactLabel($century);
@@ -456,6 +458,7 @@ final class ChildrenRepository
                     tooltipLabels: $tooltipLabels,
                 ),
             ],
+            axisLabels: CenturyName::compactAxisLabels($axis),
         );
     }
 
@@ -682,6 +685,7 @@ final class ChildrenRepository
         return new LineChartPayload(
             categories: $categories,
             series: $series,
+            axisLabels: CenturyName::compactAxisLabels($axis),
         );
     }
 

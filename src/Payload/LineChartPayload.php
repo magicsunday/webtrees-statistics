@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Payload;
 
 use Closure;
+use JsonSerializable;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 
 /**
@@ -20,22 +21,39 @@ use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
  * or more named lines. Every series's `values` array must align positionally
  * with the `categories` list.
  *
- * Serialises to `{categories: list<string>, series: list<LineChartSeries>}`.
+ * The optional axisLabels map only changes tick captions, not the categories
+ * consumed by tooltips and accessible point names.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
  * @link    https://github.com/magicsunday/webtrees-statistics/
  */
-final readonly class LineChartPayload
+final readonly class LineChartPayload implements JsonSerializable
 {
     /**
      * @param list<string>          $categories X-axis labels in display order
      * @param list<LineChartSeries> $series     One or more named lines whose `values` align with `$categories`
+     * @param array<string, string> $axisLabels Optional tick captions keyed by the original category
      */
     public function __construct(
         public array $categories,
         public array $series,
+        private array $axisLabels = [],
     ) {
+    }
+
+    /**
+     * @return array{categories: list<string>, series: list<LineChartSeries>, axisLabels?: object}
+     */
+    public function jsonSerialize(): array
+    {
+        $data = ['categories' => $this->categories, 'series' => $this->series];
+
+        if ($this->axisLabels !== []) {
+            $data['axisLabels'] = (object) $this->axisLabels;
+        }
+
+        return $data;
     }
 
     /**

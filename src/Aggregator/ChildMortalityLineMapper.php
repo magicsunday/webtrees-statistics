@@ -45,13 +45,14 @@ final readonly class ChildMortalityLineMapper
     public static function toLineChartPayload(array $entries): LineChartPayload
     {
         $byCentury = array_column($entries, null, 'century');
+        $axis      = CenturySpan::covering(array_column($entries, 'century'));
 
         $categories    = [];
         $values        = [];
         $tooltips      = [];
         $tooltipLabels = [];
 
-        foreach (CenturySpan::covering(array_column($entries, 'century')) as $century) {
+        foreach ($axis as $century) {
             $entry           = $byCentury[$century] ?? null;
             $categories[]    = CenturyName::compactLabel($century);
             $values[]        = $entry['rate'] ?? null;
@@ -76,6 +77,7 @@ final readonly class ChildMortalityLineMapper
                     tooltipLabels: $tooltipLabels,
                 ),
             ],
+            axisLabels: CenturyName::compactAxisLabels($axis),
         );
     }
 }
