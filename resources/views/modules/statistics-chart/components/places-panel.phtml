@@ -57,6 +57,7 @@ $activeView = $views[0]['view'] ?? '';
             $map = Widget::geoMap($module, $view['mapIdentifier'])
                 ->withData($view['raw'])
                 ->withAccent($view['accent'] ?? null)
+                ->with('legendLabel', $view['label'])
                 ->render();
             ?>
             <div class="wt-stat-places-panel<?php echo ($view['view'] === $activeView) ? ' is-active' : ''; ?>"

@@ -13,17 +13,21 @@ use Fisharebest\Webtrees\I18N;
 use MagicSunday\Webtrees\Statistic\View\WidgetJson;
 
 /**
- * @var string                                                     $identifier Host element id
- * @var array<int, array{code: string, label: string, count: int}> $data
- * @var string|null                                                $accent     Optional CSS colour string (e.g. `var(--sage)`)
- *                                                                 for the country-fill scale. Falls back to the
- *                                                                 chart-lib blues palette when omitted.
+ * @var string                                                   $identifier  Host element id
+ * @var array<int, array{code: string, label: string, count: int}> $data        Country rows
+ * @var string|null                                              $accent      Optional CSS colour for the scale (e.g. `var(--sage)`).
+ * @var string|null                                              $legendLabel Localised caption for the raw count scale.
  */
-$accent ??= null;
+$accent      ??= null;
+$legendLabel ??= null;
 $options = ['width' => 900, 'height' => 510];
 
 if ($accent !== null) {
     $options['accent'] = $accent;
+}
+
+if ($legendLabel !== null) {
+    $options['legendLabel'] = $legendLabel;
 }
 ?>
 <div id="<?php echo e($identifier); ?>"
