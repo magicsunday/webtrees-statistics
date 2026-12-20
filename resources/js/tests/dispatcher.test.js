@@ -200,7 +200,10 @@ jest.unstable_mockModule("d3-geo", () => ({
 
 const { renderWidgets } = await import("../modules/index.js");
 
-describe("Sankey width changes", () => {
+describe.each([
+    { widgetType: "sankey-flow", Widget: SankeyFlow, drawSpy: sankeyFlowDrawSpy },
+    { widgetType: "heatmap", Widget: Heatmap, drawSpy: heatmapDrawSpy },
+])("$widgetType width changes", ({ widgetType, Widget, drawSpy }) => {
     let observer;
     let host;
     let width;
@@ -219,18 +222,18 @@ describe("Sankey width changes", () => {
     beforeEach(() => {
         jest.useFakeTimers();
         createObserver.mockClear();
-        sankeyFlowDrawSpy.mockClear();
+        drawSpy.mockClear();
         relayout.mockClear();
-        document.body.innerHTML = '<div data-widget="sankey-flow"></div>';
+        document.body.innerHTML = `<div data-widget="${widgetType}"></div>`;
         host = document.body.firstElementChild;
         width = 720;
         Object.defineProperty(host, "clientWidth", { get: () => width });
         window.ResizeObserver = createObserver;
-        SankeyFlow.prototype.relayout = relayout;
+        Widget.prototype.relayout = relayout;
     });
 
     afterEach(() => {
-        delete SankeyFlow.prototype.relayout;
+        delete Widget.prototype.relayout;
         delete window.ResizeObserver;
         document.body.innerHTML = "";
         jest.useRealTimers();
@@ -256,7 +259,7 @@ describe("Sankey width changes", () => {
         observer.notify(); // Same width must not restart the debounce.
         jest.advanceTimersByTime(25);
         expect(relayout).toHaveBeenCalledTimes(1);
-        expect(sankeyFlowDrawSpy).toHaveBeenCalledTimes(1);
+        expect(drawSpy).toHaveBeenCalledTimes(1);
         disconnect();
     });
 
@@ -279,10 +282,10 @@ describe("Sankey width changes", () => {
         second.disconnect();
     });
 
-    test("does not observe an older Sankey without the public relayout capability", () => {
-        delete SankeyFlow.prototype.relayout;
+    test("does not observe an older widget without the public relayout capability", () => {
+        delete Widget.prototype.relayout;
         renderWidgets(document.body).disconnect();
-        expect(sankeyFlowDrawSpy).toHaveBeenCalledTimes(1);
+        expect(drawSpy).toHaveBeenCalledTimes(1);
         expect(createObserver).not.toHaveBeenCalled();
     });
 });

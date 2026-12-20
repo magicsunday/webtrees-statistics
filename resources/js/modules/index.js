@@ -32,7 +32,7 @@ import {
 } from "@magicsunday/webtrees-chart-lib/widgets";
 
 import { createRevealController } from "./reveal.js";
-import { createSankeyRelayoutController } from "./sankey-relayout.js";
+import { createChartRelayoutController } from "./chart-relayout.js";
 
 // Fallback only. The real URL is resolved server-side and handed over on the
 // page root, because the module's route name derives from the installation
@@ -238,7 +238,7 @@ export function renderWidgets(root) {
 
     // Created before the draw pass, so a reduced-motion switch is heard from the start.
     const reveal = createRevealController();
-    const sankeyRelayout = createSankeyRelayoutController();
+    const chartRelayout = createChartRelayoutController();
 
     /**
      * Draw a single widget node and collect its rendered instance.
@@ -248,7 +248,8 @@ export function renderWidgets(root) {
      * @returns {void}
      */
     const renderNode = (node) => {
-        const widget = WIDGETS[node.dataset.widget ?? ""];
+        const widgetType = node.dataset.widget ?? "";
+        const widget = WIDGETS[widgetType];
 
         if (widget === undefined) {
             return;
@@ -304,8 +305,8 @@ export function renderWidgets(root) {
         } else if (instance !== null && instance !== undefined) {
             widgets.push(instance);
             reveal.queue(node, instance);
-            if (node.dataset.widget === "sankey-flow") {
-                sankeyRelayout.observe(node, instance);
+            if (widgetType === "sankey-flow" || widgetType === "heatmap") {
+                chartRelayout.observe(node, instance);
             }
         }
     };
@@ -328,7 +329,7 @@ export function renderWidgets(root) {
     return {
         widgets,
         disconnect() {
-            sankeyRelayout.disconnect();
+            chartRelayout.disconnect();
             reveal.disconnect();
         },
     };

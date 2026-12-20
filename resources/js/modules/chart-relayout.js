@@ -14,25 +14,25 @@ const RESIZE_DELAY = 80;
  *     notifiedWidth: number,
  *     relayout: () => void,
  *     timer: number|undefined
- * }} ObservedSankey
+ * }} ObservedChart
  */
 
 /**
  * Use the same host width the widget draws from. A single observer is shared
- * by all compatible Sankeys in the tab; current chart-lib bundles without
+ * by the opted-in, compatible widgets in the tab; chart-lib bundles without
  * the relayout capability don't allocate it.
  *
  * @returns {{observe: (node: HTMLElement, widget: unknown) => void, disconnect: () => void}}
  */
-export function createSankeyRelayoutController() {
-    /** @type {Map<Element, ObservedSankey>} */
+export function createChartRelayoutController() {
+    /** @type {Map<Element, ObservedChart>} */
     const observed = new Map();
     /** @type {ResizeObserver|undefined} */
     let observer;
 
     /**
      * @param {Element} node
-     * @param {ObservedSankey} state
+     * @param {ObservedChart} state
      */
     const release = (node, state) => {
         window.clearTimeout(state.timer);
