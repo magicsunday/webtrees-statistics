@@ -11,8 +11,10 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
+use MagicSunday\Webtrees\Statistic\Repository\CountryRepository;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
@@ -85,6 +87,39 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
         $anomaly = $result[0];
         self::assertSame(1915, $anomaly->year);
         self::assertSame(['First World War (1914–1918)'], $anomaly->events);
+    }
+
+    /**
+     * With only the place index removed, the map loses its 12 German death
+     * places while the spike still has the same 12 deaths and annotation.
+     * Both repositories run over the same disposable fixture.
+     */
+    #[Test]
+    public function deathCountryComparisonDistinguishesTheTwoPaths(): void
+    {
+        $tree      = $this->importFixtureTree('mortality-events.ged');
+        $countries = new CountryRepository($tree, new IsoCountryMap());
+
+        $indexed = $countries->countByCountry('DEAT');
+
+        self::assertCount(1, $indexed);
+        self::assertSame('DE', $indexed[0]['code']);
+        self::assertSame(12, $indexed[0]['count']);
+
+        $indexedAnomalies = $this->repository($tree)->mortalityAnomalies();
+
+        self::assertCount(1, $indexedAnomalies);
+        self::assertSame(1915, $indexedAnomalies[0]->year);
+        self::assertSame(12, $indexedAnomalies[0]->deaths);
+        self::assertSame(['First World War (1914–1918)'], $indexedAnomalies[0]->events);
+
+        DB::table('placelinks')->where('pl_file', '=', $tree->id())->delete();
+
+        self::assertSame([], $countries->countByCountry('DEAT'));
+
+        $unindexedAnomalies = $this->repository($tree)->mortalityAnomalies();
+
+        self::assertEquals($indexedAnomalies, $unindexedAnomalies);
     }
 
     /**
