@@ -32,6 +32,7 @@ import {
 } from "@magicsunday/webtrees-chart-lib/widgets";
 
 import { createRevealController } from "./reveal.js";
+import { createSankeyRelayoutController } from "./sankey-relayout.js";
 
 // Fallback only. The real URL is resolved server-side and handed over on the
 // page root, because the module's route name derives from the installation
@@ -228,7 +229,7 @@ function reportWidgetFailure(node, error) {
  *
  * @returns {{widgets: Array<object>, disconnect: () => void}}
  *          The rendered widget instances and a teardown that disconnects the
- *          reveal observer and drops the reduced-motion listener.
+ *          reveal and resize observers and drops the reduced-motion listener.
  */
 export function renderWidgets(root) {
     const nodes = /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-widget]"));
@@ -237,6 +238,7 @@ export function renderWidgets(root) {
 
     // Created before the draw pass, so a reduced-motion switch is heard from the start.
     const reveal = createRevealController();
+    const sankeyRelayout = createSankeyRelayoutController();
 
     /**
      * Draw a single widget node and collect its rendered instance.
@@ -302,6 +304,9 @@ export function renderWidgets(root) {
         } else if (instance !== null && instance !== undefined) {
             widgets.push(instance);
             reveal.queue(node, instance);
+            if (node.dataset.widget === "sankey-flow") {
+                sankeyRelayout.observe(node, instance);
+            }
         }
     };
 
@@ -320,7 +325,13 @@ export function renderWidgets(root) {
     initPopovers(root);
     initPlacesPanelTabs(root);
 
-    return { widgets, disconnect: reveal.disconnect };
+    return {
+        widgets,
+        disconnect() {
+            sankeyRelayout.disconnect();
+            reveal.disconnect();
+        },
+    };
 }
 
 /**
