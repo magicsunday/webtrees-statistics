@@ -28,6 +28,8 @@ use PHPUnit\Framework\Attributes\Test;
 use function array_column;
 use function array_flip;
 use function array_map;
+use function array_reverse;
+use function array_unique;
 use function count;
 use function implode;
 use function sprintf;
@@ -57,10 +59,16 @@ final class PartnershipReachRepositoryIntegrationTest extends AbstractIntegratio
     #[Test]
     public function summaryMatchesAcceptanceFixture(): void
     {
-        $tree   = $this->importFixtureTree('partner-chains.ged');
-        $result = $this->repository($tree)->summary();
+        $tree           = $this->importFixtureTree('partner-chains.ged');
+        $partnershipMap = new PartnershipMapRepository($tree);
+        $result         = (new PartnershipReachRepository(
+            $tree,
+            $partnershipMap,
+            new GenerationDepthRepository($tree, new ParentMapRepository($tree)),
+        ))->summary();
 
         self::assertInstanceOf(PartnershipReachReport::class, $result);
+        $this->assertAcceptanceGraph($partnershipMap->build(), array_column($result->chain, 'xref'));
 
         self::assertSame(15, $result->longestChainLength, 'longest partnership chain through the cluster = 15 people');
         self::assertSame(15, $result->breadthChain);
@@ -97,6 +105,42 @@ final class PartnershipReachRepositoryIntegrationTest extends AbstractIntegratio
         // that counts is the lower bound.
         self::assertContains($result->group->hubId, $this->nodeXrefs($result));
         self::assertSame(1893, $result->group->medianYear, 'lower median of the visible lower-bound years');
+    }
+
+    /**
+     * Verify the acceptance fixture's full graph and that the reported chain
+     * is a real simple path in it, without importing the same tree again.
+     *
+     * @param array<array-key, list<string>> $adjacency Map of each person to their partners
+     * @param list<string>                  $chain     Xrefs on the reported longest path
+     */
+    private function assertAcceptanceGraph(array $adjacency, array $chain): void
+    {
+        $components = PartnershipChains::components($adjacency);
+
+        self::assertSame([41, 11], array_map(count(...), $components));
+        self::assertCount(15, array_unique($chain), 'the chain visits 15 distinct people');
+
+        $previous = null;
+
+        foreach ($chain as $person) {
+            if ($previous !== null) {
+                $neighbours = $adjacency[$previous] ?? self::fail($previous . ' has no adjacency entry');
+
+                self::assertContains(
+                    $person,
+                    $neighbours,
+                    $previous . ' and ' . $person . ' must be a married couple',
+                );
+            }
+
+            $previous = $person;
+        }
+
+        // Reverse both the node seed order and each node's partner order.
+        $reversed = array_map(array_reverse(...), array_reverse($adjacency, true));
+
+        self::assertSame(PartnershipChains::longestChain($adjacency), PartnershipChains::longestChain($reversed));
     }
 
     /**
