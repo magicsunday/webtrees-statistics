@@ -319,7 +319,6 @@ $tabs = [
         'getAverageLifespanBySexAndCentury' => fn () => $statistic->getAverageLifespanBySexAndCentury(),
         'getSurvivalCurveByCentury'         => fn () => $statistic->getSurvivalCurveByCentury(),
         'getLivingByAgeBand'                => fn () => $statistic->getLivingByAgeBand(),
-        'getChildMortalitySummary'          => fn () => $statistic->getChildMortalitySummary(),
         'getChildMortalityByBirthCentury'   => fn () => $statistic->getChildMortalityByBirthCentury(),
         'getMortalityAnomalies'             => fn () => $statistic->getMortalityAnomalies(),
         'getTotalDeathCauses'               => fn () => $statistic->getTotalDeathCauses(),

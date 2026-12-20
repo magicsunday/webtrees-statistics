@@ -59,7 +59,6 @@ $livingByAgeBand         = $statistic->getLivingByAgeBand();
 $topDeathCauses          = $statistic->getTopDeathCauses(10);
 $totalDeathCauses        = $statistic->getTotalDeathCauses();
 $winterPeakScore         = $statistic->getDeathWinterPeakScore();
-$childMortality          = $statistic->getChildMortalitySummary();
 $childMortalityByCentury = $statistic->getChildMortalityByBirthCentury();
 $lifespanBySexCentury    = $statistic->getAverageLifespanBySexAndCentury();
 $survivalByCentury       = $statistic->getSurvivalCurveByCentury();
@@ -572,7 +571,7 @@ echo Card::for($module, I18N::translate('Child mortality (under 5)'))
     ->withInfo($childMortalityExplanation)
     ->withSpan(8)
     ->withBodyHtml(
-        (($childMortality === null) || ($childMortalityPayload->categories === []))
+        ($childMortalityPayload->categories === [])
             ? EmptyStatePlaceholder::render()
             : Widget::lineChart($module, 'child-mortality-century-line')
                  ->withData($childMortalityPayload)

@@ -18,7 +18,6 @@ use MagicSunday\Webtrees\Statistic\Enum\Sex;
 use MagicSunday\Webtrees\Statistic\Model\Family\SexRatioAnomaly;
 use MagicSunday\Webtrees\Statistic\Model\Family\SiblingDeathCluster;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
-use MagicSunday\Webtrees\Statistic\Model\Metric\ChildMortalitySummary;
 use MagicSunday\Webtrees\Statistic\Model\Metric\EndogamyRate;
 use MagicSunday\Webtrees\Statistic\Model\Metric\IslandSummary;
 use MagicSunday\Webtrees\Statistic\Model\Metric\PlaceDispersionSummary;
@@ -657,16 +656,6 @@ final readonly class Statistic
     public function getMigrationDistanceDistribution(): array
     {
         return $this->placeDispersionRepository->getMigrationDistanceDistribution();
-    }
-
-    /**
-     * Tree-wide under-5 child mortality summary: count of individuals with both
-     * BIRT + DEAT julian-days, count that died before age five, and the
-     * percentage. Null when no BIRT+DEAT pair exists.
-     */
-    public function getChildMortalitySummary(): ?ChildMortalitySummary
-    {
-        return $this->childMortalityRepository->summary();
     }
 
     /**
