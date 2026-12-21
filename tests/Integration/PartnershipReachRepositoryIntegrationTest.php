@@ -112,7 +112,7 @@ final class PartnershipReachRepositoryIntegrationTest extends AbstractIntegratio
      * is a real simple path in it, without importing the same tree again.
      *
      * @param array<array-key, list<string>> $adjacency Map of each person to their partners
-     * @param list<string>                  $chain     Xrefs on the reported longest path
+     * @param list<string>                   $chain     Xrefs on the reported longest path
      */
     private function assertAcceptanceGraph(array $adjacency, array $chain): void
     {

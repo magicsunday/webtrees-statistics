@@ -56,7 +56,7 @@ final class RateCardOptionsIntegrationTest extends AbstractIntegrationTestCase
         yield 'multiple-birth rate' => ['getFamilyAction', ['multiple-birth-rate-line' => false]];
         yield 'child mortality and birth count' => ['getLifeSpanAction', [
             'child-mortality-century-line' => false,
-            'births-decade-line'          => true,
+            'births-decade-line'           => true,
         ]];
         yield 'survival curve' => ['getLifeSpanAction', ['survival-curve' => false]];
         yield 'name passdown' => ['getNamesAction', ['same-sex-name-passdown-line' => false]];
@@ -91,6 +91,7 @@ final class RateCardOptionsIntegrationTest extends AbstractIntegrationTestCase
      * Render and parse the requested tab for the generated tree.
      *
      * @param string $action Tab action of the module that renders the cards
+     *
      * @return DOMDocument The parsed tab
      */
     private function renderTabDocument(string $action): DOMDocument
