@@ -54,8 +54,8 @@ $columns = [
                 <div class="wt-stat-marriage-extremes-row">
                     <div class="wt-stat-marriage-extremes-main">
                         <div class="wt-stat-marriage-extremes-couple"><?php echo e($marriage->label); ?></div>
-                        <?php // Always render the reason line — empty when the end-cause is
-                              // suppressed for privacy — so every row reserves the same height
+                        <?php // Always render the reason line, even with no end cause, so
+                              // every row reserves the same height
                               // and the column does not jump.?>
                         <div class="wt-stat-marriage-extremes-reason"><?php echo e(match ($marriage->endReason) {
                             MarriageEndReason::Divorce => I18N::translate('ended by divorce'),

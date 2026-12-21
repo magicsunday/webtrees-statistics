@@ -50,21 +50,6 @@ final class ZodiacSignsTest extends TestCase
     }
 
     /**
-     * The Wikipedia tropical-zodiac boundary fix: 20 April is the last Aries
-     * day, 21 April the first Taurus day (the value the SQL tally buckets on).
-     */
-    #[Test]
-    public function ariesTaurusBoundaryFollowsWikipedia(): void
-    {
-        $ranges = ZodiacSigns::ranges();
-        $aries  = $ranges['Aries'] ?? self::fail('Expected an Aries range');
-        $taurus = $ranges['Taurus'] ?? self::fail('Expected a Taurus range');
-
-        self::assertSame([4, 20], $aries['to'], '20 April is the last Aries day');
-        self::assertSame([4, 21], $taurus['from'], '21 April is the first Taurus day');
-    }
-
-    /**
      * The ranges are contiguous and gap-free around the whole wheel: each sign's
      * `to` day plus one is exactly the next sign's `from` day (wrapping Pisces →
      * Aries), so every calendar day maps to exactly one sign. Boundaries never

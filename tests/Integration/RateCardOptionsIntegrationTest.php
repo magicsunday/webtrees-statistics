@@ -35,7 +35,8 @@ use const JSON_THROW_ON_ERROR;
  * The rendered rate cards publish their look in the `data-options` the chart
  * library reads. A rate or a mean is a line, and the line chart fills the area
  * under a single series unless its card switches that off, while the number of
- * series of a card can depend on the tree.
+ * series of a card can depend on the tree. Count cards deliberately keep the
+ * area to distinguish them from rates and means.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -44,41 +45,56 @@ use const JSON_THROW_ON_ERROR;
 final class RateCardOptionsIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
-     * @return iterable<string, array{string, string}>
+     * Scenarios cover line-only rate and mean cards plus one filled count chart.
+     *
+     * @return iterable<string, array{string, array<string, bool>}>
      */
-    public static function rateCards(): iterable
+    public static function lineCards(): iterable
     {
-        yield 'average family size' => ['getFamilyAction', 'average-family-size-line'];
-        yield 'divorce rate' => ['getFamilyAction', 'divorce-cohort-line'];
-        yield 'multiple-birth rate' => ['getFamilyAction', 'multiple-birth-rate-line'];
-        yield 'child mortality' => ['getLifeSpanAction', 'child-mortality-century-line'];
-        yield 'survival curve' => ['getLifeSpanAction', 'survival-curve'];
-        yield 'name passdown' => ['getNamesAction', 'same-sex-name-passdown-line'];
+        yield 'average family size' => ['getFamilyAction', ['average-family-size-line' => false]];
+        yield 'divorce rate' => ['getFamilyAction', ['divorce-cohort-line' => false]];
+        yield 'multiple-birth rate' => ['getFamilyAction', ['multiple-birth-rate-line' => false]];
+        yield 'child mortality and birth count' => ['getLifeSpanAction', [
+            'child-mortality-century-line' => false,
+            'births-decade-line'           => true,
+        ]];
+        yield 'survival curve' => ['getLifeSpanAction', ['survival-curve' => false]];
+        yield 'name passdown' => ['getNamesAction', ['same-sex-name-passdown-line' => false]];
     }
 
     /**
-     * Each rate card renders a chart host that switches the area off.
+     * Each card publishes the area option that the chart library reads.
      *
-     * @param string $action     Tab action of the module that renders the card
-     * @param string $identifier Element id of the chart host of the card
+     * @param string              $action   Tab action of the module that renders the cards
+     * @param array<string, bool> $showArea Expected fill options by chart host id
      */
     #[Test]
-    #[DataProvider('rateCards')]
-    public function aRateCardDrawsNoArea(string $action, string $identifier): void
+    #[DataProvider('lineCards')]
+    public function lineChartPublishesTheExpectedAreaOption(string $action, array $showArea): void
     {
-        self::assertFalse($this->chartOptions($action, $identifier)['showArea']);
+        $document = $this->renderTabDocument($action);
+
+        foreach ($showArea as $identifier => $expected) {
+            $host = $document->getElementById($identifier);
+
+            self::assertInstanceOf(DOMElement::class, $host, 'The card must render a chart host');
+            self::assertSame('line-chart', $host->getAttribute('data-widget'));
+
+            /** @var array{showArea: bool|null} $options */
+            $options = json_decode($host->getAttribute('data-options'), true, 512, JSON_THROW_ON_ERROR);
+
+            self::assertSame($expected, $options['showArea'], $identifier);
+        }
     }
 
     /**
-     * Render a tab for the generated tree and read the published options of one
-     * of its line charts.
+     * Render and parse the requested tab for the generated tree.
      *
-     * @param string $action     Tab action of the module that renders the card
-     * @param string $identifier Element id of the chart host of the card
+     * @param string $action Tab action of the module that renders the cards
      *
-     * @return array{showArea: bool|null}
+     * @return DOMDocument The parsed tab
      */
-    private function chartOptions(string $action, string $identifier): array
+    private function renderTabDocument(string $action): DOMDocument
     {
         $tree = $this->importGedcomTree('rate-cards', $this->rateCardGedcom());
 
@@ -96,21 +112,18 @@ final class RateCardOptionsIntegrationTest extends AbstractIntegrationTestCase
         /** @var callable(ServerRequestInterface):ResponseInterface $render */
         $render = [$module, $action];
 
-        $previous = libxml_use_internal_errors(true);
+        $html     = '<?xml encoding="UTF-8">' . $render($request)->getBody();
         $document = new DOMDocument();
-        $document->loadHTML('<?xml encoding="UTF-8">' . $render($request)->getBody());
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
+        $previous = libxml_use_internal_errors(true);
 
-        $host = $document->getElementById($identifier);
+        try {
+            $document->loadHTML($html);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
 
-        self::assertInstanceOf(DOMElement::class, $host, 'The card must render a chart host');
-        self::assertSame('line-chart', $host->getAttribute('data-widget'));
-
-        /** @var array{showArea: bool|null} $options */
-        $options = json_decode($host->getAttribute('data-options'), true, 512, JSON_THROW_ON_ERROR);
-
-        return $options;
+        return $document;
     }
 
     /**

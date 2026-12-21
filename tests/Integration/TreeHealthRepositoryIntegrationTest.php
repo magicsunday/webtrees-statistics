@@ -258,7 +258,7 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
 
         $lines[] = '0 TRLR';
 
-        $tree = $this->importGedcomTree('tree-health-marriage-' . strval(date('Y')), implode("\n", $lines));
+        $tree = $this->importGedcomTree('tree-health-marriage-coverage', implode("\n", $lines));
         $gaps = (new TreeHealthRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->missingEventGaps();
 
         $marrDate = $gaps['MARR_date'] ?? self::fail('Missing MARR_date gap row');

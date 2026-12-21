@@ -18,6 +18,8 @@ use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -122,23 +124,39 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
     /**
      * The duration path reads the members of the candidate families of a block
-     * together before it creates the families. The host reads the members of one
-     * family with at most a handful of bound ids, so a read that binds more ids
-     * than that is the preload of the block.
+     * together before it creates the families. A read that binds more ids than
+     * the largest family of this fixture, including the tree binding, cannot be
+     * a single-family member lookup.
      */
     #[Test]
     public function durationDistributionReadsTheMembersOfABlockTogether(): void
     {
         $tree = $this->importFixtureTree('marriage-duration-extremes.ged');
 
-        DB::connection()->flushQueryLog();
-        DB::connection()->enableQueryLog();
+        $familyCounts = TreeScope::table($tree, 'link')
+            ->whereIn('l_type', ['HUSB', 'WIFE', 'CHIL'])
+            ->groupBy('l_from')
+            ->selectRaw('COUNT(*) AS member_count')
+            ->get();
 
-        $this->repository($tree)->durationDistribution();
+        $mostMembers = 0;
 
-        $queries = DB::connection()->getQueryLog();
+        foreach ($familyCounts as $family) {
+            $mostMembers = max($mostMembers, RowCast::int($family, 'member_count'));
+        }
 
-        DB::connection()->disableQueryLog();
+        self::assertGreaterThan(0, $mostMembers, 'the fixture has family members');
+
+        $connection = DB::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            $this->repository($tree)->durationDistribution();
+            $queries = $connection->getQueryLog();
+        } finally {
+            $connection->disableQueryLog();
+        }
 
         $largestRead = 0;
 
@@ -148,7 +166,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             }
         }
 
-        self::assertGreaterThan(6, $largestRead, 'one read binds the members of several families');
+        self::assertGreaterThan($mostMembers + 1, $largestRead, 'one read binds more members than any single family in the fixture');
     }
 
     /**
@@ -636,10 +654,10 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(
             4,
             array_sum($result),
-            'F1 + F2 + F3 + F4 = 4 entries; without the GROUP BY F4 contributes 2 (one per FROM..TO DEAT bound) and the sum climbs to 5',
+            'Each family counts once, including F4 with a ranged death',
         );
-        self::assertSame(3, $result['30–39'] ?? 0, 'F1 + F3 + F4 land in 30-39 with MIN(husb_d.d_julianday1); a swap on F4 would peel one entry off');
-        self::assertSame(1, $result['40–49'] ?? 0, 'F2 ~44y; a MIN -> MAX swap on F4 husband DEAT would inflate this bucket to 2');
+        self::assertSame(3, $result['30–39'] ?? 0, 'F1, F3 and F4 land in 30–39 when F4 uses the lower bound of the death range');
+        self::assertSame(1, $result['40–49'] ?? 0, 'Only F2 lands in 40–49; using the upper bound for F4 would add a second entry');
     }
 
     /**
@@ -849,9 +867,11 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
     /**
      * The start and the end of a marriage come from the facts the viewer may see.
-     * In `marriage-end-visible-facts.ged` every couple married on 1 JAN 1900,
-     * except F4 (1960).
-     *  - F1 has a confidential divorce in 1910 and a visible one in 1920.
+     * In `marriage-end-visible-facts.ged` every couple has a wedding dated
+     * 1 JAN 1900 except F4 (1960) and F12 (1910).
+     *  - F1 has a visible undated divorce, a confidential one in 1910 and a
+     *    visible dated divorce in 1920. An undated visible divorce does not
+     *    exclude the marriage when another visible divorce has a date.
      *  - F2 has a visible undated divorce and a confidential one in 1905.
      *  - F3 ends at the confidential death of the husband in 1930, the wife died
      *    in 1940.
@@ -876,10 +896,6 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      *  - F12 married in 1910, its husband lists a death in 1905 before one in
      *    1920 and the wife died in 1950, so the first death listed falls before
      *    the wedding and the marriage ends at the death of the wife.
-     * The administrator sees every fact. A visitor sees F1 end at the visible
-     * divorce and F3, F6 and F8 at the visible death of the wife, while F2 ends at
-     * an unknown day, F4 is hidden, F5 has no marriage date and F11 has no end for
-     * that visitor.
      */
     #[Test]
     public function getMarriageDurationExtremesShowsTheAdministratorEveryFact(): void
@@ -909,8 +925,9 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
     /**
      * A visitor reads the same fixture as the administrator above through the
-     * facts webtrees shows to a visitor. It is a test of its own, so a fault that
-     * changes the administrator list does not hide a fault in the visitor list.
+     * facts webtrees shows to a visitor. F1 ends at the visible divorce and F3,
+     * F6 and F8 end at the visible death of the wife. F2 has no usable end,
+     * F4 is hidden, F5 has no visible wedding date and F11 has no visible end.
      */
     #[Test]
     public function getMarriageDurationExtremesShowsAVisitorOnlyTheVisibleFacts(): void
@@ -943,14 +960,21 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * A living couple's divorce is hidden from a visitor, and no death ends the
-     * marriage, so the marriage leaves the extremes for that visitor.
+     * The family of a living couple is hidden from a visitor. An administrator
+     * can see the same family and its dated divorce.
      */
     #[Test]
-    public function getMarriageDurationExtremesLeavesOutALivingCoupleWithAHiddenDivorce(): void
+    public function getMarriageDurationExtremesLeavesOutAHiddenLivingCouple(): void
     {
         $tree = $this->importFixtureTree('marriage-extremes-privacy-living.ged');
-        $this->actAsVisitorWithLivingHidden($tree);
+        $this->hideLivingPeople($tree);
+
+        self::assertSame(
+            [['F1', 15, MarriageEndReason::Divorce]],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'days'),
+        );
+
+        Auth::logout();
 
         self::assertSame([], $this->repository($tree)->getMarriageDurationExtremes()['shortest']);
     }

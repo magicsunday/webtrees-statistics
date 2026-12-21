@@ -997,10 +997,9 @@ final class LifeSpanRepository
      * payload behind the population-pyramid widget. Reuses the exact cohort
      * definition the box-plot sibling ({@see deathAgeDistributionByCentury()})
      * applies: one BIRT+DEAT pair per individual, birth-century classification,
-     * age in whole years, with individuals above the tree's plausibility ceiling left out. Zero-year
-     * lifespans are kept, like in the cohort-mean and box-plot metrics — an
-     * infant death belongs in the youngest band and carries real demographic
-     * signal in a pyramid.
+     * and age in whole years. Both cards leave out lifespans above the tree's
+     * plausibility ceiling and keep zero-year lifespans. An infant death
+     * belongs in the youngest band.
      *
      * Bands are emitted oldest-first (100+ at the top) so the chart reads as a
      * conventional pyramid with the youngest cohort at the base. Centuries with
