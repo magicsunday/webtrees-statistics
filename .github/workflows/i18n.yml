@@ -15,4 +15,4 @@ jobs:
             contents: read
         with:
             check-pipeline: true
-            node-image: ghcr.io/magicsunday/webtrees-docker-module-base:node24@sha256:24b7cf27bd42da2edb1f2b9e8fd4dbddbb673fe6cbc135b19dee23cbaef35c6d
+            node-image: ghcr.io/magicsunday/webtrees-docker-module-base:node24@sha256:6cdb9d319d239eedf8a2be92163ba40a43d4075b48a22bb76ec0cb4548d4a02f
