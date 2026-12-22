@@ -13,6 +13,8 @@ namespace MagicSunday\Webtrees\Statistic\Support\Database;
 
 use Illuminate\Database\Query\JoinClause;
 
+use function is_array;
+
 /**
  * Pure helper for the recurring `dates` table join the repositories use to
  * anchor a parent row (individual or family) to a BIRT, DEAT, MARR or DIV
@@ -56,6 +58,7 @@ final readonly class DateJoin
      * keeps every calendar and drops only the literal-zero sentinel of date-less
      * rows. Pass {@see JD_GREATER_THAN_ZERO} to require a positive julian day
      * instead, the guard then replaces the default and is not emitted twice.
+     * Pass a list of facts when the row of any of them may match.
      *
      * Pass `$requireFullDate = true` when the consumer evaluates the julian-day
      * diff day-precisely (same-day match, sub-year diffs, JD-sort within the
@@ -68,21 +71,29 @@ final readonly class DateJoin
      * the filter on its own. Equivalent to manually emitting
      * `->where($alias.'.d_day', '>', 0)->where($alias.'.d_mon', '>', 0)` at
      * every call site.
+     *
+     * @param string|list<string> $fact The fact, or the facts of which any may match
      */
     public static function on(
         JoinClause $join,
         string $alias,
         string $fileCol,
         string $gidCol,
-        string $fact,
+        string|array $fact,
         ?string $jdOperator = null,
         bool $requireFullDate = false,
     ): void {
         $join
             ->on($alias . '.d_file', '=', $fileCol)
-            ->on($alias . '.d_gid', '=', $gidCol)
-            ->where($alias . '.d_fact', '=', $fact)
-            ->where($alias . '.d_julianday1', $jdOperator ?? '<>', 0);
+            ->on($alias . '.d_gid', '=', $gidCol);
+
+        if (is_array($fact)) {
+            $join->whereIn($alias . '.d_fact', $fact);
+        } else {
+            $join->where($alias . '.d_fact', '=', $fact);
+        }
+
+        $join->where($alias . '.d_julianday1', $jdOperator ?? '<>', 0);
 
         if ($requireFullDate) {
             $join

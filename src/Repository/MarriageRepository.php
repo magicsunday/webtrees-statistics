@@ -13,6 +13,7 @@ namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
+use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
@@ -611,12 +612,11 @@ final class MarriageRepository
      * approval adds does not bring a family in. Callers turn it into
      * years (durationDistribution, longestMarriageRecord) or days
      * (shortestMarriageRecord). The days come from the facts the viewer may see
-     * in webtrees. Compare the earliest visible divorce after the wedding with
-     * each spouse's first listed visible death with a valid date, if that death
-     * is after the wedding. The earliest candidate ends the marriage, with
-     * divorce winning a tie. A family with a visible
-     * divorce but no usable divorce date is left out, because the end of its
-     * marriage is unknown. Memoised per instance.
+     * in webtrees. The earliest of these candidates after the wedding ends the
+     * marriage, with the divorce winning a tie: the earliest visible divorce and
+     * the day {@see spouseDeathDay()} picks for each spouse. A family with a
+     * visible divorce but no usable divorce date is left out, because the end of
+     * its marriage is unknown. Memoised per instance.
      *
      * @return array<int, array{marrJd: int, endJd: int, xref: string, endReason: MarriageEndReason}>
      */
@@ -626,9 +626,9 @@ final class MarriageRepository
             return $this->marriageDurationPairsCache;
         }
 
-        // Ranged MARR / DIV / DEAT dates (BET..AND / FROM..TO) each
-        // produce two `dates` rows, so the four-way JOIN can return
-        // up to 2^4 = 16 rows per FAM if every anchor is ranged.
+        // A ranged date (BET..AND / FROM..TO) writes two `dates` rows, and
+        // a spouse can have a dated death, burial and cremation, so the
+        // four-way JOIN can return several rows per FAM.
         // Grouping by `f_id` keeps one candidate per family. The
         // aggregated days only decide whether a family has a wedding
         // and a possible end, the days themselves come from the
@@ -648,10 +648,10 @@ final class MarriageRepository
                 DateJoin::on($join, 'divr', 'f_file', 'f_id', 'DIV');
             })
             ->leftJoin('dates AS husb_d', static function (JoinClause $join): void {
-                DateJoin::on($join, 'husb_d', 'f_file', 'f_husb', 'DEAT');
+                DateJoin::on($join, 'husb_d', 'f_file', 'f_husb', Gedcom::DEATH_EVENTS);
             })
             ->leftJoin('dates AS wife_d', static function (JoinClause $join): void {
-                DateJoin::on($join, 'wife_d', 'f_file', 'f_wife', 'DEAT');
+                DateJoin::on($join, 'wife_d', 'f_file', 'f_wife', Gedcom::DEATH_EVENTS);
             })
             ->select([
                 'families.f_id AS xref',
@@ -760,10 +760,8 @@ final class MarriageRepository
         // visible remarriage of the couple does not hide a later one.
         $divJd = $this->earliestFactDay($divorces, $marrJd);
 
-        // Compare the earliest visible divorce after the wedding with the first
-        // listed visible death with a valid date of each spouse. A death on
-        // or before the wedding cannot end it, and does not make a later
-        // death of the same spouse eligible.
+        // A day on or before the wedding cannot end the marriage, and does not
+        // make a later event of the same spouse eligible.
         $endJd = $this->earliestAfter($marrJd, [
             $divJd,
             $this->spouseDeathDay($family, 'HUSB', $family->husband()),
@@ -783,15 +781,16 @@ final class MarriageRepository
 
     /**
      * The day of the visible death of a spouse, or null when the viewer may not
-     * see the spouse, the link to the spouse or a dated death. Of several deaths
-     * the first one listed with a valid date counts, the one the webtrees pages
-     * show as the date of death.
+     * see the spouse, the link to the spouse or a date. Without a dated death the
+     * burial counts, otherwise the cremation. Of several events of one kind the
+     * first one listed with a valid date counts. This is the date of death on the
+     * webtrees pages, see {@see Individual::getDeathDate()}.
      *
      * @param Family          $family The family of the spouse
      * @param string          $tag    `HUSB` or `WIFE`
      * @param Individual|null $spouse The spouse
      *
-     * @return int|null The julian day of the death
+     * @return int|null The julian day of the death, burial or cremation
      */
     private function spouseDeathDay(
         Family $family,
@@ -806,9 +805,11 @@ final class MarriageRepository
             return null;
         }
 
-        foreach ($spouse->facts(['DEAT'], false, null, true) as $death) {
-            if ($death->date()->isOK()) {
-                return $death->date()->minimumJulianDay();
+        foreach (Gedcom::DEATH_EVENTS as $event) {
+            foreach ($spouse->facts([$event], false, null, true) as $fact) {
+                if ($fact->date()->isOK()) {
+                    return $fact->date()->minimumJulianDay();
+                }
             }
         }
 
