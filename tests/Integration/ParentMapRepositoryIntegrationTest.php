@@ -11,8 +11,10 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\Auth;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function implode;
@@ -203,5 +205,55 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
 
         self::assertSame($expected, $repository->build());
         self::assertSame($expected, $repository->buildVisible($children));
+    }
+
+    /**
+     * A visitor who sees the adoption of a child must not get the parents of the
+     * hidden birth family in its place, whether the link or the family is hidden.
+     *
+     * @param string $link   The lines below the link to the birth family
+     * @param string $family The first lines of the birth family
+     */
+    #[Test]
+    #[DataProvider('hiddenBirthFamilies')]
+    public function aHiddenBirthFamilyDoesNotReplaceAVisibleAdoption(
+        string $link,
+        string $family,
+    ): void {
+        $tree = $this->importGedcomTree(
+            'hidden-birth-family',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 DEAT Y\n1 FAMC @F1@\n2 PEDI adopted\n1 FAMC @F9@\n2 PEDI birth\n" . $link
+            . "0 @P1@ INDI\n1 NAME Adoptive /Parent/\n1 SEX M\n1 DEAT Y\n1 FAMS @F1@\n"
+            . "0 @P9@ INDI\n1 NAME Birth /Parent/\n1 SEX M\n1 DEAT Y\n1 FAMS @F9@\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @I1@\n"
+            . "0 @F9@ FAM\n" . $family . "1 HUSB @P9@\n1 CHIL @I1@\n0 TRLR\n",
+        );
+
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
+
+        self::assertSame(
+            ['I1' => ['P9', null]],
+            (new ParentMapRepository($tree, new NonBirthLinks($tree)))->build(),
+        );
+
+        Auth::logout();
+
+        self::assertSame(
+            [],
+            (new ParentMapRepository($tree, new NonBirthLinks($tree)))->build(),
+        );
+    }
+
+    /**
+     * The two places where a birth family can be restricted.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function hiddenBirthFamilies(): array
+    {
+        return [
+            'restricted link'   => ["2 RESN confidential\n", ''],
+            'restricted family' => ['', "1 RESN confidential\n"],
+        ];
     }
 }

@@ -132,6 +132,10 @@ final class ParentMapRepository
                 continue;
             }
 
+            if ($this->nonBirthLinks->isHiddenBirth($child, $family)) {
+                continue;
+            }
+
             $childFamilies[$child][] = $family;
         }
 
