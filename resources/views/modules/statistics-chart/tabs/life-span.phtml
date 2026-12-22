@@ -413,8 +413,8 @@ echo Card::for($module, I18N::translate('Age-at-death distribution by sex and ce
     ->render();
 
 echo Card::for($module, I18N::translate('Average lifespan by sex × century'))
-    ->withSub(I18N::translate('Recorded age at death by birth century and sex'))
-    ->withInfo(I18N::translate('Only individuals with a recorded birth date and a recorded death date are included. People still alive or without a recorded death date are not counted.'))
+    ->withSub(I18N::translate('Average age at death by birth century and sex'))
+    ->withInfo(I18N::translate('Only individuals with a recorded birth date and a recorded death date are included. People still alive or without a recorded death date are not counted. People without a recorded sex are left out too. A century with fewer than five people of one sex shows no value for that sex.'))
     ->withEyebrow(I18N::translate('Timeline'))
     ->withAccent(Accent::Ochre)
     ->withIllustration(Illustration::Hourglass)
@@ -429,12 +429,12 @@ echo Card::for($module, I18N::translate('Average lifespan by sex × century'))
     ->render();
 
 echo Card::for($module, I18N::translate('Survival curve'))
-    ->withSub(I18N::translate('Among individuals with recorded deaths, the share who reached each age'))
+    ->withSub(I18N::translate('Among individuals with a recorded birth and death date, the share who reached each age'))
     ->withEyebrow(I18N::translate('Demographics'))
     ->withAccent(Accent::Slate)
     ->withIllustration(Illustration::Hourglass)
     ->withInfo(
-        I18N::translate('For every individual with both a birth and a death date recorded, the lifespan in whole years is derived. Each birth century forms one cohort and is sampled at ages 0, 10, 20, up to 100. The value at age N is the share of the included individuals who lived at least N years. People still alive or without a recorded death date are not counted. Cohorts with fewer than 30 included individuals are not shown.')
+        I18N::translate('For every individual with both a birth and a death date recorded, the lifespan in whole years is derived. Each birth century forms one cohort and is evaluated at the ages 0, 10, 20, up to 100. The value at age N is the share of the included individuals of that century who lived at least N years. People still alive or without a recorded death date are not counted. Cohorts with fewer than 30 included individuals are not shown.')
     )
     ->withSpan(12)
     ->withBodyHtml(

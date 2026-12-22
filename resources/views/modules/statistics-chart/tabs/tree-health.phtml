@@ -153,21 +153,26 @@ $missingEventExplanation = I18N::translate(
 $sourcedPct      = ($sourceCoverage->total > 0) ? ($sourceCoverage->value / $sourceCoverage->total) * 100 : 0.0;
 $completenessPct = $avgPedigree * 100;
 
+// The parent map behind these cards follows birth links only.
+$birthLinkExplanation = I18N::translate(
+    'Links recorded as adoption or foster care are not followed.'
+);
+
 $pedigreeExplanation = I18N::translate(
     "The pedigree-completeness index (Lacy 1989) measures how fully an individual's ancestry is documented across the first four generations (parents, grandparents, great-grandparents, great-great-grandparents). Each generation counts for one quarter of the score, weighted by the share of that generation's slots that are filled — so knowing both parents already yields 0.25, regardless of how many more distant ancestors are missing. The number shown here is the average across every individual in the tree."
-);
+) . ' ' . $birthLinkExplanation;
 
 $generationDepthExplanation = I18N::translate(
     'The maximum generation depth is the longest unbroken parent-child chain recorded in the tree. The widget walks every individual upward, follows fathers and mothers in parallel, and reports the deepest verified line.'
-);
+) . ' ' . $birthLinkExplanation;
 
 $generationDepthDistributionExplanation = I18N::translate(
     'For every individual, this bucket counts how many generations of descendants are recorded below them in the tree. Bucket 0 = leaf (no descendants), bucket N = an individual whose deepest verified descendant is N generations younger.'
-);
+) . ' ' . $birthLinkExplanation;
 
 $endogamyExplanation = I18N::translate(
     "For every couple where both spouses have at least one parent recorded, the widget walks each spouse's ancestor tree up to four generations and intersects the two sets. A non-empty intersection means the couple share at least one common ancestor. That is the classic signature of cousin marriage and pedigree collapse."
-);
+) . ' ' . $birthLinkExplanation;
 
 $sourceCoverageByCenturyBars = CenturyBarRowMapper::sourceCoverage($sourceCoverageByCentury);
 
@@ -204,7 +209,7 @@ $islandsExplanation = I18N::translate(
 // connected partnership group. The summary is null for a tree with no partnered
 // couple chain reaching three people, in which case each card below still
 // renders but shows the empty-state placeholder instead of a value or widget
-// (mirroring the Endogamy card). The VO → widget-payload mapping only runs
+// (mirroring the Endogamy card). The mapping to the widget payload only runs
 // when a report is present.
 $partnershipReach = $statistic->getPartnershipReachSummary();
 
@@ -220,7 +225,7 @@ if ($partnershipReach !== null) {
 
     // Map a genealogy sex code (`F`/`M`/`U`) to the translated word for the
     // tooltip text. This domain label belongs in the consumer, not the neutral
-    // chart-lib widget — the literals are call-site so xgettext picks them up.
+    // chart-lib widget. The literals stand here so that xgettext finds them.
     $partnershipSexLabel = static fn (string $sex): string => match ($sex) {
         'F'     => I18N::translate('female'),
         'M'     => I18N::translate('male'),
@@ -229,7 +234,7 @@ if ($partnershipReach !== null) {
 
     // Build the "*birth–death" life span gracefully when either bound is
     // missing (a living / privacy-withheld person carries an empty year). The
-    // years print verbatim — a year must never gain a thousands separator.
+    // years print verbatim, a year must never gain a thousands separator.
     $partnershipLifeSpan = static function (string $birth, string $death): string {
         if (($birth === '') && ($death === '')) {
             return '';
@@ -250,7 +255,7 @@ if ($partnershipReach !== null) {
         return implode(' · ', $parts);
     };
 
-    // V1 — the longest chain as a left-to-right bead strip. Each person becomes
+    // V1: the longest chain as a left-to-right bead strip. Each person becomes
     // a bead carrying its display label, a "*birth–death" sub-caption, its sex
     // as the `data-group` the consumer stylesheet colours and a rich `title`
     // the widget renders as a styled tooltip.
@@ -297,7 +302,7 @@ if ($partnershipReach !== null) {
         . '</span>'
         . '</div>';
 
-    // V2 — the largest group as a force-directed graph. Each node carries a
+    // V2: the largest group as a force-directed graph. Each node carries a
     // rich `title` tooltip, the hub is emphasised, and every edge lying on the
     // longest-chain path is highlighted. `chainIds` doubles as the highlight
     // path so the graph draws the chain through the cluster. Node colour comes
@@ -351,15 +356,15 @@ if ($partnershipReach !== null) {
         'shownCount'    => $partnershipGroup['shownCount'],
     ];
 
-    // K2 — caption naming the group's median life year, when any member is
-    // dated. A year prints verbatim — `I18N::number` would add the German
+    // K2: caption naming the group's median life year, when any member is
+    // dated. A year prints verbatim, `I18N::number` would add the German
     // thousands separator ("1.934"), so cast the year to a plain string.
     $partnershipGroupCaption = ($partnershipGroup['medianYear'] !== null)
         ? I18N::translate('People joined by partnership · median life around %s', (string) $partnershipGroup['medianYear'])
         : I18N::translate('People joined by partnership');
 
     // Foot legend strip beneath the network: the longest chain length, the
-    // group size and edge count, and the median life year — mirroring the
+    // group size and edge count, and the median life year, mirroring the
     // prototype. Both counts describe the WHOLE group (`totalCount` people,
     // `totalEdgeCount` partnerships), never the capped excerpt that is drawn, so
     // the legend never pairs a full-group people count with an excerpt-only
@@ -599,6 +604,8 @@ echo Card::for($module, I18N::translate('Top 10 most-influential ancestors'))
         I18N::translate(
             'For every individual in the tree the widget counts how many descendants are recorded below them across all generations. A descendant reached through two different grandparents is counted once per ancestor. The ranking surfaces the people whose branches actually carry the rest of the recorded lineage.'
         )
+        . ' '
+        . $birthLinkExplanation
     )
     ->withSpan(12)
     ->withBodyHtml(

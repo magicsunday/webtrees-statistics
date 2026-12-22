@@ -29,10 +29,9 @@ $height ??= 240;
 
 // Some call-sites pass a `LineChartPayload` value object, others
 // hand in a plain `['categories' => [...], 'series' => [...]]`
-// array — accept both shapes when checking for emptiness. An
-// all-zero series is intentionally NOT treated as empty: a flat
-// 0-line ("no divorces across every recorded cohort") is the
-// signal the card exists to communicate.
+// array. Accept both shapes when checking for emptiness. An
+// all-zero series reaches the chart library, which shows the
+// empty message for it.
 $dataAsArray = is_object($data) ? get_object_vars($data) : $data;
 $categories  = $dataAsArray['categories'] ?? [];
 

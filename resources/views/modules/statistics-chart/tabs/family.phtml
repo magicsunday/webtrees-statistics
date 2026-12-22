@@ -181,7 +181,7 @@ echo Card::for($module, I18N::translate('Marriage duration'))
             'Distribution of marriage durations grouped into bands, computed from couples with both marriage and dissolution (divorce or spouse death) dates recorded. A marriage whose divorce is recorded without a date is left out, because its end is unknown.'
         )
         . ' '
-        . I18N::translate('If no date of death is known, the marriage ends with the burial or cremation of the spouse.')
+        . I18N::translate('If no date of death is known, the burial or cremation of the spouse counts instead.')
     )
     ->withSpan(6)
     ->withBodyHtml(
@@ -342,6 +342,8 @@ echo Card::for($module, I18N::translate('Sibling age gap'))
         I18N::translate(
             'Age difference between consecutive siblings in the same family. Very small gaps (< 1 year) often signal twins or close-spaced births; very large gaps (10+ years) may point to children in between who are not recorded or to a long break.'
         )
+        . ' '
+        . I18N::translate('Children recorded as adopted or foster children of the family are not counted.')
     )
     ->withSpan(6)
     ->withBodyHtml(
@@ -402,6 +404,8 @@ echo Card::for($module, I18N::translate('Multiple-birth rate by century'))
         I18N::translate(
             'For every fully-dated child in the tree (BIRT carrying both a day and a month) the widget groups siblings in the same FAM whose BIRT julian-days fall within one day of each other into a multiple-birth set. Matching on date proximity rather than the exact day means cross-midnight twins (e.g. 31 December / 1 January) still merge: a single mother cannot place two separate pregnancies a calendar day apart, so the shared family plus the close birth dates are the signal by themselves. The chart draws one series per multiplicity that actually occurs in the tree (twins, triplets, quadruplets, quintuplets and above) — each series shows that multiplicity\'s per-century share of all dated births. Year-only BIRT records (day and month both blank) are intentionally excluded — they would turn every "0 0 1829" sibling group into a phantom multi-birth set. Centuries below 200 fully-dated children carry no value, which keeps the curve from spiking on small denominators.'
         )
+        . ' '
+        . I18N::translate('Children recorded as adopted or foster children of the family are not counted.')
     )
     ->withSpan(8)
     ->withBodyHtml(
@@ -470,6 +474,8 @@ echo Card::for($module, I18N::translate('Sex-ratio anomalies'))
         I18N::translate(
             'Families with at least six recorded children where one sex makes up at least 80 %% of them. Children with no recorded sex are left out of the ratio. Each bar is split into sons and daughters in proportion to the two counts. Ranked by how lopsided the ratio is, then by the number of children.'
         )
+        . ' '
+        . I18N::translate('Children recorded as adopted or foster children of the family are not counted.')
     )
     ->withSpan(12)
     ->withBodyHtml(
@@ -493,6 +499,8 @@ echo Card::for($module, I18N::translate('Divorce rate per marriage cohort'))
         I18N::translate(
             'For each marriage decade, the share of those marriages that are recorded as ending in divorce. Tracks how openly the tree records dissolutions over time rather than the underlying historical rate. A divorce counts whether or not its date is recorded.'
         )
+        . ' '
+        . I18N::translate('A decade with too few marriages is shown as a gap, or left out at the start and the end of the line.')
     )
     ->withSpan(12)
     ->withBodyHtml(
@@ -625,7 +633,7 @@ echo Card::for($module, I18N::translate('Shortest & longest marriages'))
             'The shortest- and longest-lasting marriages where the end is datable — either a recorded divorce or the earlier death of a spouse. Each marriage is measured from the wedding to that first ending event and labeled with how it ended. Marriages spanning more than 90 years are treated as data errors and left out. A marriage whose divorce is recorded without a date is left out too, because its end is unknown.'
         )
         . ' '
-        . I18N::translate('If no date of death is known, the marriage ends with the burial or cremation of the spouse.')
+        . I18N::translate('If no date of death is known, the burial or cremation of the spouse counts instead.')
     )
     ->withSpan(12)
     ->withBodyHtml(

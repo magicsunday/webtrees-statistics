@@ -771,9 +771,20 @@ final class LifeSpanRepository
 
     /**
      * Compare by earliest birth day, then by XREF in byte order (not numeric order).
+     *
+     * @param int    $dayA  The birth day of the first person
+     * @param string $xrefA The XREF of the first person
+     * @param int    $dayB  The birth day of the second person
+     * @param string $xrefB The XREF of the second person
+     *
+     * @return int The result of the comparison
      */
-    private static function compareLivingBirths(int $dayA, string $xrefA, int $dayB, string $xrefB): int
-    {
+    private static function compareLivingBirths(
+        int $dayA,
+        string $xrefA,
+        int $dayB,
+        string $xrefB,
+    ): int {
         $byDay = $dayA <=> $dayB;
 
         return $byDay !== 0 ? $byDay : strcmp($xrefA, $xrefB);
@@ -866,7 +877,7 @@ final class LifeSpanRepository
      *
      * @param array{sum: int, n: int}|null $cohort Whole-year sum and observation count
      *
-     * @return array{float|null, string}
+     * @return array{float|null, string} The average, null for a gap, and the tooltip
      */
     private static function averagePoint(?array $cohort): array
     {
@@ -876,7 +887,10 @@ final class LifeSpanRepository
 
         $average = round($cohort['sum'] / $cohort['n'], 1);
 
-        return [$average, I18N::translate('%1$s years (n = %2$s)', I18N::number($average, 1), I18N::number($cohort['n']))];
+        return [
+            $average,
+            I18N::translate('%1$s years (n = %2$s)', I18N::number($average, 1), I18N::number($cohort['n'])),
+        ];
     }
 
     /**
@@ -962,13 +976,12 @@ final class LifeSpanRepository
     }
 
     /**
-     * Age-at-death distribution split by sex, faceted by birth century — the
-     * payload behind the population-pyramid widget. Reuses the exact cohort
-     * definition the box-plot sibling ({@see deathAgeDistributionByCentury()})
-     * applies: one BIRT+DEAT pair per individual, birth-century classification,
-     * and age in whole years. Both cards leave out lifespans above the tree's
-     * plausibility ceiling and keep zero-year lifespans. An infant death
-     * belongs in the youngest band.
+     * Age-at-death distribution split by sex, faceted by birth century, the
+     * payload behind the population-pyramid widget. It reads the same
+     * {@see lifespanObservations()} as the box plot of
+     * {@see deathAgeDistributionByCentury()}. The box plot leaves out centuries
+     * below {@see MIN_COHORT_SIZE}, this card leaves out people of unknown sex.
+     * An infant death belongs in the youngest band.
      *
      * Bands are emitted oldest-first (100+ at the top) so the chart reads as a
      * conventional pyramid with the youngest cohort at the base. Centuries with
