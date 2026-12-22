@@ -116,7 +116,8 @@ final class NameRepository
     private readonly GivenNameKeys $givenNameKeys;
 
     /**
-     * Unique bearer totals by representative surname, read once per request.
+     * Number of bearers per surname, keyed by the spelling that stands for it.
+     * Counted once per instance of this repository.
      *
      * @var array<array-key, int>|null
      */
@@ -137,12 +138,12 @@ final class NameRepository
      * Top-N surnames as `[{label, value}]`, ready for the chart widget. The
      * spellings that webtrees merges count as one surname and show the most
      * frequent spelling ({@see SurnameSpellings}). The surnames are ranked by
-     * descending occurrence, equal counts by the byte order of the shown
-     * spelling, and the result is sorted alphabetically for a stable display
+     * the number of people who carry them, equal counts by the byte order of the
+     * shown spelling, and the result is sorted alphabetically for a stable display
      * order.
      *
-     * @param int $limit     Maximum number of surnames to return
-     * @param int $threshold Lower bound on the occurrences a surname must reach
+     * @param int $limit     Maximum number of surnames to return, zero returns none
+     * @param int $threshold Lower bound on the bearers of a surname, all its spellings together
      *
      * @return list<array{label: string, value: int}>
      */
@@ -152,21 +153,25 @@ final class NameRepository
             return [];
         }
 
-        $totals  = $this->surnameTotals($threshold);
+        $ranked = TopNAggregator::rank(
+            $this->surnameTotals($threshold),
+            static fn (int|string $surname): string => (string) $surname,
+            $limit,
+        );
         $entries = [];
 
-        foreach (TopNAggregator::rankKeys($totals, $limit) as $surname) {
-            $entries[] = ['label' => $surname, 'value' => $totals[$surname] ?? 0];
+        foreach ($ranked as $surname => $bearers) {
+            $entries[] = ['label' => (string) $surname, 'value' => $bearers];
         }
 
         return $this->sortEntriesByLabel($entries);
     }
 
     /**
-     * Number of distinct surnames in the tree whose occurrence reaches
-     * `$threshold`, counted like {@see topSurnames()}.
+     * Number of distinct surnames in the tree whose bearers reach `$threshold`,
+     * counted like {@see topSurnames()}.
      *
-     * @param int $threshold Lower bound on the occurrences a surname must have
+     * @param int $threshold Lower bound on the bearers of a surname, all its spellings together
      */
     public function countDistinctSurnames(int $threshold = 1): int
     {
@@ -174,9 +179,9 @@ final class NameRepository
     }
 
     /**
-     * Number of different individuals with each surname that reaches the threshold.
+     * The surnames whose bearers reach the threshold.
      *
-     * @param int $threshold Lower bound on the number of people with the surname
+     * @param int $threshold Lower bound on the bearers of a surname, all its spellings together
      *
      * @return array<array-key, int>
      */
@@ -188,54 +193,50 @@ final class NameRepository
     }
 
     /**
-     * Count each spelling once per individual for the display label, and count
-     * each normalised surname only once per individual for the displayed total.
+     * Count the people who carry each surname. A person counts once for a
+     * surname, however many of their names carry it, and once for each of its
+     * spellings, which decides the spelling that is shown.
      *
      * @return array<array-key, int>
      */
     private function countSurnameBearers(): array
     {
         $rows = $this->baseSurnameQuery()
-            ->select(['n_id', DB::binaryColumn('n_surn', 'surname')])
-            ->orderBy(DB::binaryColumn('n_id'))
+            ->select([DB::binaryColumn('n_id', 'bearer'), DB::binaryColumn('n_surn', 'surname')])
+            ->distinct()
+            ->orderBy('bearer')
             ->cursor();
 
-        $lastId        = null;
-        $seenSpellings = [];
-        $seenKeys      = [];
-        $keys          = [];
-        $spellingCount = [];
-        $bearerCount   = [];
+        $lastId   = null;
+        $seenKeys = [];
+        $keys     = [];
+        $surnames = [];
 
         foreach ($rows as $row) {
-            $id = RowCast::string($row, 'n_id');
+            $id = RowCast::string($row, 'bearer');
 
             if ($id !== $lastId) {
-                $lastId        = $id;
-                $seenSpellings = [];
-                $seenKeys      = [];
+                $lastId   = $id;
+                $seenKeys = [];
             }
 
             $spelling = RowCast::string($row, 'surname');
+            $key      = $keys[$spelling] ??= SurnameSpellings::key($spelling);
 
-            if (isset($seenSpellings[$spelling])) {
-                continue;
-            }
+            $surnames[$key] ??= ['bearers' => 0, 'spellings' => []];
 
-            $seenSpellings[$spelling] = true;
-            $spellingCount[$spelling] = ($spellingCount[$spelling] ?? 0) + 1;
-            $key                      = $keys[$spelling] ??= SurnameSpellings::key($spelling);
+            $surnames[$key]['spellings'][$spelling] = ($surnames[$key]['spellings'][$spelling] ?? 0) + 1;
 
             if (!isset($seenKeys[$key])) {
-                $seenKeys[$key]    = true;
-                $bearerCount[$key] = ($bearerCount[$key] ?? 0) + 1;
+                $seenKeys[$key] = true;
+                ++$surnames[$key]['bearers'];
             }
         }
 
         $totals = [];
 
-        foreach (SurnameSpellings::representatives($spellingCount) as $spelling => $representative) {
-            $totals[$representative] = $bearerCount[$keys[$spelling]];
+        foreach ($surnames as $surname) {
+            $totals[SurnameSpellings::mostFrequent($surname['spellings'])] = $surname['bearers'];
         }
 
         return $totals;

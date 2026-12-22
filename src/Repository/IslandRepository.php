@@ -20,6 +20,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\SurnameSpellings;
 
+use function array_count_values;
 use function array_filter;
 use function array_keys;
 use function array_map;
@@ -219,7 +220,8 @@ final readonly class IslandRepository
     /**
      * Primary birth surname per individual XREF. Married names (`_MARNM`) and
      * transliteration variants are ignored — only the main `NAME` fact feeds the
-     * island label.
+     * island label. The spellings that webtrees merges are replaced by the one
+     * that stands for them.
      *
      * @return array<array-key, string>
      */
@@ -240,7 +242,6 @@ final readonly class IslandRepository
             ->get();
 
         $surnames = [];
-        $counts   = [];
 
         foreach ($rows as $row) {
             $id = RowCast::string($row, 'n_id');
@@ -253,16 +254,9 @@ final readonly class IslandRepository
             $surnames[$id] ??= RowCast::string($row, 'surname');
         }
 
-        foreach ($surnames as $surname) {
-            $counts[$surname] = ($counts[$surname] ?? 0) + 1;
-        }
+        $spellings = SurnameSpellings::fromCounts(array_count_values($surnames));
 
-        $representatives = SurnameSpellings::representatives($counts);
-
-        return array_map(
-            static fn (string $surname): string => $representatives[$surname] ?? $surname,
-            $surnames,
-        );
+        return array_map($spellings->representative(...), $surnames);
     }
 
     /**

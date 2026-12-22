@@ -723,6 +723,24 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A transliteration that webtrees does not merge with the primary surname is
+     * a surname of its own, so its bearer counts for both.
+     */
+    #[Test]
+    public function aTransliterationInAnotherScriptCountsForItsOwnSurname(): void
+    {
+        $tree = $this->importGedcomTree(
+            'surname-two-scripts',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Иван /Петров/\n2 ROMN Ivan /Petrov/\n0 TRLR\n",
+        );
+
+        self::assertSame(
+            ['Petrov' => 1, 'Петров' => 1],
+            array_column($this->repository($tree)->topSurnames(10), 'value', 'label'),
+        );
+    }
+
+    /**
      * In the test's English (en-US) locale, the surname lists of webtrees
      * merge these spellings. `surname-spellings.ged` holds four names of
      * the Müller group (two Müller, one Muller, one MULLER), three of the

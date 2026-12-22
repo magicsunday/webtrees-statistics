@@ -13,6 +13,7 @@ namespace MagicSunday\Webtrees\Statistic\Support\Gedcom;
 
 use Fisharebest\Webtrees\I18N;
 
+use function array_keys;
 use function strcmp;
 
 /**
@@ -24,17 +25,56 @@ use function strcmp;
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
  * @link    https://github.com/magicsunday/webtrees-statistics/
  */
-final class SurnameSpellings
+final readonly class SurnameSpellings
 {
     /**
-     * Prevent instantiation, static-only utility.
+     * @param array<array-key, string> $representatives Spelling => spelling that stands for its surname
      */
-    private function __construct()
-    {
+    private function __construct(
+        private array $representatives,
+    ) {
     }
 
     /**
-     * Normalise a surname the same way as the webtrees surname list.
+     * Group the counted spellings into surnames.
+     *
+     * @param array<array-key, int> $counts Spelling => number of occurrences
+     */
+    public static function fromCounts(array $counts): self
+    {
+        $groups = [];
+
+        foreach ($counts as $spelling => $count) {
+            $groups[self::key((string) $spelling)][$spelling] = $count;
+        }
+
+        $representatives = [];
+
+        foreach ($groups as $spellings) {
+            $representative = self::mostFrequent($spellings);
+
+            foreach (array_keys($spellings) as $spelling) {
+                $representatives[$spelling] = $representative;
+            }
+        }
+
+        return new self($representatives);
+    }
+
+    /**
+     * The spelling that stands for the surname of the given one. A spelling that
+     * was not counted stands for itself.
+     *
+     * @param string $spelling Recorded surname spelling
+     */
+    public function representative(string $spelling): string
+    {
+        return $this->representatives[$spelling] ?? $spelling;
+    }
+
+    /**
+     * Two spellings with the same key are one surname, as in the surname list of
+     * webtrees.
      *
      * @param string $spelling Recorded surname spelling
      */
@@ -44,39 +84,28 @@ final class SurnameSpellings
     }
 
     /**
-     * The spelling that stands for the surname of each spelling: the most
-     * frequent one of its group, and of equally frequent ones the first in byte
-     * order.
+     * The most frequent spelling of one surname, and of equally frequent ones
+     * the first in byte order.
      *
-     * @param array<array-key, int> $counts Spelling => number of occurrences
-     *
-     * @return array<array-key, string> Spelling => spelling that stands for its surname
+     * @param array<array-key, int> $spellings Spelling => number of occurrences, all of one surname
      */
-    public static function representatives(array $counts): array
+    public static function mostFrequent(array $spellings): string
     {
-        $keys = [];
-        $best = [];
+        $best      = '';
+        $bestCount = 0;
 
-        foreach ($counts as $spelling => $count) {
-            $spelling        = (string) $spelling;
-            $key             = self::key($spelling);
-            $keys[$spelling] = $key;
+        foreach ($spellings as $spelling => $count) {
+            $spelling = (string) $spelling;
 
             if (
-                !isset($best[$key])
-                || ($count > $best[$key][1])
-                || (($count === $best[$key][1]) && (strcmp($spelling, $best[$key][0]) < 0))
+                ($count > $bestCount)
+                || (($count === $bestCount) && (strcmp($spelling, $best) < 0))
             ) {
-                $best[$key] = [$spelling, $count];
+                $best      = $spelling;
+                $bestCount = $count;
             }
         }
 
-        $representatives = [];
-
-        foreach ($keys as $spelling => $key) {
-            $representatives[$spelling] = $best[$key][0] ?? $spelling;
-        }
-
-        return $representatives;
+        return $best;
     }
 }
