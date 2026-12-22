@@ -24,6 +24,7 @@ use MagicSunday\Webtrees\Statistic\Repository\OccupationInheritanceRepository;
 use MagicSunday\Webtrees\Statistic\Repository\OccupationRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ReligionRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleGedcomRow;
 use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNormalizer;
@@ -211,7 +212,7 @@ final class TagAggregationPrivacyIntegrationTest extends AbstractIntegrationTest
 
         $repository = new OccupationInheritanceRepository(
             $tree,
-            new ParentMapRepository($tree),
+            new ParentMapRepository($tree, new NonBirthLinks($tree)),
             new StubOccupationNormalizer([]),
         );
 

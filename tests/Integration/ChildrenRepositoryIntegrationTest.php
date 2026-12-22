@@ -17,6 +17,7 @@ use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Model\StackedBar\StackedBarSeries;
 use MagicSunday\Webtrees\Statistic\Repository\ChildrenRepository;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
@@ -51,6 +52,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         return new ChildrenRepository(
             $tree,
             $this->statisticsData($tree),
+            new NonBirthLinks($tree),
         );
     }
 
@@ -821,5 +823,42 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(1, $standaloneGaps['2y'] ?? null, '1900 → 1902 is a 2-year gap');
         self::assertSame(1, $standaloneGaps['3y'] ?? null, '1902 → 1905 is a 3-year gap');
         self::assertSame(2, array_sum($standaloneGaps));
+    }
+
+    /**
+     * A child excluded in one family still contributes in another family.
+     */
+    #[Test]
+    public function siblingAgeGapsExcludeOnlyTheDisprovenFamilyLink(): void
+    {
+        $tree = $this->importFixtureTree('children-disproven-family-link.ged');
+        $gaps = $this->repository($tree)->siblingAgeGapDistribution();
+
+        self::assertSame(0, $gaps['2y'] ?? null, 'The disproven family must not count the 1902 child.');
+        self::assertSame(1, $gaps['5y'] ?? null, 'The challenged link still counts in the first family.');
+        self::assertSame(1, $gaps['3y'] ?? null, 'The same 1902 child still counts in the proven family.');
+        self::assertSame(2, array_sum($gaps));
+    }
+
+    /**
+     * An adopted child between two birth children is no sibling, so the gap runs
+     * from one birth child to the next.
+     */
+    #[Test]
+    public function siblingAgeGapsSkipAnAdoptedChild(): void
+    {
+        $tree = $this->importGedcomTree(
+            'adopted-middle-child',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @I1@ INDI\n1 NAME First /Child/\n1 BIRT\n2 DATE 1 JAN 1900\n1 FAMC @F1@\n"
+            . "0 @I2@ INDI\n1 NAME Adopted /Child/\n1 BIRT\n2 DATE 1 JAN 1902\n1 FAMC @F1@\n2 PEDI adopted\n"
+            . "0 @I3@ INDI\n1 NAME Second /Child/\n1 BIRT\n2 DATE 1 JAN 1905\n1 FAMC @F1@\n2 PEDI birth\n"
+            . "0 @F1@ FAM\n1 CHIL @I1@\n1 CHIL @I2@\n1 CHIL @I3@\n0 TRLR\n",
+        );
+
+        $gaps = $this->repository($tree)->siblingAgeGapDistribution();
+
+        self::assertSame(1, $gaps['5y'] ?? null);
+        self::assertSame(1, array_sum($gaps));
     }
 }

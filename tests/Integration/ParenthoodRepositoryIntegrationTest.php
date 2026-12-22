@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use MagicSunday\Webtrees\Statistic\Repository\ParenthoodRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
@@ -52,7 +53,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function fathersDistributionMatchesFixture(): void
     {
         $tree   = $this->importFixtureTree('age-at-first-child.ged');
-        $result = (new ParenthoodRepository($tree))->ageAtFirstChildDistribution('M');
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildDistribution('M');
 
         PayloadNarrowing::assertValueAt(1, $result, '20–24');
         PayloadNarrowing::assertValueAt(1, $result, '45–49');
@@ -68,7 +69,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function mothersDistributionMatchesFixture(): void
     {
         $tree   = $this->importFixtureTree('age-at-first-child.ged');
-        $result = (new ParenthoodRepository($tree))->ageAtFirstChildDistribution('F');
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildDistribution('F');
 
         PayloadNarrowing::assertValueAt(1, $result, '15–19');
         PayloadNarrowing::assertValueAt(1, $result, '35–39');
@@ -86,8 +87,8 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function childlessFamiliesAreExcluded(): void
     {
         $tree    = $this->importFixtureTree('age-at-first-child.ged');
-        $fathers = (new ParenthoodRepository($tree))->ageAtFirstChildDistribution('M');
-        $mothers = (new ParenthoodRepository($tree))->ageAtFirstChildDistribution('F');
+        $fathers = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildDistribution('M');
+        $mothers = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildDistribution('F');
 
         self::assertSame(2, array_sum($fathers), 'Two fathers contributed; the childless father is excluded');
         self::assertSame(2, array_sum($mothers), 'Two mothers contributed; the childless mother is excluded');
@@ -104,7 +105,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function meanByDecadeIsEmptyWhenEveryCohortIsBelowThreshold(): void
     {
         $tree   = $this->importFixtureTree('age-at-first-child.ged');
-        $result = (new ParenthoodRepository($tree))->ageAtFirstChildMeanByDecade();
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildMeanByDecade();
 
         self::assertSame([], $result->categories);
         self::assertSame([], $result->series);
@@ -124,7 +125,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function meanByDecadeEndsTheAxisAtTheLastDecadeThatMeetsTheCohortFloor(): void
     {
         $tree   = $this->importFixtureTree('age-at-first-child-by-decade.ged');
-        $result = (new ParenthoodRepository($tree))->ageAtFirstChildMeanByDecade();
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildMeanByDecade();
 
         self::assertSame(['1900s', '1910s'], $result->categories, '1900s precedes 1910s, 1920s dropped');
         self::assertCount(2, $result->series, 'Exactly one series per parent sex');
@@ -163,7 +164,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function meanByDecadeBucketsByChildBirthYearNotParentBirthYear(): void
     {
         $tree   = $this->importFixtureTree('age-at-first-child-by-decade.ged');
-        $result = (new ParenthoodRepository($tree))->ageAtFirstChildMeanByDecade();
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildMeanByDecade();
 
         // Re-assert series order so this test is self-contained — the
         // sibling test could be deleted without silently rebinding
@@ -202,7 +203,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function ageAtFirstChildMeanByDecadeBucketsBceBirthsIntoNegativeDecades(): void
     {
         $tree   = $this->importFixtureTree('parenthood-bce.ged');
-        $result = (new ParenthoodRepository($tree))->ageAtFirstChildMeanByDecade();
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildMeanByDecade();
 
         self::assertSame([DecadeName::for(-50)], $result->categories);
 
@@ -230,7 +231,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function meanByDecadeReadsCorrectlyAfterDistributionPopulatesTheCache(): void
     {
         $tree = $this->importFixtureTree('age-at-first-child-by-decade.ged');
-        $repo = new ParenthoodRepository($tree);
+        $repo = new ParenthoodRepository($tree, new NonBirthLinks($tree));
 
         // Warm the pair cache via the histogram consumer first.
         $fathersHistogram = $repo->ageAtFirstChildDistribution('M');
@@ -258,7 +259,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function meanByDecadeSuppressesOnlySexBelowCohortFloor(): void
     {
         $tree   = $this->importFixtureTree('age-at-first-child-asymmetric.ged');
-        $result = (new ParenthoodRepository($tree))->ageAtFirstChildMeanByDecade();
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildMeanByDecade();
 
         self::assertSame(['1930s', '1940s'], $result->categories, 'Both decades survive — neither is below the floor for BOTH sexes');
 
@@ -298,7 +299,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
     public function meanByDecadeResolvesTheEarliestChildAcrossCalendarsCoherently(): void
     {
         $tree   = $this->importFixtureTree('parenthood-mixed-calendar.ged');
-        $result = (new ParenthoodRepository($tree))->ageAtFirstChildMeanByDecade();
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildMeanByDecade();
 
         self::assertSame(
             [DecadeName::for(1820)],
@@ -336,10 +337,34 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
         }
 
         $tree   = $this->importGedcomTree('first-child-gap', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
-        $result = (new ParenthoodRepository($tree))->ageAtFirstChildMeanByDecade();
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildMeanByDecade();
 
         self::assertSame(['1900s', '1910s', '1920s', '1930s'], $result->categories);
         self::assertSame([30.0, null, null, null], PayloadNarrowing::seriesAt($result, 0)->values);
         self::assertSame([null, null, null, 30.0], PayloadNarrowing::seriesAt($result, 1)->values);
+    }
+
+    /**
+     * An explicitly non-birth link cannot move the age of first parenthood or
+     * make a parent count; the same child remains eligible in its birth family.
+     */
+    #[Test]
+    public function earliestChildIsChosenOnlyFromBirthLinks(): void
+    {
+        $tree       = $this->importFixtureTree('age-at-first-child-pedigree.ged');
+        $repository = new ParenthoodRepository($tree, new NonBirthLinks($tree));
+        $fathers    = $repository->ageAtFirstChildDistribution('M');
+        $mothers    = $repository->ageAtFirstChildDistribution('F');
+
+        // In F1 the older child is adopted; the birth in 1990 sets both ages.
+        PayloadNarrowing::assertValueAt(1, $fathers, '40–44');
+        PayloadNarrowing::assertValueAt(1, $mothers, '40–44');
+        self::assertSame(0, $fathers['25–29'] ?? 0);
+        self::assertSame(0, $mothers['25–29'] ?? 0);
+
+        // The adopted child is a birth child in F3 (no PEDI); F2 is foster-only.
+        PayloadNarrowing::assertValueAt(1, $fathers, '35–39');
+        self::assertSame(2, array_sum($fathers));
+        self::assertSame(1, array_sum($mothers));
     }
 }

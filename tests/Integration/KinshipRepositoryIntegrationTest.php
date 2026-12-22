@@ -14,6 +14,7 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\KinshipRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
@@ -36,7 +37,7 @@ final class KinshipRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
     private function repository(Tree $tree): KinshipRepository
     {
-        return new KinshipRepository($tree, new ParentMapRepository($tree));
+        return new KinshipRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)));
     }
 
     /**

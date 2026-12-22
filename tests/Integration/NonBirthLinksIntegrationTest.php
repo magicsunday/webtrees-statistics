@@ -1,0 +1,100 @@
+<?php
+
+/**
+ * This file is part of the package magicsunday/webtrees-statistics.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace MagicSunday\Webtrees\Statistic\Test\Integration;
+
+use Fisharebest\Webtrees\DB;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+
+/**
+ * Tests for {@see NonBirthLinks} on imported records.
+ *
+ * @author  Rico Sonntag <mail@ricosonntag.de>
+ * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
+ * @link    https://github.com/magicsunday/webtrees-statistics/
+ */
+final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
+{
+    /**
+     * @return array<string, array{0: string, 1: array<string, array<string, true>>}>
+     */
+    public static function links(): array
+    {
+        $excluded = ['I1' => ['F1' => true]];
+
+        return [
+            'no detail'                          => ["1 FAMC @F1@\n", []],
+            'birth'                              => ["1 FAMC @F1@\n2 PEDI BIRTH\n", []],
+            'adopted'                            => ["1 FAMC @F1@\n2 PEDI adopted\n", $excluded],
+            'foster in upper case'               => ["1 FAMC @F1@\n2 PEDI FOSTER\n", $excluded],
+            'disproven birth link'               => ["1 FAMC @F1@\n2 PEDI BIRTH\n2 STAT DISPROVEN\n", $excluded],
+            'disproven in lower case'            => ["1 FAMC @F1@\n2 STAT disproven\n", $excluded],
+            'challenged'                         => ["1 FAMC @F1@\n2 STAT challenged\n", []],
+            'longer status'                      => ["1 FAMC @F1@\n2 STAT DISPROVENSOMETHING\n", []],
+            'status of a note'                   => ["1 FAMC @F1@\n2 NOTE Refuted\n3 STAT DISPROVEN\n", []],
+            'status of another fact'             => ["1 FAMC @F1@\n1 BIRT\n2 STAT DISPROVEN\n", []],
+            'other family keeps its birth link'  => ["1 FAMC @F1@\n2 STAT DISPROVEN\n1 FAMC @F10@\n2 STAT PROVEN\n", $excluded],
+            'same family adopted and by birth'   => ["1 FAMC @F1@\n2 PEDI adopted\n1 FAMC @F1@\n2 PEDI birth\n", []],
+            'same family by birth and disproven' => ["1 FAMC @F1@\n1 FAMC @F1@\n2 STAT DISPROVEN\n", []],
+            'same family adopted and fostered'   => ["1 FAMC @F1@\n2 PEDI adopted\n1 FAMC @F1@\n2 PEDI foster\n", $excluded],
+        ];
+    }
+
+    /**
+     * Only a link of the child that states another pedigree than birth or a
+     * disproven status is reported, and only for the family it names.
+     *
+     * @param string                             $facts    The level-1 facts of the child
+     * @param array<string, array<string, true>> $expected The links that do not count
+     */
+    #[Test]
+    #[DataProvider('links')]
+    public function onlyLinksWithoutABirthFamilyAreReported(string $facts, array $expected): void
+    {
+        $tree = $this->importGedcomTree(
+            'non-birth-links',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n" . $facts
+            . "0 @F1@ FAM\n1 CHIL @I1@\n0 @F10@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+        );
+
+        self::assertSame($expected, (new NonBirthLinks($tree))->links());
+    }
+
+    /**
+     * Every card of a request asks the same instance, so the records are read
+     * from the database once.
+     */
+    #[Test]
+    public function theRecordsAreReadOnce(): void
+    {
+        $links = new NonBirthLinks(
+            $this->importGedcomTree(
+                'non-birth-links-once',
+                "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 FAMC @F1@\n2 PEDI adopted\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            ),
+        );
+
+        $connection = DB::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            self::assertTrue($links->contains('I1', 'F1'));
+            self::assertFalse($links->contains('I1', 'F2'));
+            self::assertFalse($links->contains('I2', 'F1'));
+            self::assertCount(1, $connection->getQueryLog());
+        } finally {
+            $connection->disableQueryLog();
+        }
+    }
+}

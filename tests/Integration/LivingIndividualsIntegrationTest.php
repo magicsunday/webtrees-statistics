@@ -21,6 +21,7 @@ use MagicSunday\Webtrees\Statistic\Repository\TreeHealthRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -93,7 +94,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals();
 
         self::assertSame(5, array_sum($buckets));
     }
@@ -109,7 +110,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(
             ['living' => 5, 'deceased' => 4],
-            (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->countLivingAndDeceased(),
+            (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->countLivingAndDeceased(),
         );
     }
 
@@ -186,7 +187,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(
             ['current' => 0, 'divorced' => 0, 'widowed' => 1, 'single' => 0, 'unknown' => 0],
-            (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals(),
+            (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals(),
         );
     }
 
@@ -269,7 +270,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
         $livingIds   = new LivingIds($tree);
         $lifeSpanIds = $shareLivingIds ? $livingIds : new LivingIds($tree);
         $healthIds   = $shareLivingIds ? $livingIds : new LivingIds($tree);
-        $family      = new FamilyRepository($tree, $datedEvents, $livingIds);
+        $family      = new FamilyRepository($tree, $datedEvents, $livingIds, new NonBirthLinks($tree));
         $lifeSpan    = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), $datedEvents, $lifeSpanIds);
         $health      = new TreeHealthRepository($tree, $datedEvents, $healthIds);
         $connection  = DB::connection();

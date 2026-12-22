@@ -28,6 +28,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
@@ -35,6 +36,8 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
 use function array_column;
 use function array_key_exists;
+use function array_keys;
+use function array_map;
 use function array_slice;
 use function array_unique;
 use function array_values;
@@ -42,6 +45,7 @@ use function count;
 use function is_string;
 use function ksort;
 use function max;
+use function strval;
 use function usort;
 
 /**
@@ -106,14 +110,16 @@ final readonly class FamilyRepository
     private const int MIN_SIBLINGS_PER_FAMILY = 2;
 
     /**
-     * @param Tree        $tree        The tree the statistics are computed for
-     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
-     * @param LivingIds   $livingIds   The living individuals of the tree, read once per request
+     * @param Tree          $tree          The tree the statistics are computed for
+     * @param DatedEvents   $datedEvents   The dated events of the tree, read once per request
+     * @param LivingIds     $livingIds     The living individuals of the tree, read once per request
+     * @param NonBirthLinks $nonBirthLinks The links that name no birth family, read once per request
      */
     public function __construct(
         private Tree $tree,
         private DatedEvents $datedEvents,
         private LivingIds $livingIds,
+        private NonBirthLinks $nonBirthLinks,
     ) {
     }
 
@@ -171,7 +177,7 @@ final readonly class FamilyRepository
     /**
      * Families whose recorded children are heavily skewed toward one sex.
      *
-     * Counts the sons and daughters reachable through each family's CHIL links
+     * Counts the sons and daughters whom a birth link connects to each family
      * (children carrying `i_sex` M or F; a child with no recorded sex is
      * excluded from both the dominant count and the total, so it cannot pull a
      * family below the threshold). A family qualifies when it has at least
@@ -215,7 +221,7 @@ final readonly class FamilyRepository
             ->get();
 
         // Tally the per-sex counts into one row per family.
-        /** @var array<string, array{sons: int, daughters: int}> $byFamily */
+        /** @var array<array-key, array{sons: int, daughters: int}> $byFamily */
         $byFamily = [];
 
         foreach ($rows as $row) {
@@ -233,6 +239,8 @@ final readonly class FamilyRepository
                 $byFamily[$familyId]['daughters'] = RowCast::int($row, 'cnt');
             }
         }
+
+        $byFamily = $this->withoutNonBirthChildren($byFamily);
 
         // Qualify candidates from the raw counts — no record resolution is
         // needed for the gate or the ranking comparator.
@@ -254,7 +262,7 @@ final readonly class FamilyRepository
                 continue;
             }
 
-            $candidates[] = ['xref' => $familyId, 'sons' => $sons, 'daughters' => $daughters, 'total' => $total];
+            $candidates[] = ['xref' => (string) $familyId, 'sons' => $sons, 'daughters' => $daughters, 'total' => $total];
         }
 
         // Rank on the raw data, THEN cap — so only the Top-N families are ever
@@ -319,6 +327,46 @@ final readonly class FamilyRepository
         }
 
         return $anomalies;
+    }
+
+    /**
+     * Take the children whom no birth link connects to a family out of the
+     * counts. The counts come from an aggregate that cannot tell the links apart,
+     * so only the few children with such a link are read here.
+     *
+     * @param array<array-key, array{sons: int, daughters: int}> $byFamily Sons and daughters by the XREF of the family
+     *
+     * @return array<array-key, array{sons: int, daughters: int}>
+     */
+    private function withoutNonBirthChildren(array $byFamily): array
+    {
+        $links    = $this->nonBirthLinks->links();
+        $sexQuery = TreeScope::table($this->tree, 'individuals')->select(['i_id', 'i_sex']);
+        $sexes    = [];
+
+        foreach (ChunkedWhereIn::get($sexQuery, 'i_id', array_map(strval(...), array_keys($links))) as $row) {
+            $sexes[RowCast::string($row, 'i_id')] = RowCast::string($row, 'i_sex');
+        }
+
+        foreach ($links as $child => $families) {
+            $side = match ($sexes[$child] ?? null) {
+                Sex::Male->value   => 'sons',
+                Sex::Female->value => 'daughters',
+                default            => null,
+            };
+
+            if ($side === null) {
+                continue;
+            }
+
+            foreach (array_keys($families) as $family) {
+                if (isset($byFamily[$family])) {
+                    --$byFamily[$family][$side];
+                }
+            }
+        }
+
+        return $byFamily;
     }
 
     /**

@@ -22,6 +22,7 @@ use MagicSunday\Webtrees\Statistic\Normalization\NormalizedOccupation;
 use MagicSunday\Webtrees\Statistic\Payload\SankeyFlowsPayload;
 use MagicSunday\Webtrees\Statistic\Repository\OccupationInheritanceRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNormalizer;
 use PHPUnit\Framework\Attributes\Test;
@@ -65,7 +66,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceReturnsTheExpectedAggregation(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         // Eight distinct flows survive.
@@ -125,7 +126,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
         $tree = $this->importFixtureTree('occupation-inheritance-language-variants.ged');
 
         // Without a provider the two spellings never merge.
-        $rawResult = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $rawResult = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         self::assertSame(
@@ -142,7 +143,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
             'Doctor' => $arzt,
         ]);
 
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), $normalizer))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), $normalizer))
             ->occupationInheritance(10, 1);
 
         self::assertCount(1, $result->links, 'the two variant flows collapse into one');
@@ -169,7 +170,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
             $tree       = $this->importFixtureTree('occupation-inheritance-language-variants.ged');
             $normalizer = new StubOccupationNormalizer([]);
 
-            (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), $normalizer))
+            (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), $normalizer))
                 ->occupationInheritance(10, 1);
 
             self::assertSame('de', $normalizer->lastLanguage(), 'the site content language is forwarded to the provider');
@@ -188,7 +189,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceCountsBothParentSexesAndChildSexes(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         $flows = $this->flowLabels($result);
@@ -214,7 +215,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceCountsBothParentsOfOneChild(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         $flows = $this->flowLabels($result);
@@ -246,7 +247,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceCountsAChildOnceWhenBothParentsShareTheTrade(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance-shared-parent-trade.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         self::assertCount(1, $result->links, 'two same-trade parents feed one flow, not two');
@@ -268,7 +269,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceReadsEveryParentOccupation(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         $flows = $this->flowLabels($result);
@@ -291,7 +292,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceCountsTheFullCrossProductOfMultipleOccupations(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance-multi-occupation.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         self::assertCount(4, $result->links, 'two 2-trade people yield the 2×2 cross-product');
@@ -321,7 +322,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceFoldsRepeatedOccupationLinesToDistinctTrades(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance-duplicate-occupation.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         self::assertCount(2, $result->links, 'repeated occupation lines must not create duplicate flows');
@@ -344,7 +345,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceDropsIncompletePairs(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         // Tailor: child's trade, but his father has no occupation.
@@ -369,7 +370,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceAttachesSampleChildrenPerLink(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         $heaviest = PayloadNarrowing::sankeyLinkAt($result->links, 0);
@@ -407,7 +408,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceRespectsTheTopLinksLimit(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(1, 1);
 
         self::assertCount(1, $result->links);
@@ -427,7 +428,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceDropsOneOffFlowsBelowTheMinimumWeight(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance();
 
         self::assertCount(1, $result->links, 'only the recurring flow survives the min-weight floor');
@@ -446,7 +447,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceReturnsEmptyWhenNoFlowRecursUnderTheDisplayPolicy(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance-multi-occupation.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance();
 
         self::assertSame([], $result->nodes);
@@ -466,7 +467,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceCountsAPersonAsBothChildAndParentAcrossGenerations(): void
     {
         $tree   = $this->importFixtureTree('occupation-inheritance-multigeneration.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         // Two flows: Smith → Carpenter (grandfather → father) and Carpenter →
@@ -497,7 +498,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
     public function occupationInheritanceReturnsEmptyWhenNoOccupationsRecorded(): void
     {
         $tree   = $this->importFixtureTree('father-son-name-passdown.ged');
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         self::assertSame([], $result->nodes);
@@ -586,7 +587,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
 
         $normalizer = new StubOccupationNormalizer([]);
 
-        (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), $normalizer))
+        (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), $normalizer))
             ->occupationInheritance(10, 1);
 
         $received = $normalizer->receivedValues();
@@ -630,7 +631,7 @@ final class OccupationInheritanceRepositoryIntegrationTest extends AbstractInteg
      */
     private function flowByTrades(Tree $tree, string $sourceTrade, string $targetTrade): ?SankeyLink
     {
-        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $result = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         foreach ($result->links as $link) {

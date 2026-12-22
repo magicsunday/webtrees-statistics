@@ -19,6 +19,7 @@ use MagicSunday\Webtrees\Statistic\Model\Tree\GenerationDepthReport;
 use MagicSunday\Webtrees\Statistic\Repository\GenerationDepthRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GenerationDepth;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_map;
@@ -59,7 +60,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function summaryMatchesAcceptanceFixture(): void
     {
         $tree   = $this->importFixtureTree('generation-depth.ged');
-        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))->summary();
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))->summary();
 
         self::assertSame(2, $result->maxDepth);
         self::assertFalse($result->capped);
@@ -84,7 +85,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function summaryReconstructsAndCountsOneChainForDescentBeyondTheCap(): void
     {
         $tree   = $this->importFixtureTree('generation-depth-over-cap.ged');
-        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))->summary();
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))->summary();
 
         self::assertSame(GenerationDepth::MAX_DEPTH, $result->maxDepth);
         self::assertTrue($result->capped);
@@ -127,13 +128,13 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
-        (new GenerationDepthRepository($shallow, new ParentMapRepository($shallow)))->summary();
+        (new GenerationDepthRepository($shallow, new ParentMapRepository($shallow, new NonBirthLinks($shallow))))->summary();
         $shallowQueries = count(DB::connection()->getQueryLog());
         DB::connection()->disableQueryLog();
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
-        $deepResult  = (new GenerationDepthRepository($deep, new ParentMapRepository($deep)))->summary();
+        $deepResult  = (new GenerationDepthRepository($deep, new ParentMapRepository($deep, new NonBirthLinks($deep))))->summary();
         $deepQueries = count(DB::connection()->getQueryLog());
         DB::connection()->disableQueryLog();
 
@@ -170,7 +171,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function topAncestorsByDescendantCountRanksGrandparentFirst(): void
     {
         $tree   = $this->importFixtureTree('generation-depth.ged');
-        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
             ->topAncestorsByDescendantCount(10);
 
         self::assertCount(2, $result, 'Only the two individuals with descendants land on the podium');
@@ -197,7 +198,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
         $tree = $this->importFixtureTree('generation-depth.ged');
         $this->hideLivingPeople($tree);
 
-        $repository = new GenerationDepthRepository($tree, new ParentMapRepository($tree));
+        $repository = new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)));
 
         $asAdministrator = $repository->topAncestorsByDescendantCount(10);
 
@@ -229,7 +230,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
         $tree = $this->importFixtureTree('generation-depth.ged');
         $this->hideLivingPeople($tree);
 
-        $repository = new GenerationDepthRepository($tree, new ParentMapRepository($tree));
+        $repository = new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)));
 
         $xrefsOf = static fn (GenerationDepthReport $report): array => array_map(
             static fn (array $chain): array => array_map(static fn (Individual $member): string => $member->xref(), $chain),
@@ -267,7 +268,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function topAncestorsLimitClampsToAvailableRanks(): void
     {
         $tree   = $this->importFixtureTree('generation-depth.ged');
-        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
             ->topAncestorsByDescendantCount(50);
 
         self::assertCount(2, $result, 'Asking for 50 rows on a 2-row tree still yields 2 rows');
@@ -285,7 +286,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function summaryHandlesNumericOnlyXrefs(): void
     {
         $tree   = $this->importFixtureTree('generation-depth-numeric-xrefs.ged');
-        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))->summary();
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))->summary();
 
         self::assertSame(2, $result->maxDepth);
         self::assertFalse($result->capped);
@@ -316,7 +317,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function topAncestorsHandlesNumericOnlyXrefs(): void
     {
         $tree   = $this->importFixtureTree('generation-depth-numeric-xrefs.ged');
-        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
             ->topAncestorsByDescendantCount(10);
 
         self::assertCount(2, $result, 'Only the two individuals with descendants land on the podium');
@@ -346,7 +347,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function topAncestorsByDescendantCountKeepsSameNamedAncestorsDistinct(): void
     {
         $tree   = $this->importFixtureTree('top-ancestors-duplicate-names.ged');
-        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
             ->topAncestorsByDescendantCount(10);
 
         // I1, I3, I4, I2 all have at least one descendant.
@@ -389,7 +390,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function topAncestorsByDescendantCountCountsADiamondOnceAndRanksACycle(): void
     {
         $tree   = $this->importFixtureTree('top-ancestors-diamond-and-cycle.ged');
-        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
             ->topAncestorsByDescendantCount(10);
 
         self::assertSame(
@@ -406,7 +407,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function topAncestorsByDescendantCountReturnsNoRowsForANonPositiveLimit(): void
     {
         $tree       = $this->importFixtureTree('top-ancestors-diamond-and-cycle.ged');
-        $repository = new GenerationDepthRepository($tree, new ParentMapRepository($tree));
+        $repository = new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)));
 
         self::assertSame([], $repository->topAncestorsByDescendantCount(0));
         self::assertSame([], $repository->topAncestorsByDescendantCount(-3));
@@ -420,7 +421,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     public function topAncestorsByDescendantCountStopsAtTheRequestedLength(): void
     {
         $tree   = $this->importFixtureTree('top-ancestors-diamond-and-cycle.ged');
-        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))
+        $result = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
             ->topAncestorsByDescendantCount(2);
 
         self::assertSame(

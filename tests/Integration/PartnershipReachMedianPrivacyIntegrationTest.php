@@ -22,6 +22,7 @@ use MagicSunday\Webtrees\Statistic\Repository\GenerationDepthRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\PartnershipMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\PartnershipReachRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\Test;
 
 // jscpd:ignore-end
@@ -69,7 +70,7 @@ final class PartnershipReachMedianPrivacyIntegrationTest extends AbstractIntegra
         $report = (new PartnershipReachRepository(
             $tree,
             new PartnershipMapRepository($tree),
-            new GenerationDepthRepository($tree, new ParentMapRepository($tree)),
+            new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))),
         ))->summary();
 
         self::assertInstanceOf(PartnershipReachReport::class, $report);
