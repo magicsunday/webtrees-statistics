@@ -22,9 +22,9 @@ use function sort;
 use function str_replace;
 
 /**
- * Locks the edge-case behaviour the audit loop on Issue #11 surfaced: empty
- * PLAC sub-lines, range-style date markers, and event-block boundary detection.
- * The classifier and the data-quality counters both lean on these helpers so a
+ * Locks the edge cases of the scanner, such as empty PLAC sub-lines, dates that
+ * belong to another event and the detection of event-block boundaries. The
+ * classifier and the data-quality counters both lean on these helpers, so a
  * regression here would silently miscount.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
