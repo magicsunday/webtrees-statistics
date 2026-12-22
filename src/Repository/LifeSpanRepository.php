@@ -23,6 +23,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\ModuleBase\Processor\NameProcessor;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
+use MagicSunday\Webtrees\Statistic\Aggregator\CohortLineChartBuilder;
 use MagicSunday\Webtrees\Statistic\Aggregator\EventMonthTally;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Model\Metric\WinterPeakScore;
@@ -34,7 +35,6 @@ use MagicSunday\Webtrees\Statistic\Payload\LineChartPayload;
 use MagicSunday\Webtrees\Statistic\Payload\PopulationPyramidPayload;
 use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
-use MagicSunday\Webtrees\Statistic\Support\Calc\CenturySpan;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Calc\HeatmapPeriodBinner;
 use MagicSunday\Webtrees\Statistic\Support\Calc\HistogramTrim;
@@ -844,16 +844,6 @@ final class LifeSpanRepository
             return new LineChartPayload(categories: [], series: []);
         }
 
-        ksort($cohorts);
-
-        $categories          = [];
-        $maleValues          = [];
-        $femaleValues        = [];
-        $maleTooltips        = [];
-        $femaleTooltips      = [];
-        $maleTooltipLabels   = [];
-        $femaleTooltipLabels = [];
-
         $qualifying = array_keys(
             array_filter(
                 $cohorts,
@@ -862,59 +852,31 @@ final class LifeSpanRepository
             )
         );
 
-        foreach (CenturySpan::covering($qualifying) as $century) {
-            $perSex = $cohorts[$century] ?? ['M' => ['sum' => 0, 'n' => 0], 'F' => ['sum' => 0, 'n' => 0]];
+        return CohortLineChartBuilder::byCentury(
+            $qualifying,
+            I18N::translate('Male'),
+            I18N::translate('Female'),
+            static fn (int $century): array => self::averagePoint($cohorts[$century]['M'] ?? null),
+            static fn (int $century): array => self::averagePoint($cohorts[$century]['F'] ?? null),
+        );
+    }
 
-            $categories[] = CenturyName::compactLabel($century);
-
-            $maleAverage = $perSex['M']['n'] >= self::MIN_COHORT_SIZE
-                ? round($perSex['M']['sum'] / $perSex['M']['n'], 1)
-                : null;
-            $femaleAverage = $perSex['F']['n'] >= self::MIN_COHORT_SIZE
-                ? round($perSex['F']['sum'] / $perSex['F']['n'], 1)
-                : null;
-            $maleValues[]   = $maleAverage;
-            $femaleValues[] = $femaleAverage;
-
-            $maleTooltips[] = $maleAverage !== null
-                ? I18N::translate(
-                    '%1$s years (n = %2$s)',
-                    I18N::number($maleAverage, 1),
-                    I18N::number($perSex['M']['n']),
-                )
-                : I18N::translate('no data (n < %s)', I18N::number(self::MIN_COHORT_SIZE));
-            $femaleTooltips[] = $femaleAverage !== null
-                ? I18N::translate(
-                    '%1$s years (n = %2$s)',
-                    I18N::number($femaleAverage, 1),
-                    I18N::number($perSex['F']['n']),
-                )
-                : I18N::translate('no data (n < %s)', I18N::number(self::MIN_COHORT_SIZE));
-
-            $longLabel             = CenturyName::longLabel($century);
-            $maleTooltipLabels[]   = $longLabel;
-            $femaleTooltipLabels[] = $longLabel;
+    /**
+     * The average of one cohort with its tooltip, or a gap below the cohort floor.
+     *
+     * @param array{sum: int, n: int}|null $cohort Whole-year sum and observation count
+     *
+     * @return array{float|null, string}
+     */
+    private static function averagePoint(?array $cohort): array
+    {
+        if (($cohort === null) || ($cohort['n'] < self::MIN_COHORT_SIZE)) {
+            return [null, I18N::translate('no data (n < %s)', I18N::number(self::MIN_COHORT_SIZE))];
         }
 
-        return new LineChartPayload(
-            categories: $categories,
-            series: [
-                new LineChartSeries(
-                    name: I18N::translate('Male'),
-                    values: $maleValues,
-                    tooltips: $maleTooltips,
-                    tooltipLabels: $maleTooltipLabels,
-                    class: 'male',
-                ),
-                new LineChartSeries(
-                    name: I18N::translate('Female'),
-                    values: $femaleValues,
-                    tooltips: $femaleTooltips,
-                    tooltipLabels: $femaleTooltipLabels,
-                    class: 'female',
-                ),
-            ],
-        );
+        $average = round($cohort['sum'] / $cohort['n'], 1);
+
+        return [$average, I18N::translate('%1$s years (n = %2$s)', I18N::number($average, 1), I18N::number($cohort['n']))];
     }
 
     /**

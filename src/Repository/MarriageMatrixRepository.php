@@ -150,13 +150,13 @@ final readonly class MarriageMatrixRepository
             $counts[$w] = ($counts[$w] ?? 0) + 1;
         }
 
-        $representatives = SurnameSpellings::representatives($counts);
-        $merged          = [];
+        $spellings = SurnameSpellings::fromCounts($counts);
+        $merged    = [];
 
         foreach ($pairs as $pair) {
             $merged[] = [
-                'h' => $representatives[$pair['h']] ?? $pair['h'],
-                'w' => $representatives[$pair['w']] ?? $pair['w'],
+                'h' => $spellings->representative($pair['h']),
+                'w' => $spellings->representative($pair['w']),
             ];
         }
 

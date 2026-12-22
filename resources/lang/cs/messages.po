@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:977
+#: src/Repository/LifeSpanRepository.php:939
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s z %3$s osob dosáhlo tohoto věku)"
@@ -79,8 +79,7 @@ msgstr "%1$s sourozenců v %2$s rodinách"
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr "celkem %1$s podstromů · největší zahrnuje %2$s%% všech osob"
 
-#: src/Repository/LifeSpanRepository.php:881
-#: src/Repository/LifeSpanRepository.php:888
+#: src/Repository/LifeSpanRepository.php:879
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -92,7 +91,7 @@ msgstr "%1$s let (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s z %3$s dětí zemřelo před dosažením 5 let"
 
-#: src/Repository/NameRepository.php:673
+#: src/Repository/NameRepository.php:688
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -103,7 +102,7 @@ msgstr "%1$s%% — %2$s z %3$s dcer sdílí alespoň jedno křestní jméno s ma
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s%% — %2$s z %3$s osob je doloženo pramenem"
 
-#: src/Repository/NameRepository.php:667
+#: src/Repository/NameRepository.php:682
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -714,7 +713,7 @@ msgstr "Aktivní"
 msgid "After the partner's death"
 msgstr "Po smrti partnera"
 
-#: src/Repository/LifeSpanRepository.php:975
+#: src/Repository/LifeSpanRepository.php:937
 #, php-format
 msgid "Age %s"
 msgstr "Věk %s"
@@ -1344,15 +1343,11 @@ msgstr ""
 msgid ""
 "Each band stands for one of the most common given names in the tree. The "
 "band's vertical thickness in a given decade shows how many individuals born "
-"in that decade carried that name. The silhouette layout centers each band "
-"around zero, so the chart reads as relative magnitudes. Hover any band to "
-"see absolute counts and its peak decade."
+"in that decade carried that name. Individuals of both sexes with a dated "
+"birth are counted. The silhouette layout centers each band around zero, so "
+"the chart reads as relative magnitudes. Hover any band to see absolute "
+"counts and its peak decade."
 msgstr ""
-"Každý pás představuje jedno z nejčastějších křestních jmen ve stromu. Svislá "
-"tloušťka pásu v daném desetiletí ukazuje, kolik osob narozených v tomto "
-"desetiletí toto jméno neslo. Siluetové rozložení centruje každý pás kolem "
-"nuly, graf se proto čte jako relativní velikosti. Najeďte na kterýkoli pás "
-"pro absolutní počty a jeho vrcholné desetiletí."
 
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:666
 msgid ""
@@ -1585,7 +1580,7 @@ msgstr "Hladomor ve východní Francii (1650–1652)"
 msgid "Famine of 1693–1694"
 msgstr "Hladomor 1693–1694"
 
-#: src/Repository/NameRepository.php:507
+#: src/Repository/NameRepository.php:532
 msgid "Father → son"
 msgstr "Otec → syn"
 
@@ -2273,7 +2268,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "Nejvíce manželů"
 
-#: src/Repository/NameRepository.php:514
+#: src/Repository/NameRepository.php:533
 msgid "Mother → daughter"
 msgstr "Matka → dcera"
 
@@ -2750,9 +2745,11 @@ msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/names.phtml:64
 msgid ""
-"The bubbles count the recorded names that carry each surname, taken from the "
-"primary name and its transliterations. Married names and aliases are not "
-"counted, and a person with a name in several forms counts once for each."
+"The bubbles count the individuals who carry each surname. The primary name "
+"and its transliterations are read, married names and aliases are not. A "
+"person counts once per surname, even when several spellings of it are "
+"recorded. A transliteration that is a different surname, for example one in "
+"another script, counts for that surname as well."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:630
@@ -2764,16 +2761,11 @@ msgstr ""
 msgid ""
 "The chart shows the most common given names in the tree, each placed on the "
 "year axis at the most recent birth recorded for a person carrying that name. "
-"The names are ordered by that year, so the most recently given sit at one "
-"end and those that fell out of use long ago at the other. A name whose most "
-"recent bearer was born within the last 25 years counts as still in use and "
-"is highlighted."
+"Individuals of both sexes with a dated birth are counted. The names are "
+"ordered by that year, so the most recently given sit at one end and those "
+"that fell out of use long ago at the other. A name whose most recent bearer "
+"was born within the last 25 years counts as still in use and is highlighted."
 msgstr ""
-"Graf ukazuje nejčastější křestní jména ve stromu, každé umístěné na ose let "
-"podle nejnovějšího narození zaznamenaného u osoby s tímto jménem. Jména jsou "
-"seřazena podle tohoto roku, takže naposledy dávaná jsou na jednom konci a "
-"ta, která vyšla z užívání dávno, na druhém. Jméno, jehož poslední nositel se "
-"narodil v posledních 25 letech, se považuje za stále užívané a je zvýrazněno."
 
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:231
 msgid "The extremes of the tree"
@@ -3291,9 +3283,8 @@ msgstr "devíti"
 
 #: src/Repository/ChildrenRepository.php:431
 #: src/Repository/ChildrenRepository.php:660
-#: src/Repository/LifeSpanRepository.php:885
-#: src/Repository/LifeSpanRepository.php:892
-#: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
+#: src/Repository/LifeSpanRepository.php:874
+#: src/Repository/NameRepository.php:671 src/Repository/NameRepository.php:675
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format

@@ -19,11 +19,10 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
+use MagicSunday\Webtrees\Statistic\Aggregator\CohortLineChartBuilder;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use MagicSunday\Webtrees\Statistic\Enum\Sex;
-use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Payload\LineChartPayload;
-use MagicSunday\Webtrees\Statistic\Support\Calc\CenturySpan;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
@@ -117,11 +116,12 @@ final class NameRepository
     private readonly GivenNameKeys $givenNameKeys;
 
     /**
-     * Occurrences of each surname spelling, read once per request.
+     * Number of bearers per surname, keyed by the spelling that stands for it.
+     * Counted once per instance of this repository.
      *
      * @var array<array-key, int>|null
      */
-    private ?array $surnameSpellingCounts = null;
+    private ?array $surnameBearerTotals = null;
 
     /**
      * @param Tree        $tree        The tree whose names to aggregate
@@ -138,32 +138,40 @@ final class NameRepository
      * Top-N surnames as `[{label, value}]`, ready for the chart widget. The
      * spellings that webtrees merges count as one surname and show the most
      * frequent spelling ({@see SurnameSpellings}). The surnames are ranked by
-     * descending occurrence, equal counts by the byte order of the shown
-     * spelling, and the result is sorted alphabetically for a stable display
+     * the number of people who carry them, equal counts by the byte order of the
+     * shown spelling, and the result is sorted alphabetically for a stable display
      * order.
      *
-     * @param int $limit     Maximum number of surnames to return
-     * @param int $threshold Lower bound on the occurrences a surname must reach
+     * @param int $limit     Maximum number of surnames to return, zero returns none
+     * @param int $threshold Lower bound on the bearers of a surname, all its spellings together
      *
      * @return list<array{label: string, value: int}>
      */
     public function topSurnames(int $limit, int $threshold = 1): array
     {
-        $totals  = $this->surnameTotals($threshold);
+        if ($limit === 0) {
+            return [];
+        }
+
+        $ranked = TopNAggregator::rank(
+            $this->surnameTotals($threshold),
+            static fn (int|string $surname): string => (string) $surname,
+            $limit,
+        );
         $entries = [];
 
-        foreach (TopNAggregator::rankKeys($totals, $limit) as $surname) {
-            $entries[] = ['label' => $surname, 'value' => $totals[$surname] ?? 0];
+        foreach ($ranked as $surname => $bearers) {
+            $entries[] = ['label' => (string) $surname, 'value' => $bearers];
         }
 
         return $this->sortEntriesByLabel($entries);
     }
 
     /**
-     * Number of distinct surnames in the tree whose occurrence reaches
-     * `$threshold`, counted like {@see topSurnames()}.
+     * Number of distinct surnames in the tree whose bearers reach `$threshold`,
+     * counted like {@see topSurnames()}.
      *
-     * @param int $threshold Lower bound on the occurrences a surname must have
+     * @param int $threshold Lower bound on the bearers of a surname, all its spellings together
      */
     public function countDistinctSurnames(int $threshold = 1): int
     {
@@ -171,39 +179,77 @@ final class NameRepository
     }
 
     /**
-     * Occurrences of every surname that reaches `$threshold`, keyed by the
-     * spelling that stands for it. The database groups the exact spellings, by
-     * their bytes on MySQL and MariaDB, and the spellings are merged afterwards
-     * in PHP.
+     * The surnames whose bearers reach the threshold.
      *
-     * @param int $threshold Lower bound on the occurrences a surname must have
+     * @param int $threshold Lower bound on the bearers of a surname, all its spellings together
      *
      * @return array<array-key, int>
      */
     private function surnameTotals(int $threshold): array
     {
-        if ($this->surnameSpellingCounts === null) {
-            $rows = $this->baseSurnameQuery()
-                ->select([DB::binaryColumn('n_surn', 'surname'), new Expression('COUNT(n_surn) AS total')])
-                ->groupBy([DB::binaryColumn('n_surn')])
-                ->get();
+        $totals = $this->surnameBearerTotals ??= $this->countSurnameBearers();
 
-            $this->surnameSpellingCounts = [];
+        return array_filter($totals, static fn (int $total): bool => $total >= $threshold);
+    }
 
-            foreach ($rows as $row) {
-                $this->surnameSpellingCounts[RowCast::string($row, 'surname')] = RowCast::int($row, 'total');
+    /**
+     * Count the people who carry each surname. A person counts once for a
+     * surname, however many of their names carry it, and once for each of its
+     * spellings, which decides the spelling that is shown.
+     *
+     * @return array<array-key, int>
+     */
+    private function countSurnameBearers(): array
+    {
+        // No DISTINCT here: it makes MariaDB build a temporary table of all rows,
+        // which costs far more than skipping the few repeated spellings below.
+        $rows = $this->baseSurnameQuery()
+            ->select([DB::binaryColumn('n_id', 'bearer'), DB::binaryColumn('n_surn', 'surname')])
+            ->orderBy('bearer')
+            ->cursor();
+
+        $lastId        = null;
+        $seenSpellings = [];
+        $seenKeys      = [];
+        $keys          = [];
+        $surnames      = [];
+
+        foreach ($rows as $row) {
+            $id = RowCast::string($row, 'bearer');
+
+            if ($id !== $lastId) {
+                $lastId        = $id;
+                $seenSpellings = [];
+                $seenKeys      = [];
+            }
+
+            $spelling = RowCast::string($row, 'surname');
+
+            if (isset($seenSpellings[$spelling])) {
+                continue;
+            }
+
+            $seenSpellings[$spelling] = true;
+
+            $key = $keys[$spelling] ??= SurnameSpellings::key($spelling);
+
+            $surnames[$key] ??= ['bearers' => 0, 'spellings' => []];
+
+            $surnames[$key]['spellings'][$spelling] = ($surnames[$key]['spellings'][$spelling] ?? 0) + 1;
+
+            if (!isset($seenKeys[$key])) {
+                $seenKeys[$key] = true;
+                ++$surnames[$key]['bearers'];
             }
         }
 
-        $representatives = SurnameSpellings::representatives($this->surnameSpellingCounts);
-        $totals          = [];
+        $totals = [];
 
-        foreach ($this->surnameSpellingCounts as $spelling => $count) {
-            $surname          = $representatives[$spelling] ?? (string) $spelling;
-            $totals[$surname] = ($totals[$surname] ?? 0) + $count;
+        foreach ($surnames as $surname) {
+            $totals[SurnameSpellings::mostFrequent($surname['spellings'])] = $surname['bearers'];
         }
 
-        return array_filter($totals, static fn (int $total): bool => $total >= $threshold);
+        return $totals;
     }
 
     /**
@@ -481,43 +527,12 @@ final class NameRepository
             return new LineChartPayload(categories: [], series: []);
         }
 
-        $categories            = [];
-        $sonValues             = [];
-        $sonTooltips           = [];
-        $sonTooltipLabels      = [];
-        $daughterValues        = [];
-        $daughterTooltips      = [];
-        $daughterTooltipLabels = [];
-
-        foreach (CenturySpan::covering($qualifying) as $century) {
-            $longLabel = CenturyName::longLabel($century);
-
-            $categories[] = CenturyName::compactLabel($century);
-
-            [$sonValues[], $sonTooltips[]]           = $this->seriesRow($fatherSon[$century] ?? null, 'son');
-            $sonTooltipLabels[]                      = $longLabel;
-            [$daughterValues[], $daughterTooltips[]] = $this->seriesRow($motherDaughter[$century] ?? null, 'daughter');
-            $daughterTooltipLabels[]                 = $longLabel;
-        }
-
-        return new LineChartPayload(
-            categories: $categories,
-            series: [
-                new LineChartSeries(
-                    name: I18N::translate('Father → son'),
-                    values: $sonValues,
-                    tooltips: $sonTooltips,
-                    tooltipLabels: $sonTooltipLabels,
-                    class: 'male',
-                ),
-                new LineChartSeries(
-                    name: I18N::translate('Mother → daughter'),
-                    values: $daughterValues,
-                    tooltips: $daughterTooltips,
-                    tooltipLabels: $daughterTooltipLabels,
-                    class: 'female',
-                ),
-            ],
+        return CohortLineChartBuilder::byCentury(
+            $qualifying,
+            I18N::translate('Father → son'),
+            I18N::translate('Mother → daughter'),
+            fn (int $century): array => $this->seriesRow($fatherSon[$century] ?? null, 'son'),
+            fn (int $century): array => $this->seriesRow($motherDaughter[$century] ?? null, 'daughter'),
         );
     }
 

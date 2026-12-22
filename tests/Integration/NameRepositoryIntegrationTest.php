@@ -62,6 +62,18 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A zero limit leaves the list empty even when the tree has a surname to rank.
+     */
+    #[Test]
+    public function topSurnamesReturnsNoRowsForZeroLimit(): void
+    {
+        $repository = $this->repository($this->importFixtureTree('name-trends.ged'));
+
+        self::assertSame([], $repository->topSurnames(0));
+        self::assertSame([['label' => 'Test', 'value' => 12]], $repository->topSurnames(1));
+    }
+
+    /**
      * Pins the boundary of the threshold. The single surname "Test" appears on
      * all twelve individuals, so the cardinality cliff sits at the population
      * size: threshold ≤ 12 returns 1, threshold ≥ 13 returns 0. Pinning both
@@ -199,6 +211,12 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
 
         $fatherSon = $result->series[0];
         self::assertSame('Father → son', $fatherSon->name);
+        self::assertSame('male', $fatherSon->class);
+        self::assertSame(['19th Century', '20th Century'], $fatherSon->tooltipLabels);
+        self::assertSame([
+            '30% — 3 of 10 sons share at least one given name with the father',
+            '50% — 5 of 10 sons share at least one given name with the father',
+        ], $fatherSon->tooltips);
 
         // 19th century: 10 pairs, 3 matches → 30 %.
         $rate1800s = $fatherSon->values[0] ?? self::fail('Expected a value at offset 0');
@@ -212,7 +230,10 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
         // series is suppressed across every century.
         $motherDaughter = $result->series[1];
         self::assertSame('Mother → daughter', $motherDaughter->name);
+        self::assertSame('female', $motherDaughter->class);
         self::assertSame([null, null], $motherDaughter->values);
+        self::assertSame(['19th Century', '20th Century'], $motherDaughter->tooltipLabels);
+        self::assertSame(['no data (n < 10)', 'no data (n < 10)'], $motherDaughter->tooltips);
     }
 
     /**
@@ -638,6 +659,12 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
         PayloadNarrowing::assertValueAt(2, $byLabel, 'José');
         PayloadNarrowing::assertValueAt(1, $byLabel, 'Wilhelm');
         self::assertArrayNotHasKey('Jose', $byLabel);
+
+        self::assertSame(
+            [['label' => 'Test', 'value' => 3]],
+            $this->repository($tree)->topSurnames(10),
+            'The ROMN row does not make the first bearer count twice.',
+        );
     }
 
     /**
@@ -696,8 +723,45 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Spellings that differ only in case or accents are one surname, as in the
-     * surname lists of webtrees. `surname-spellings.ged` holds four names of
+     * A transliteration that webtrees does not merge with the primary surname is
+     * a surname of its own, so its bearer counts for both.
+     */
+    #[Test]
+    public function aTransliterationInAnotherScriptCountsForItsOwnSurname(): void
+    {
+        $tree = $this->importGedcomTree(
+            'surname-two-scripts',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Иван /Петров/\n2 ROMN Ivan /Petrov/\n0 TRLR\n",
+        );
+
+        self::assertSame(
+            ['Petrov' => 1, 'Петров' => 1],
+            array_column($this->repository($tree)->topSurnames(10), 'value', 'label'),
+        );
+    }
+
+    /**
+     * A person who repeats a spelling in several names counts once for it, so the
+     * repetition does not decide the shown spelling. Both spellings have one
+     * bearer here, and the tie goes to the first in byte order.
+     */
+    #[Test]
+    public function aSpellingRepeatedByOnePersonDoesNotDecideTheLabel(): void
+    {
+        $tree = $this->importGedcomTree(
+            'surname-repeated-spelling',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME John /Smith/\n2 ROMN Jon /Smith/\n0 @I2@ INDI\n1 NAME Ann /SMITH/\n0 TRLR\n",
+        );
+
+        self::assertSame(
+            [['label' => 'SMITH', 'value' => 2]],
+            $this->repository($tree)->topSurnames(10),
+        );
+    }
+
+    /**
+     * In the test's English (en-US) locale, the surname lists of webtrees
+     * merge these spellings. `surname-spellings.ged` holds four names of
      * the Müller group (two Müller, one Muller, one MULLER), three of the
      * Smith group and two of the Berg group (one Berg, one BERG). Each group
      * shows its most frequent spelling, and a tie shows the spelling that comes

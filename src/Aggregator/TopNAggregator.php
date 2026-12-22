@@ -25,12 +25,10 @@ use function uksort;
  *
  * - {@see topN()} is the generic counter for "take a pre-counted map of raw
  *   label strings, count them case-folded, return the top entries by descending
- *   frequency", used by the OCCU / RELI / CAUS Top-N repositories which share that
- *   exact shape.
+ *   frequency".
  * - {@see rankKeys()} / {@see rank()} are the single source of truth for the
  *   Top-N tie-break (count descending, then fold key ascending in PHP byte
- *   order) shared by the given-name, surname-matrix and given-name-trends
- *   aggregations, whose own counting loops differ but must order and cap their
+ *   order), so aggregations with counting loops of their own order and cap their
  *   pre-counted maps identically and engine-independently.
  *
  * Consolidating the case-folding-vs-display-form bookkeeping and the tie-break

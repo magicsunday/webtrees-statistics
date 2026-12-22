@@ -33,7 +33,7 @@ $surnameMarriageMatrix = $statistic->getSurnameMarriageMatrix(8);
 $namePassdown          = $statistic->getSameSexNamePassdownByCentury();
 
 $streamGraphExplanation = I18N::translate(
-    "Each band stands for one of the most common given names in the tree. The band's vertical thickness in a given decade shows how many individuals born in that decade carried that name. The silhouette layout centers each band around zero, so the chart reads as relative magnitudes. Hover any band to see absolute counts and its peak decade."
+    "Each band stands for one of the most common given names in the tree. The band's vertical thickness in a given decade shows how many individuals born in that decade carried that name. Individuals of both sexes with a dated birth are counted. The silhouette layout centers each band around zero, so the chart reads as relative magnitudes. Hover any band to see absolute counts and its peak decade."
 );
 
 $surnameMarriageMatrixExplanation = I18N::translate(
@@ -41,7 +41,7 @@ $surnameMarriageMatrixExplanation = I18N::translate(
 );
 
 $givenNameLastYearExplanation = I18N::translate(
-    'The chart shows the most common given names in the tree, each placed on the year axis at the most recent birth recorded for a person carrying that name. The names are ordered by that year, so the most recently given sit at one end and those that fell out of use long ago at the other. A name whose most recent bearer was born within the last 25 years counts as still in use and is highlighted.'
+    'The chart shows the most common given names in the tree, each placed on the year axis at the most recent birth recorded for a person carrying that name. Individuals of both sexes with a dated birth are counted. The names are ordered by that year, so the most recently given sit at one end and those that fell out of use long ago at the other. A name whose most recent bearer was born within the last 25 years counts as still in use and is highlighted.'
 );
 
 $givenNameCountExplanation = I18N::translate(
@@ -61,7 +61,7 @@ echo Card::for($module, I18N::translate('Common surnames'))
     ->withAccent(Accent::Wine)
     ->withIllustration(Illustration::Tree)
     ->withInfo(
-        I18N::translate('The bubbles count the recorded names that carry each surname, taken from the primary name and its transliterations. Married names and aliases are not counted, and a person with a name in several forms counts once for each.')
+        I18N::translate('The bubbles count the individuals who carry each surname. The primary name and its transliterations are read, married names and aliases are not. A person counts once per surname, even when several spellings of it are recorded. A transliteration that is a different surname, for example one in another script, counts for that surname as well.')
     )
     ->withSpan(12)
     ->withBodyHtml(
