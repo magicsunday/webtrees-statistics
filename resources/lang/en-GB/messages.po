@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/Repository/LifeSpanRepository.php:970
+#: src/Repository/LifeSpanRepository.php:977
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr ""
@@ -74,8 +74,8 @@ msgstr ""
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr ""
 
-#: src/Repository/LifeSpanRepository.php:874
 #: src/Repository/LifeSpanRepository.php:881
+#: src/Repository/LifeSpanRepository.php:888
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -652,7 +652,7 @@ msgstr ""
 msgid "After the partner's death"
 msgstr ""
 
-#: src/Repository/LifeSpanRepository.php:968
+#: src/Repository/LifeSpanRepository.php:975
 #, php-format
 msgid "Age %s"
 msgstr ""
@@ -1328,7 +1328,7 @@ msgstr ""
 msgid "Each step is one parent–child link upward."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:627
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:623
 msgid "Each step is one partnership further along the line."
 msgstr ""
 
@@ -2541,7 +2541,7 @@ msgid ""
 "counted, and a person with a name in several forms counts once for each."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:634
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:630
 #, php-format
 msgid "The chain is cut at %s people."
 msgstr ""
@@ -2560,7 +2560,7 @@ msgstr ""
 msgid "The extremes of the tree"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:630
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:626
 msgid ""
 "The group contains partnership loops, so a longer chain than this one may "
 "exist."
@@ -3042,8 +3042,8 @@ msgstr ""
 
 #: src/Repository/ChildrenRepository.php:431
 #: src/Repository/ChildrenRepository.php:660
-#: src/Repository/LifeSpanRepository.php:878
 #: src/Repository/LifeSpanRepository.php:885
+#: src/Repository/LifeSpanRepository.php:892
 #: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384

@@ -14,6 +14,10 @@ namespace MagicSunday\Webtrees\Statistic\Support\Database;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
+use function array_keys;
+use function array_map;
+use function strval;
+
 /**
  * The ids of the living individuals of one tree, read once per request.
  *
@@ -31,7 +35,7 @@ final class LivingIds
     /**
      * The ids as the keys of the map, or null before the first read.
      *
-     * @var array<string, true>|null
+     * @var array<int|string, true>|null
      */
     private ?array $ids = null;
 
@@ -46,7 +50,9 @@ final class LivingIds
     /**
      * The ids of the living individuals as the keys of a map.
      *
-     * @return array<string, true>
+     * PHP stores integer-like XREF keys as integers.
+     *
+     * @return array<int|string, true>
      */
     public function ids(): array
     {
@@ -63,6 +69,16 @@ final class LivingIds
         }
 
         return $this->ids;
+    }
+
+    /**
+     * The living XREFs as strings, including digit-only identifiers.
+     *
+     * @return list<string>
+     */
+    public function xrefs(): array
+    {
+        return array_map(strval(...), array_keys($this->ids()));
     }
 
     /**

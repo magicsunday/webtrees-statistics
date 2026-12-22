@@ -25,14 +25,16 @@ use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
-use function array_filter;
 use function array_map;
 use function array_sum;
 use function date;
 use function implode;
+use function in_array;
 use function is_string;
-use function str_contains;
+use function sort;
 use function strval;
+
+use const SORT_STRING;
 
 /**
  * Pins the one definition of a living individual that every living-based card
@@ -238,34 +240,66 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     #[Test]
     public function theLivingSetIsReadOnceForAllCards(): void
     {
-        $tree        = $this->livingTree();
+        $tree = $this->livingTree();
+
+        self::assertSame(1, $this->countLivingSetReads($tree, shareLivingIds: true));
+        self::assertSame(3, $this->countLivingSetReads($tree, shareLivingIds: false));
+    }
+
+    /**
+     * An XREF that PHP reads as an integer, such as 10, is an integer key of the id map. The list
+     * for a bound query holds every id as a string.
+     */
+    #[Test]
+    public function theLivingIdsAreListedAsStringsAlsoForDigitOnlyXrefs(): void
+    {
+        $xrefs = (new LivingIds($this->importFixtureTree('oldest-ties-numeric-xrefs.ged')))->xrefs();
+
+        sort($xrefs, SORT_STRING);
+
+        self::assertSame(['10', '11', '12', '9'], $xrefs);
+    }
+
+    /**
+     * Compare the shared request reader with one reader per repository.
+     */
+    private function countLivingSetReads(Tree $tree, bool $shareLivingIds): int
+    {
         $datedEvents = new DatedEvents($tree);
         $livingIds   = new LivingIds($tree);
+        $lifeSpanIds = $shareLivingIds ? $livingIds : new LivingIds($tree);
+        $healthIds   = $shareLivingIds ? $livingIds : new LivingIds($tree);
         $family      = new FamilyRepository($tree, $datedEvents, $livingIds);
-        $lifeSpan    = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), $datedEvents, $livingIds);
-        $health      = new TreeHealthRepository($tree, $datedEvents, $livingIds);
+        $lifeSpan    = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), $datedEvents, $lifeSpanIds);
+        $health      = new TreeHealthRepository($tree, $datedEvents, $healthIds);
+        $connection  = DB::connection();
 
-        DB::connection()->flushQueryLog();
-        DB::connection()->enableQueryLog();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
 
-        $family->countLivingAndDeceased();
-        $family->classifyLivingIndividuals();
+        try {
+            $family->countLivingAndDeceased();
+            $family->classifyLivingIndividuals();
 
-        $lifeSpan->livingByAgeBand();
-        $lifeSpan->topOldestLiving(10);
+            $lifeSpan->livingByAgeBand();
+            $lifeSpan->topOldestLiving(10);
 
-        $health->missingEventGaps();
+            $health->missingEventGaps();
 
-        $queries = DB::connection()->getQueryLog();
+            $queries = $connection->getQueryLog();
+        } finally {
+            $connection->disableQueryLog();
+        }
 
-        DB::connection()->disableQueryLog();
+        $reads = 0;
 
-        $restrictions = array_filter(
-            $queries,
-            static fn (array $query): bool => str_contains((string) $query['query'], 'NOT LIKE'),
-        );
+        foreach ($queries as $query) {
+            if (in_array("%\n1 DEAT%", $query['bindings'], true)) {
+                ++$reads;
+            }
+        }
 
-        self::assertCount(1, $restrictions);
+        return $reads;
     }
 
     /**

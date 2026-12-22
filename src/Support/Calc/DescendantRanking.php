@@ -28,11 +28,11 @@ use function min;
  * component. The graph is first condensed into its strongly connected
  * components, because the members of a corrupt cycle share one count and the
  * condensed graph has no cycle left. The ranking then counts every component
- * without a parent component once and a further component only when a parent
- * component has been handed out. The frontier holds the next candidates, so
- * the largest entry in it is never smaller than any individual still waiting.
- * A caller that stops after the first rows leaves every component uncounted
- * that is neither a start component nor a child of a row it received.
+ * without a parent component once. It expands a component only when the
+ * caller advances past the first row of one of its members. Before each
+ * extraction the frontier holds the next candidates, so its largest entry is
+ * never smaller than any individual still waiting. Stopping at a row leaves
+ * its component's children uncounted unless an earlier expansion queued them.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -100,28 +100,33 @@ final readonly class DescendantRanking
                 return;
             }
 
+            yield ['xref' => $xref, 'count' => $count];
+
             $representative = $representativeOf[$xref] ?? $xref;
 
-            if (!isset($expanded[$representative])) {
-                $expanded[$representative] = true;
-
-                foreach ($groups[$representative] ?? [$representative] as $member) {
-                    foreach ($adjacency[$member] ?? [] as $child) {
-                        $childRepresentative = $representativeOf[$child] ?? $child;
-
-                        if (
-                            ($childRepresentative !== $representative)
-                            && !isset($queued[$childRepresentative])
-                        ) {
-                            $queued[$childRepresentative] = true;
-
-                            self::enqueue($frontier, $groups[$childRepresentative] ?? [$childRepresentative], $adjacency);
-                        }
-                    }
-                }
+            if (isset($expanded[$representative])) {
+                continue;
             }
 
-            yield ['xref' => $xref, 'count' => $count];
+            $expanded[$representative] = true;
+
+            foreach ($groups[$representative] ?? [$representative] as $member) {
+                foreach ($adjacency[$member] ?? [] as $child) {
+                    $childRepresentative = $representativeOf[$child] ?? $child;
+
+                    if (($childRepresentative === $representative) || isset($queued[$childRepresentative])) {
+                        continue;
+                    }
+
+                    $queued[$childRepresentative] = true;
+
+                    self::enqueue(
+                        $frontier,
+                        $groups[$childRepresentative] ?? [$childRepresentative],
+                        $adjacency,
+                    );
+                }
+            }
         }
     }
 
@@ -246,11 +251,15 @@ final readonly class DescendantRanking
      * Counts the descendants of a component once and queues each of its members
      * with that count.
      *
-     * @param list<string>                $group
-     * @param array<string, list<string>> $adjacency
+     * @param DescendantFrontier          $frontier  Pending candidates, ordered by count and XREF
+     * @param list<string>                $group     Members of this component
+     * @param array<string, list<string>> $adjacency Children of each individual, keyed by XREF
      */
-    private static function enqueue(DescendantFrontier $frontier, array $group, array $adjacency): void
-    {
+    private static function enqueue(
+        DescendantFrontier $frontier,
+        array $group,
+        array $adjacency,
+    ): void {
         $count = null;
 
         foreach ($group as $member) {
@@ -263,7 +272,8 @@ final readonly class DescendantRanking
     /**
      * Counts what is reachable below a start node, without the node itself.
      *
-     * @param array<string, list<string>> $adjacency
+     * @param array<string, list<string>> $adjacency Children of each individual, keyed by XREF
+     * @param string                      $start     The XREF of the start node
      */
     private static function countDescendants(array $adjacency, string $start): int
     {

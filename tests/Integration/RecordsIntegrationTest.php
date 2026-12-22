@@ -28,6 +28,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\View\WidgetJson;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
 use function array_map;
 
 /**
@@ -474,10 +475,8 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * More living individuals share the earliest birth date than the list
-     * reads. The cut-off keeps the lowest XREFs, so the top list names the
-     * same individual on every run whatever order the engine returned the rows
-     * in.
+     * More living individuals share the earliest birth date than the cut-off
+     * keeps. The same individual wins regardless of the database row order.
      */
     #[Test]
     public function topOldestLivingKeepsTheLowestXrefsAtTheCutOff(): void
@@ -488,6 +487,21 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
         $xrefs = array_map(static fn (RankingEntry $entry): string => $entry->xref, $repository->topOldestLiving(1));
 
         self::assertSame(['T1'], $xrefs);
+    }
+
+    /**
+     * Digit-only XREFs use byte order during both candidate selection and
+     * final ranking. Increasing the limit must not change who ranks first.
+     */
+    #[Test]
+    public function topOldestLivingOrdersDigitOnlyXrefsAtAndAfterTheCutOff(): void
+    {
+        $tree       = $this->importFixtureTree('oldest-ties-numeric-xrefs.ged');
+        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree));
+
+        self::assertSame(['10'], array_column($repository->topOldestLiving(1), 'xref'));
+        self::assertSame(['10', '11', '12', '9'], array_column($repository->topOldestLiving(4), 'xref'));
+        self::assertSame('10', $repository->oldestLivingRecord()?->individual->xref());
     }
 
     /**

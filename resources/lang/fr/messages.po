@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:970
+#: src/Repository/LifeSpanRepository.php:977
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s sur %3$s personnes ont atteint cet âge)"
@@ -82,8 +82,8 @@ msgstr ""
 "%1$s sous-arbres au total · le plus grand d'entre eux regroupe %2$s%% de "
 "l'ensemble des individus"
 
-#: src/Repository/LifeSpanRepository.php:874
 #: src/Repository/LifeSpanRepository.php:881
+#: src/Repository/LifeSpanRepository.php:888
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -674,7 +674,7 @@ msgstr "Actif"
 msgid "After the partner's death"
 msgstr "Après le décès du partenaire"
 
-#: src/Repository/LifeSpanRepository.php:968
+#: src/Repository/LifeSpanRepository.php:975
 #, php-format
 msgid "Age %s"
 msgstr "Âge %s"
@@ -1440,7 +1440,7 @@ msgstr ""
 msgid "Each step is one parent–child link upward."
 msgstr "Chaque étape correspond à un lien parent–enfant vers le haut."
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:627
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:623
 msgid "Each step is one partnership further along the line."
 msgstr "Chaque étape correspond à un lien parent–enfant vers le haut."
 
@@ -2784,7 +2784,7 @@ msgid ""
 "counted, and a person with a name in several forms counts once for each."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:634
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:630
 #, php-format
 msgid "The chain is cut at %s people."
 msgstr ""
@@ -2810,7 +2810,7 @@ msgstr ""
 msgid "The extremes of the tree"
 msgstr "Les extrêmes de l'arbre"
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:630
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:626
 msgid ""
 "The group contains partnership loops, so a longer chain than this one may "
 "exist."
@@ -3343,8 +3343,8 @@ msgstr "neuf"
 
 #: src/Repository/ChildrenRepository.php:431
 #: src/Repository/ChildrenRepository.php:660
-#: src/Repository/LifeSpanRepository.php:878
 #: src/Repository/LifeSpanRepository.php:885
+#: src/Repository/LifeSpanRepository.php:892
 #: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384

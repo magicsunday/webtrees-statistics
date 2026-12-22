@@ -15,11 +15,14 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\DescendantRanking;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+use function array_keys;
+use function array_merge;
 use function array_pop;
 use function array_slice;
 use function array_unique;
 use function array_values;
 use function count;
+use function in_array;
 use function iterator_to_array;
 use function mt_rand;
 use function mt_srand;
@@ -160,7 +163,25 @@ final class DescendantRankingTest extends TestCase
             }
         }
 
+        self::assertCount(5, $first);
         self::assertSame(array_slice($complete, 0, 5), $first);
+    }
+
+    /**
+     * Two paths lead from a cycle to one leaf. Every individual above the leaf ranks once.
+     */
+    #[Test]
+    public function twoPathsFromACycleToOneLeafRankEveryIndividualOnce(): void
+    {
+        self::assertSame(
+            [
+                ['xref' => 'A', 'count' => 4],
+                ['xref' => 'B', 'count' => 4],
+                ['xref' => 'C', 'count' => 1],
+                ['xref' => 'D', 'count' => 1],
+            ],
+            $this->ranking(['A' => ['B', 'C'], 'B' => ['A', 'D'], 'C' => ['E'], 'D' => ['E']]),
+        );
     }
 
     /**
@@ -172,6 +193,8 @@ final class DescendantRankingTest extends TestCase
     {
         for ($seed = 1; $seed <= 40; ++$seed) {
             $childrenOf = $this->randomForest($seed, 40, 4);
+
+            self::assertTrue($this->hasMerge($childrenOf), 'seed ' . $seed . ' has no merging line');
 
             self::assertSame($this->bruteForce($childrenOf), $this->ranking($childrenOf), 'seed ' . $seed);
         }
@@ -185,7 +208,9 @@ final class DescendantRankingTest extends TestCase
     public function randomCyclicGraphsEqualTheBruteForceRanking(): void
     {
         for ($seed = 100; $seed <= 140; ++$seed) {
-            $childrenOf = $this->randomGraph($seed, 30, 3);
+            $childrenOf = $this->randomGraph($seed, 30, 4);
+
+            self::assertTrue($this->hasCycle($childrenOf), 'seed ' . $seed . ' has no cycle');
 
             self::assertSame($this->bruteForce($childrenOf), $this->ranking($childrenOf), 'seed ' . $seed);
         }
@@ -199,6 +224,53 @@ final class DescendantRankingTest extends TestCase
     private function ranking(array $childrenOf): array
     {
         return array_values(iterator_to_array(DescendantRanking::inRankOrder($childrenOf), false));
+    }
+
+    /**
+     * Whether an individual is the child of two parents.
+     *
+     * @param array<array-key, list<string>> $childrenOf
+     */
+    private function hasMerge(array $childrenOf): bool
+    {
+        $children = array_merge(...array_values($childrenOf));
+
+        return count($children) > count(array_unique($children));
+    }
+
+    /**
+     * Whether an individual reaches itself through another individual.
+     *
+     * @param array<array-key, list<string>> $childrenOf
+     */
+    private function hasCycle(array $childrenOf): bool
+    {
+        foreach (array_keys($childrenOf) as $start) {
+            $start   = (string) $start;
+            $visited = [$start => true];
+            $queue   = [$start];
+
+            while ($queue !== []) {
+                $current  = array_pop($queue);
+                $children = $childrenOf[$current] ?? [];
+
+                if (
+                    ($current !== $start)
+                    && in_array($start, $children, true)
+                ) {
+                    return true;
+                }
+
+                foreach ($children as $child) {
+                    if (!isset($visited[$child])) {
+                        $visited[$child] = true;
+                        $queue[]         = $child;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -35,8 +35,6 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
 use function array_column;
 use function array_key_exists;
-use function array_keys;
-use function array_map;
 use function array_slice;
 use function array_unique;
 use function array_values;
@@ -44,7 +42,6 @@ use function count;
 use function is_string;
 use function ksort;
 use function max;
-use function strval;
 use function usort;
 
 /**
@@ -495,7 +492,7 @@ final readonly class FamilyRepository
                 'families.f_gedcom AS f_gedcom',
             ),
             'individuals.i_id',
-            array_map(strval(...), array_keys($this->livingIds->ids())),
+            $this->livingIds->xrefs(),
         );
 
         $rows = [];
