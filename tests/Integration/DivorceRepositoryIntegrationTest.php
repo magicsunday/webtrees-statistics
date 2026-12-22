@@ -20,6 +20,7 @@ use MagicSunday\Webtrees\Statistic\Repository\DivorceRepository;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
@@ -438,6 +439,65 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         Auth::logout();
 
         self::assertSame([1920 => 0.6667], $this->repository($tree)->divorceRateByMarriageCohort());
+    }
+
+    /**
+     * Only a divorce that is certainly earlier than every visible wedding does not
+     * count. Each case is the only content of its tree, three times over.
+     *
+     * @param list<string> $weddings The dates of the weddings, an empty one for a wedding without a date
+     * @param list<string> $divorces The dates of the divorces
+     * @param float        $expected The rate of the only decade
+     */
+    #[Test]
+    #[DataProvider('divorcesNextToWeddings')]
+    public function divorceRateByMarriageCohortLeavesOutOnlyACertainlyEarlierDivorce(
+        array $weddings,
+        array $divorces,
+        float $expected,
+    ): void {
+        $events = '';
+
+        foreach (['MARR' => $weddings, 'DIV' => $divorces] as $tag => $dates) {
+            foreach ($dates as $date) {
+                $events .= '1 ' . $tag . "\n" . ($date === '' ? '' : '2 DATE ' . $date . "\n");
+            }
+        }
+
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, 3) as $number) {
+            $gedcom .= "0 @F{$number}@ FAM\n" . $events;
+        }
+
+        $tree = $this->importGedcomTree('divorce-order', $gedcom . "0 TRLR\n");
+
+        self::assertSame([1920 => $expected], $this->repository($tree)->divorceRateByMarriageCohort());
+    }
+
+    /**
+     * @return iterable<string, array{0: list<string>, 1: list<string>, 2: float}>
+     */
+    public static function divorcesNextToWeddings(): iterable
+    {
+        yield 'earlier year' => [['1925'], ['1910'], 0.0];
+        yield 'earlier range' => [['1925'], ['BET 1908 AND 1910'], 0.0];
+        yield 'earlier period' => [['1925'], ['FROM 1908 TO 1910'], 0.0];
+        yield 'before an earlier year' => [['1925'], ['BEF 1910'], 0.0];
+        yield 'up to an earlier year' => [['1925'], ['TO 1910'], 0.0];
+        yield 'wedding after a later year' => [['AFT 1925'], ['1910'], 0.0];
+        yield 'wedding from a later year on' => [['FROM 1925'], ['1910'], 0.0];
+        yield 'wedding in a later range' => [['BET 1925 AND 1926'], ['1910'], 0.0];
+        yield 'within the year of the wedding' => [['1925'], ['15 JUN 1925'], 1.0];
+        yield 'after an earlier year' => [['1925'], ['AFT 1910'], 1.0];
+        yield 'from an earlier year on' => [['1925'], ['FROM 1910'], 1.0];
+        yield 'about an earlier year' => [['1925'], ['ABT 1924'], 1.0];
+        yield 'range with an unreadable end' => [['1925'], ['BET 1908 AND 32 FOO'], 1.0];
+        yield 'wedding before a later year' => [['BEF 1925'], ['1924'], 1.0];
+        yield 'wedding up to a later year' => [['TO 1925'], ['1924'], 1.0];
+        yield 'wedding about a later year' => [['ABT 1925'], ['1924'], 1.0];
+        yield 'second wedding without a date' => [['1925', ''], ['1910'], 1.0];
+        yield 'earlier and later divorce' => [['1925'], ['1910', '1930'], 1.0];
     }
 
     /**

@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
+use Fisharebest\Webtrees\Date;
 use Fisharebest\Webtrees\Date\AbstractCalendarDate;
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
@@ -26,6 +27,8 @@ use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
+
+use function in_array;
 
 /**
  * Reads the marriages that the viewer may see once per request and hands them to
@@ -145,27 +148,50 @@ final class VisibleMarriageRepository
 
         return new VisibleMarriage(
             $year,
-            $this->isDivorced($divorces, $weddingDay),
+            $this->isDivorced($weddings, $divorces),
             $awaitsDeletion ? null : $this->ending($family, $weddingDay, $divorces),
         );
     }
 
     /**
-     * Whether one of the divorces can follow the wedding. A divorce without a
-     * usable date counts. One that lies before the wedding as a whole belongs to
-     * an earlier wedding, which the viewer may not see.
+     * Whether one of the divorces can follow a visible wedding. A divorce that is
+     * certainly earlier than all of them belongs to a wedding the viewer may not
+     * see.
      *
-     * @param Collection<int, Fact> $divorces   The visible divorces
-     * @param int                   $weddingDay The julian day of the wedding
+     * @param Collection<int, Fact> $weddings The visible weddings
+     * @param Collection<int, Fact> $divorces The visible divorces
      *
      * @return bool True when the marriage is divorced
      */
-    private function isDivorced(Collection $divorces, int $weddingDay): bool
+    private function isDivorced(Collection $weddings, Collection $divorces): bool
     {
         return $divorces->contains(
-            static fn (Fact $divorce): bool => !$divorce->date()->isOK()
-                || ($divorce->date()->maximumJulianDay() >= $weddingDay),
+            fn (Fact $divorce): bool => $weddings->contains(
+                fn (Fact $wedding): bool => !$this->isCertainlyBefore($divorce->date(), $wedding->date()),
+            ),
         );
+    }
+
+    /**
+     * Whether the first date is certainly earlier than the second. That needs a
+     * known end of the first date and a known start of the second. The host leaves
+     * the qualifier out of the julian days, so "after 1910" ends in 1910 there and
+     * "before 1925" starts in 1925.
+     *
+     * @param Date $first  The date that may be the earlier one
+     * @param Date $second The date that may be the later one
+     *
+     * @return bool True when no reading of the dates turns the order around
+     */
+    private function isCertainlyBefore(Date $first, Date $second): bool
+    {
+        $endIsKnown   = ($first->qual2 !== '') || in_array($first->qual1, ['', 'BEF', 'TO'], true);
+        $startIsKnown = in_array($second->qual1, ['', 'AFT', 'BET', 'FROM'], true);
+
+        return $first->isOK()
+            && $endIsKnown
+            && $startIsKnown
+            && ($first->maximumJulianDay() < $second->minimumJulianDay());
     }
 
     /**
