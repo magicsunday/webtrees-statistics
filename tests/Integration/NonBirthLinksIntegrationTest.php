@@ -254,7 +254,7 @@ final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
 
             $recordQueries = array_filter(
                 array_column($connection->getQueryLog(), 'query'),
-                static fn (string $query): bool => preg_match('/from "\w*(individuals|families|link)"/', $query) === 1,
+                static fn (string $query): bool => preg_match('/from ["`]\w*(individuals|families|link)["`]/', $query) === 1,
             );
 
             self::assertCount(1, $recordQueries);
