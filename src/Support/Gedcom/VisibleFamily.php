@@ -173,13 +173,14 @@ final readonly class VisibleFamily
      * Look up a value for each of the given families that the viewer may see. The
      * families are read and resolved in blocks of {@see CHUNK_SIZE}, each with its
      * members read together, see {@see preloadMembers()}, and in the record cache
-     * that {@see withinScope()} chooses. The lookup checks the links itself.
+     * that {@see withinScope()} chooses. The lookup checks the links itself and
+     * returns null for a family that gives no value.
      *
      * @template T
      *
-     * @param Tree                $tree   The tree the families belong to
-     * @param list<string>        $xrefs  The XREFs of the families
-     * @param callable(Family): T $lookup The lookup for one family
+     * @param Tree                       $tree   The tree the families belong to
+     * @param list<string>               $xrefs  The XREFs of the families
+     * @param callable(Family): (T|null) $lookup The lookup for one family
      *
      * @return list<T> The values in the order of the XREFs
      */
@@ -204,8 +205,14 @@ final readonly class VisibleFamily
                     foreach ($chunk as $xref) {
                         $family = self::find($tree, $xref, $gedcoms[$xref] ?? '');
 
-                        if ($family instanceof Family) {
-                            $values[] = $lookup($family);
+                        if (!$family instanceof Family) {
+                            continue;
+                        }
+
+                        $value = $lookup($family);
+
+                        if ($value !== null) {
+                            $values[] = $value;
                         }
                     }
 

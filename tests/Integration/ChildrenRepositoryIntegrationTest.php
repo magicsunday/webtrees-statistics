@@ -21,6 +21,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_fill;
@@ -876,5 +877,57 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         self::assertSame(1, $gaps['5y'] ?? null);
         self::assertSame(1, array_sum($gaps));
+    }
+
+    /**
+     * Twin births recorded in both calendars count for the century of the Gregorian
+     * date, whichever date stands first.
+     *
+     * @param bool $julianFirst Whether the Julian date stands first
+     */
+    #[Test]
+    #[DataProvider('calendarOrderProvider')]
+    public function multipleBirthRateByCenturyReadsTheGregorianDateOfABirth(bool $julianFirst): void
+    {
+        $records = [];
+
+        for ($index = 0; $index < 100; ++$index) {
+            $birth     = self::eventInBothCalendars('BIRT', 1901, $julianFirst) . "1 FAMC @F{$index}@\n";
+            $records[] = "0 @A{$index}@ INDI\n" . $birth;
+            $records[] = "0 @B{$index}@ INDI\n" . $birth;
+            $records[] = "0 @F{$index}@ FAM\n1 CHIL @A{$index}@\n1 CHIL @B{$index}@\n";
+        }
+
+        $tree = $this->importGedcomTree('birth-both-calendars', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+
+        self::assertSame(
+            [CenturyName::compactLabel(20)],
+            $this->repository($tree)->multipleBirthRateByCentury()->categories,
+        );
+    }
+
+    /**
+     * A wedding recorded in both calendars counts for the decade and the century of
+     * its Gregorian date, whichever date stands first.
+     *
+     * @param bool $julianFirst Whether the Julian date stands first
+     */
+    #[Test]
+    #[DataProvider('calendarOrderProvider')]
+    public function theFamilySizeReadsTheGregorianDateOfAWedding(bool $julianFirst): void
+    {
+        $records = [];
+
+        for ($index = 0; $index < 5; ++$index) {
+            $records[] = "0 @C{$index}@ INDI\n1 FAMC @F{$index}@\n";
+            $records[] = "0 @F{$index}@ FAM\n1 CHIL @C{$index}@\n" . self::eventInBothCalendars('MARR', 1901, $julianFirst);
+        }
+
+        $tree = $this->importGedcomTree('wedding-both-calendars', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+
+        self::assertSame(
+            [CenturyName::compactLabel(20)],
+            $this->repository($tree)->averageFamilySizeByCentury()->categories,
+        );
     }
 }

@@ -117,4 +117,30 @@ final class GregorianDate
             $lowerBoundJulianDay
         )[0];
     }
+
+    /**
+     * Whether a date takes the place of the one kept so far, when several dates of
+     * one event are reduced to the earliest. The earlier day wins. One day recorded
+     * in several calendars can name different years, so the Gregorian date wins
+     * there and otherwise the calendar that comes first in text order. It is the
+     * choice that {@see \MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate::preferGregorianCalendar()}
+     * makes in a query.
+     *
+     * Two dates of one day and one calendar do not replace each other, so the one
+     * read first stays. They can name different years when one of them is the upper
+     * bound of a range in another calendar, because the import stores both bounds
+     * with the calendar of the first.
+     *
+     * @param int    $day          The Julian day of the date
+     * @param string $calendar     The calendar escape of the date
+     * @param int    $keptDay      The Julian day of the date kept so far
+     * @param string $keptCalendar The calendar escape of the date kept so far
+     *
+     * @return bool True when the date replaces the kept one
+     */
+    public static function replaces(int $day, string $calendar, int $keptDay, string $keptCalendar): bool
+    {
+        return [$day, $calendar === '@#DGREGORIAN@' ? 0 : 1, $calendar]
+            < [$keptDay, $keptCalendar === '@#DGREGORIAN@' ? 0 : 1, $keptCalendar];
+    }
 }

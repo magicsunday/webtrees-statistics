@@ -25,6 +25,7 @@ use MagicSunday\Webtrees\Statistic\Repository\PartnershipMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\PartnershipReachRepository;
 use MagicSunday\Webtrees\Statistic\Support\Calc\PartnershipChains;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_map;
@@ -424,6 +425,38 @@ final class PartnershipReachMedianDateShapesIntegrationTest extends AbstractInte
         $this->loginAsEditor($tree);
 
         self::assertSame(1830, $this->medianYear($tree, 3));
+    }
+
+    /**
+     * The viewers of a death of 1820 that waits for deletion, with the lower median
+     * that each of them gets.
+     *
+     * @return array<string, array{bool, int}>
+     */
+    public static function pendingDeathDeletionProvider(): array
+    {
+        return [
+            'an editor sees the change'        => [true, 1810],
+            'a guest sees the accepted record' => [false, 1820],
+        ];
+    }
+
+    /**
+     * A death that waits for deletion does not count for an editor, as a birth does
+     * not, while it still counts for a guest.
+     *
+     * @param bool $asEditor Whether an editor looks at the report, otherwise a guest
+     * @param int  $expected The lower median
+     */
+    #[Test]
+    #[DataProvider('pendingDeathDeletionProvider')]
+    public function aDeathThatWaitsForDeletionDoesNotCountForAnEditor(bool $asEditor, int $expected): void
+    {
+        $tree = $this->treeWithPendingChange(['1 DEAT', '2 DATE 1 JAN 1820'], []);
+
+        $asEditor ? $this->loginAsEditor($tree) : Auth::logout();
+
+        self::assertSame($expected, $this->medianYear($tree, 3));
     }
 
     /**

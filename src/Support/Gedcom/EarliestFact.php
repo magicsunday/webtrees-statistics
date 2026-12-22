@@ -36,7 +36,8 @@ final readonly class EarliestFact
     /**
      * The lower bound of the fact with the smallest minimum Julian day after
      * `$floor`, or null when no fact has a usable date after it. The date rules are
-     * those of the host, so a range with an unparsable bound is undated.
+     * those of the host, so a range with an unparsable bound is undated. Of several
+     * dates on that day {@see GregorianDate::replaces()} picks one.
      *
      * @param iterable<Fact> $facts The facts the viewer may see
      * @param int            $floor The Julian day the result must lie after
@@ -57,7 +58,19 @@ final readonly class EarliestFact
             $candidate = $date->minimumDate();
             $day       = $candidate->minimumJulianDay();
 
-            if (($day > $floor) && (($earliest === null) || ($day < $earliest->minimumJulianDay()))) {
+            if ($day <= $floor) {
+                continue;
+            }
+
+            if (
+                ($earliest === null)
+                || GregorianDate::replaces(
+                    $day,
+                    $candidate->format('%@'),
+                    $earliest->minimumJulianDay(),
+                    $earliest->format('%@'),
+                )
+            ) {
                 $earliest = $candidate;
             }
         }

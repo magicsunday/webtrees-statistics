@@ -114,13 +114,7 @@ final class PartnershipMapRepository
         // re-scanning the growing list on every family row.
         $seen = [];
 
-        foreach ($this->visibleCouples($couples) as $couple) {
-            if ($couple === null) {
-                continue;
-            }
-
-            [$husb, $wife] = $couple;
-
+        foreach ($this->visibleCouples($couples) as [$husb, $wife]) {
             $adjacency[$husb] ??= [];
 
             $adjacency[$wife] ??= [];
@@ -142,14 +136,14 @@ final class PartnershipMapRepository
     }
 
     /**
-     * The couples that the viewer may see: the family record is shown and neither
+     * The couples that the viewer may see. The family record is shown and neither
      * link of the couple is restricted. A family the viewer may not see gives no
      * couple, whether the record carries a restriction or the host hides it for a
      * private member.
      *
      * @param array<array-key, array{string, string}> $couples Husband and wife per family XREF
      *
-     * @return list<array{string, string}|null> Husband and wife of each visible family, null when a link is restricted
+     * @return list<array{string, string}> Husband and wife of each visible couple
      */
     private function visibleCouples(array $couples): array
     {

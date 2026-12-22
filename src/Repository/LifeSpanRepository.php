@@ -19,7 +19,6 @@ use Fisharebest\Webtrees\StatisticsData;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Query\Expression;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\ModuleBase\Processor\NameProcessor;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
@@ -43,6 +42,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\BirthDeathPairsQuery;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Database\GedcomByXref;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
@@ -53,8 +53,10 @@ use MagicSunday\Webtrees\Statistic\Support\Locale\HistoricalEventCatalog;
 use MagicSunday\Webtrees\Statistic\Support\Locale\MonthName;
 
 use function array_column;
+use function array_count_values;
 use function array_fill_keys;
 use function array_filter;
+use function array_intersect;
 use function array_key_last;
 use function array_keys;
 use function array_map;
@@ -271,7 +273,9 @@ final class LifeSpanRepository
     /**
      * Years whose recorded death count stands out against the surrounding
      * baseline — the statistical fingerprint of an epidemic, war or famine
-     * year. Death counts are aggregated per year, then
+     * year. Each person counts for one year of death, a Julian year as it is
+     * written, a date in another calendar for its Gregorian year and an imprecise
+     * date for the year of its lower bound. Then
      * {@see MortalityAnomalies::detect()} compares each year against its
      * rolling 11-year window: the window median is the expected baseline, and a
      * year is flagged when its standard score reaches `$zScoreThreshold`. Only
@@ -293,31 +297,17 @@ final class LifeSpanRepository
      */
     public function mortalityAnomalies(float $zScoreThreshold = 2.0, int $topN = 10): array
     {
-        // Count distinct individuals per year: webtrees stores two `dates` rows
-        // for an imprecise date (its lower and upper bound), so a row count would
-        // double an individual whose death is recorded as ABT / BET … AND … .
-        $rows = TreeScope::table($this->tree, 'dates')
-            ->where('d_fact', '=', 'DEAT')
-            ->whereIn('d_type', ['@#DGREGORIAN@', '@#DJULIAN@'])
-            ->where('d_year', '>', 0)
-            ->groupBy('d_year')
-            ->select(['d_year', new Expression('COUNT(DISTINCT d_gid) AS deaths')])
-            ->get();
+        // One entry per person, so an imprecise date or a date in two calendars
+        // counts for one year.
+        $deathYears = array_filter(
+            $this->datedEvents->gregorianYears('DEAT'),
+            static fn (int $year): bool => $year > 0,
+        );
 
-        $deathsByYear = [];
-
-        foreach ($rows as $row) {
-            $year = RowCast::int($row, 'd_year');
-
-            if ($year <= 0) {
-                continue;
-            }
-
-            $deathsByYear[$year] = RowCast::int($row, 'deaths');
-        }
-
-        $detected        = MortalityAnomalies::detect($deathsByYear, $zScoreThreshold, $topN);
-        $countriesByYear = $this->deathPlaceCountriesByYear(array_column($detected, 'year'));
+        $detected        = MortalityAnomalies::detect(array_count_values($deathYears), $zScoreThreshold, $topN);
+        $countriesByYear = $this->deathPlaceCountriesByYear(
+            array_intersect($deathYears, array_column($detected, 'year')),
+        );
 
         $anomalies = [];
 
@@ -338,14 +328,11 @@ final class LifeSpanRepository
     }
 
     /**
-     * The ISO-3166-1 alpha-2 countries that each of the given years' death
-     * places resolve to, restricted to countries with at least
-     * {@see MIN_DEATHS_PER_COUNTRY} *distinct individuals* whose death place that
-     * year resolves to the country. Counting individuals (not `dates` rows)
-     * keeps an imprecise date — for which webtrees stores two bound rows — from
-     * crossing the threshold on its own. Death places are read from each
-     * individual's GEDCOM (the `dates` table does not carry the place) and
-     * resolved via {@see IsoCountryMap::resolveFromPlace()}. Years with no
+     * The ISO-3166-1 alpha-2 countries in which the given people died, by the
+     * year of their death. A country needs at least {@see MIN_DEATHS_PER_COUNTRY}
+     * people of one year whose death place resolves to it. Death places are read
+     * from each individual's GEDCOM (the `dates` table does not carry the place)
+     * and resolved via {@see IsoCountryMap::resolveFromPlace()}. Years with no
      * qualifying country are omitted.
      *
      * Resolution relies on the death place carrying a recognisable country
@@ -353,36 +340,19 @@ final class LifeSpanRepository
      * country (common in some regions) does not resolve to its country, so that
      * year simply stays unannotated rather than being mis-attributed.
      *
-     * @param list<int> $years The anomaly years to resolve
+     * @param array<array-key, int> $deathYears The death year of each person, by XREF
      *
      * @return array<int, list<string>> Year → list of qualifying ISO-3166-1 alpha-2 codes
      */
-    private function deathPlaceCountriesByYear(array $years): array
+    private function deathPlaceCountriesByYear(array $deathYears): array
     {
-        if ($years === []) {
-            return [];
-        }
+        $gedcoms = GedcomByXref::fetch($this->tree, array_map(strval(...), array_keys($deathYears)));
 
-        $rows = TreeScope::table($this->tree, 'dates')
-            ->where('d_fact', '=', 'DEAT')
-            ->whereIn('d_type', ['@#DGREGORIAN@', '@#DJULIAN@'])
-            ->whereIn('d_year', $years)
-            ->join('individuals', static function (JoinClause $join): void {
-                $join
-                    ->on('i_file', '=', 'd_file')
-                    ->on('i_id', '=', 'd_gid');
-            })
-            ->select(['d_year', 'd_gid', 'i_gedcom'])
-            ->get();
+        /** @var array<int, array<string, int>> $deaths */
+        $deaths = [];
 
-        // [year][iso2][individualXref => true] — the inner set deduplicates the
-        // two date-bound rows webtrees writes for an imprecise death date.
-        /** @var array<int, array<string, array<string, bool>>> $individuals */
-        $individuals = [];
-
-        foreach ($rows as $row) {
-            $year  = RowCast::int($row, 'd_year');
-            $place = GedcomScanner::extractEventPlace(RowCast::string($row, 'i_gedcom'), 'DEAT');
+        foreach ($deathYears as $xref => $year) {
+            $place = GedcomScanner::extractEventPlace($gedcoms[$xref] ?? '', 'DEAT');
 
             if ($place === null) {
                 continue;
@@ -394,19 +364,16 @@ final class LifeSpanRepository
                 continue;
             }
 
-            $individuals[$year][$iso2][RowCast::string($row, 'd_gid')] = true;
+            $deaths[$year][$iso2] = ($deaths[$year][$iso2] ?? 0) + 1;
         }
 
         $countriesByYear = [];
 
-        foreach ($individuals as $year => $isoIndividuals) {
-            $countries = [];
-
-            foreach ($isoIndividuals as $iso2 => $individualSet) {
-                if (count($individualSet) >= self::MIN_DEATHS_PER_COUNTRY) {
-                    $countries[] = $iso2;
-                }
-            }
+        foreach ($deaths as $year => $deathsByCountry) {
+            $countries = array_keys(array_filter(
+                $deathsByCountry,
+                static fn (int $count): bool => $count >= self::MIN_DEATHS_PER_COUNTRY,
+            ));
 
             if ($countries !== []) {
                 $countriesByYear[$year] = $countries;

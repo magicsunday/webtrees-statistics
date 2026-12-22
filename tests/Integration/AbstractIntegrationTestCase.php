@@ -482,6 +482,43 @@ abstract class AbstractIntegrationTestCase extends TestCase
     }
 
     /**
+     * The orders in which one event can hold its Julian and its Gregorian date.
+     *
+     * @return array<string, array{bool}>
+     */
+    final public static function calendarOrderProvider(): array
+    {
+        return [
+            'Julian date first'    => [true],
+            'Gregorian date first' => [false],
+        ];
+    }
+
+    /**
+     * The GEDCOM lines of one event that holds the first day of a year twice, once
+     * in each calendar. The Julian date of that day still names the year before.
+     * This holds for the years 1901 to 2100.
+     *
+     * @param string $tag         The event tag
+     * @param int    $year        The Gregorian year
+     * @param bool   $julianFirst Whether the Julian date stands first
+     * @param string $details     Further lines that each of the two events gets
+     *
+     * @return string The lines of both events
+     */
+    final protected static function eventInBothCalendars(
+        string $tag,
+        int $year,
+        bool $julianFirst,
+        string $details = '',
+    ): string {
+        $julian    = "1 {$tag}\n2 DATE @#DJULIAN@ 19 DEC " . ($year - 1) . "\n" . $details;
+        $gregorian = "1 {$tag}\n2 DATE 1 JAN {$year}\n" . $details;
+
+        return $julianFirst ? ($julian . $gregorian) : ($gregorian . $julian);
+    }
+
+    /**
      * Add a change that waits for approval, made by the current user.
      *
      * @param Tree   $tree     The tree the record belongs to

@@ -92,15 +92,7 @@ final class VisibleMarriageRepository
             $xrefs[] = RowCast::string($row, 'xref');
         }
 
-        $marriages = [];
-
-        foreach (VisibleFamily::collect($this->tree, $xrefs, $this->marriage(...)) as $marriage) {
-            if ($marriage instanceof VisibleMarriage) {
-                $marriages[] = $marriage;
-            }
-        }
-
-        return $this->marriages = $marriages;
+        return $this->marriages = VisibleFamily::collect($this->tree, $xrefs, $this->marriage(...));
     }
 
     /**

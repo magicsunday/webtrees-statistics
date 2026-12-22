@@ -86,4 +86,22 @@ final class PartnershipMapRepositoryIntegrationTest extends AbstractIntegrationT
             }
         }
     }
+
+    /**
+     * A couple counts when the XREF of its family consists of digits alone.
+     */
+    #[Test]
+    public function buildReadsAFamilyWhoseXrefIsANumber(): void
+    {
+        $tree = $this->importGedcomTree(
+            'numeric-family',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 SEX M\n1 FAMS @77@\n0 @I2@ INDI\n1 SEX F\n1 FAMS @77@\n"
+                . "0 @77@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n0 TRLR\n",
+        );
+
+        self::assertSame(
+            ['I1' => ['I2'], 'I2' => ['I1']],
+            (new PartnershipMapRepository($tree))->build(),
+        );
+    }
 }

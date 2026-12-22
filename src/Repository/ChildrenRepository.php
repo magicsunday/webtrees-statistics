@@ -258,16 +258,20 @@ final class ChildrenRepository
             // is not comparable to a Gregorian 1900). The leftJoin's no-MARR
             // rows carry jd 0 and never compete; a matched row always has jd > 0
             // (DateJoin filters `d_julianday1 <> 0`). Smaller julian day = earlier,
-            // across the BCE/CE boundary too. The earliest row's own type + year
+            // across the BCE/CE boundary too. The kept row's own type + year
             // are kept coherently for the later Gregorian conversion.
             $jd = RowCast::int($row, 'jd');
 
             if ($jd > 0) {
                 $current = $perFamily[$familyId]['jd'];
+                $type    = RowCast::string($row, 'type');
 
-                if (($current === null) || ($jd < $current)) {
+                if (
+                    ($current === null)
+                    || GregorianDate::replaces($jd, $type, $current, $perFamily[$familyId]['type'])
+                ) {
                     $perFamily[$familyId]['jd']   = $jd;
-                    $perFamily[$familyId]['type'] = RowCast::string($row, 'type');
+                    $perFamily[$familyId]['type'] = $type;
                     $perFamily[$familyId]['year'] = RowCast::int($row, 'year');
                 }
             }
@@ -997,15 +1001,21 @@ final class ChildrenRepository
                 continue;
             }
 
+            $type = RowCast::string($row, 'birth_type');
+            $kept = $perFamily[$famId][$childId] ?? null;
+
             // Keep the lower-bound (minimum julian day) row of each child, so a
             // second row of the same child cannot read as a separate sibling.
-            if (isset($perFamily[$famId][$childId]) && ($birthJd >= $perFamily[$famId][$childId]['jd'])) {
+            if (
+                ($kept !== null)
+                && !GregorianDate::replaces($birthJd, $type, $kept['jd'], $kept['type'])
+            ) {
                 continue;
             }
 
             $perFamily[$famId][$childId] = [
                 'jd'   => $birthJd,
-                'type' => RowCast::string($row, 'birth_type'),
+                'type' => $type,
                 'year' => RowCast::int($row, 'birth_year'),
             ];
         }
