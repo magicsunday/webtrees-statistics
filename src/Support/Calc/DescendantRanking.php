@@ -56,19 +56,6 @@ final readonly class DescendantRanking
      */
     public static function inRankOrder(array $childrenOf): Generator
     {
-        yield from self::rankWithCounter($childrenOf, self::countDescendants(...));
-    }
-
-    /**
-     * Ranks the graph, asking for an exact count only when a component enters the frontier.
-     *
-     * @param array<array-key, list<string>>                     $childrenOf       Children of each individual, keyed by XREF
-     * @param callable(array<string, list<string>>, string): int $countDescendants Walks descendants from a component member
-     *
-     * @return Generator<int, array{xref: string, count: int}>
-     */
-    private static function rankWithCounter(array $childrenOf, callable $countDescendants): Generator
-    {
         $adjacency = self::adjacency($childrenOf);
 
         [$representativeOf, $groups] = self::components($adjacency);
@@ -102,7 +89,7 @@ final readonly class DescendantRanking
             ) {
                 $queued[$node] = true;
 
-                self::enqueue($frontier, $groups[$node] ?? [$node], $adjacency, $countDescendants);
+                self::enqueue($frontier, $groups[$node] ?? [$node], $adjacency);
             }
         }
 
@@ -137,7 +124,6 @@ final readonly class DescendantRanking
                         $frontier,
                         $groups[$childRepresentative] ?? [$childRepresentative],
                         $adjacency,
-                        $countDescendants,
                     );
                 }
             }
@@ -265,21 +251,19 @@ final readonly class DescendantRanking
      * Counts the descendants of a component once and queues each of its members
      * with that count.
      *
-     * @param DescendantFrontier                                 $frontier         Pending candidates, ordered by count and XREF
-     * @param list<string>                                       $group            Members of this component
-     * @param array<string, list<string>>                        $adjacency        Children of each individual, keyed by XREF
-     * @param callable(array<string, list<string>>, string): int $countDescendants Walks descendants from a component member
+     * @param DescendantFrontier          $frontier  Pending candidates, ordered by count and XREF
+     * @param list<string>                $group     Members of this component
+     * @param array<string, list<string>> $adjacency Children of each individual, keyed by XREF
      */
     private static function enqueue(
         DescendantFrontier $frontier,
         array $group,
         array $adjacency,
-        callable $countDescendants,
     ): void {
         $count = null;
 
         foreach ($group as $member) {
-            $count ??= $countDescendants($adjacency, $member);
+            $count ??= self::countDescendants($adjacency, $member);
 
             $frontier->insert([$count, $member]);
         }
@@ -288,7 +272,8 @@ final readonly class DescendantRanking
     /**
      * Counts what is reachable below a start node, without the node itself.
      *
-     * @param array<string, list<string>> $adjacency
+     * @param array<string, list<string>> $adjacency Children of each individual, keyed by XREF
+     * @param string                      $start     The XREF of the start node
      */
     private static function countDescendants(array $adjacency, string $start): int
     {
