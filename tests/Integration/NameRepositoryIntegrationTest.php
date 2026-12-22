@@ -741,6 +741,25 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A person who repeats a spelling in several names counts once for it, so the
+     * repetition does not decide the shown spelling. Both spellings have one
+     * bearer here, and the tie goes to the first in byte order.
+     */
+    #[Test]
+    public function aSpellingRepeatedByOnePersonDoesNotDecideTheLabel(): void
+    {
+        $tree = $this->importGedcomTree(
+            'surname-repeated-spelling',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME John /Smith/\n2 ROMN Jon /Smith/\n0 @I2@ INDI\n1 NAME Ann /SMITH/\n0 TRLR\n",
+        );
+
+        self::assertSame(
+            [['label' => 'SMITH', 'value' => 2]],
+            $this->repository($tree)->topSurnames(10),
+        );
+    }
+
+    /**
      * In the test's English (en-US) locale, the surname lists of webtrees
      * merge these spellings. `surname-spellings.ged` holds four names of
      * the Müller group (two Müller, one Muller, one MULLER), three of the

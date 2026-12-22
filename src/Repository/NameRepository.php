@@ -201,27 +201,37 @@ final class NameRepository
      */
     private function countSurnameBearers(): array
     {
+        // No DISTINCT here: it makes MariaDB build a temporary table of all rows,
+        // which costs far more than skipping the few repeated spellings below.
         $rows = $this->baseSurnameQuery()
             ->select([DB::binaryColumn('n_id', 'bearer'), DB::binaryColumn('n_surn', 'surname')])
-            ->distinct()
             ->orderBy('bearer')
             ->cursor();
 
-        $lastId   = null;
-        $seenKeys = [];
-        $keys     = [];
-        $surnames = [];
+        $lastId        = null;
+        $seenSpellings = [];
+        $seenKeys      = [];
+        $keys          = [];
+        $surnames      = [];
 
         foreach ($rows as $row) {
             $id = RowCast::string($row, 'bearer');
 
             if ($id !== $lastId) {
-                $lastId   = $id;
-                $seenKeys = [];
+                $lastId        = $id;
+                $seenSpellings = [];
+                $seenKeys      = [];
             }
 
             $spelling = RowCast::string($row, 'surname');
-            $key      = $keys[$spelling] ??= SurnameSpellings::key($spelling);
+
+            if (isset($seenSpellings[$spelling])) {
+                continue;
+            }
+
+            $seenSpellings[$spelling] = true;
+
+            $key = $keys[$spelling] ??= SurnameSpellings::key($spelling);
 
             $surnames[$key] ??= ['bearers' => 0, 'spellings' => []];
 
