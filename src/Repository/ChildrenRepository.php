@@ -25,6 +25,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\CenturySpan;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
@@ -119,12 +120,14 @@ final class ChildrenRepository
     private ?array $datedChildren = null;
 
     /**
-     * @param Tree           $tree The tree the statistics are computed for
-     * @param StatisticsData $data Core accessor (averageChildrenPerFamily, countFamiliesWithNoChildren)
+     * @param Tree           $tree          The tree the statistics are computed for
+     * @param StatisticsData $data          Core accessor (averageChildrenPerFamily, countFamiliesWithNoChildren)
+     * @param NonBirthLinks  $nonBirthLinks The links that name no birth family, read once per request
      */
     public function __construct(
         private readonly Tree $tree,
         private readonly StatisticsData $data,
+        private readonly NonBirthLinks $nonBirthLinks,
     ) {
     }
 
@@ -948,7 +951,8 @@ final class ChildrenRepository
      * child without a full birth date, a link without a family or a child and a
      * date without a julian day are left out, since the julian day is the
      * date-presence guard (positive for every real date, BCE included, and 0 for
-     * the date-less sentinel).
+     * the date-less sentinel). A child is a sibling only in the families that a
+     * birth link names.
      *
      * @return array<string, array<string, array{jd: int, type: string, year: int}>>
      */
@@ -988,6 +992,10 @@ final class ChildrenRepository
             }
 
             if ($birthJd <= 0) {
+                continue;
+            }
+
+            if ($this->nonBirthLinks->contains($childId, $famId)) {
                 continue;
             }
 

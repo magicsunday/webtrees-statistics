@@ -18,17 +18,21 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
+use MagicSunday\Webtrees\Statistic\Support\Database\GedcomByXref;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
 use function array_chunk;
 use function array_column;
+use function array_keys;
+use function array_map;
 use function array_values;
 use function is_string;
-use function preg_match;
 use function preg_match_all;
 use function sort;
+use function strval;
 
 use const PREG_SET_ORDER;
 use const SORT_STRING;
@@ -65,10 +69,12 @@ final class ParentMapRepository
     private ?array $cache = null;
 
     /**
-     * @param Tree $tree The tree the parent map is computed for
+     * @param Tree          $tree          The tree the parent map is computed for
+     * @param NonBirthLinks $nonBirthLinks The links that name no birth family, read once per request
      */
     public function __construct(
         private readonly Tree $tree,
+        private readonly NonBirthLinks $nonBirthLinks,
     ) {
     }
 
@@ -76,16 +82,18 @@ final class ParentMapRepository
      * Build a child-id → [father-id|null, mother-id|null] map for the
      * configured tree. Children with no resolvable FAM-spouse pair are absent
      * from the map; callers treat absence as "root of the walk — no further
-     * ancestors known". A child with several FAMC families (a birth family plus
-     * an adoptive/foster one) resolves to a single, DETERMINISTIC pair: the
-     * family carrying the most parent information, ties broken on the
-     * lexicographically lowest family xref (the xref column is text, so the
-     * ordering is byte/sort order, not numeric) — never the arbitrary,
-     * engine-dependent last row. Malformed parent slots are dropped before
-     * scoring: a person is never their own parent, and a parent duplicated
-     * across both spouse slots counts once, so a corrupt family cannot
-     * out-score a valid one. Result is cached for the lifetime of the
-     * repository instance.
+     * ancestors known". Only birth links count ({@see NonBirthLinks}). A child
+     * whose visible link does not count resolves under the privacy rules of {@see
+     * buildVisible()}, so the map differs between viewers. Without its visible
+     * family the child would get the parents of a family that is hidden from the
+     * viewer. A child with several birth links resolves to a single, DETERMINISTIC pair: the family
+     * carrying the most parent information, ties broken on the lexicographically
+     * lowest family xref (the xref column is text, so the ordering is byte/sort
+     * order, not numeric) — never the arbitrary, engine-dependent last row.
+     * Malformed parent slots are dropped before scoring: a person is never their
+     * own parent, and a parent duplicated across both spouse slots counts once,
+     * so a corrupt family cannot out-score a valid one. Result is cached for the
+     * lifetime of the repository instance.
      *
      * The key type is `array-key`, not `string`: a digit-only XREF ("54") is
      * silently coerced to an int the moment it indexes the array, so callers
@@ -113,6 +121,7 @@ final class ParentMapRepository
             ->select(['l_from AS child', 'l_to AS family'])
             ->get();
 
+        $nonBirthLinks = $this->nonBirthLinks->links();
         $childFamilies = [];
 
         foreach ($childRows as $row) {
@@ -127,6 +136,10 @@ final class ParentMapRepository
                 continue;
             }
 
+            if (isset($nonBirthLinks[$child])) {
+                continue;
+            }
+
             $childFamilies[$child][] = $family;
         }
 
@@ -138,12 +151,20 @@ final class ParentMapRepository
 
         $this->cache = $this->resolveParents($childFamilies, $familyParents);
 
+        $visibleOnly = array_map(strval(...), array_keys($nonBirthLinks));
+
+        // The link table also holds the family of a birth event.
+        $this->cache += $this->visibleParentMap(
+            GedcomByXref::fetch($this->tree, $visibleOnly),
+            ['FAMC', 'BIRT'],
+        );
+
         return $this->cache;
     }
 
     /**
      * Build the parent map of the given children as the current viewer may see
-     * it. A child contributes a family only through a `FAMC` fact the viewer may
+     * it. A child contributes a family only through a birth link the viewer may
      * see, and only a family the viewer may see counts, in which the link to the
      * child is not restricted. A parent counts only when neither the spouse link
      * nor the family link of the parent is restricted. Among those families the
@@ -155,10 +176,26 @@ final class ParentMapRepository
      */
     public function buildVisible(array $childGedcoms): array
     {
+        return $this->visibleParentMap($childGedcoms, ['FAMC']);
+    }
+
+    /**
+     * The visible parent map from the families that the given facts name.
+     *
+     * @param array<array-key, string> $childGedcoms Raw record text of each child, keyed by its XREF
+     * @param list<string>             $tags         The tags of the facts that name a family
+     *
+     * @return array<array-key, array{0: string|null, 1: string|null}>
+     */
+    private function visibleParentMap(array $childGedcoms, array $tags): array
+    {
         $parentOf = [];
 
         foreach (array_chunk($childGedcoms, VisibleFamily::CHUNK_SIZE, true) as $chunk) {
-            $parentOf += VisibleFamily::withinScope($this->tree, fn (): array => $this->visibleParents($chunk));
+            $parentOf += VisibleFamily::withinScope(
+                $this->tree,
+                fn (): array => $this->visibleParents($chunk, $tags),
+            );
         }
 
         return $parentOf;
@@ -168,10 +205,11 @@ final class ParentMapRepository
      * The visible parent map of one chunk of children.
      *
      * @param array<array-key, string> $childGedcoms Raw record text of each child, keyed by its XREF
+     * @param list<string>             $tags         The tags of the facts that name a family
      *
      * @return array<array-key, array{0: string|null, 1: string|null}>
      */
-    private function visibleParents(array $childGedcoms): array
+    private function visibleParents(array $childGedcoms, array $tags): array
     {
         $rows          = $this->familyRowsOf($childGedcoms);
         $childFamilies = [];
@@ -184,10 +222,13 @@ final class ParentMapRepository
                 continue;
             }
 
-            foreach ($individual->facts(['FAMC']) as $fact) {
-                // A value that is no pointer links nothing.
-                if (preg_match('/^@(' . Gedcom::REGEX_XREF . ')@$/', $fact->value(), $match) === 1) {
-                    $childFamilies[$child][] = $match[1];
+            foreach ($individual->facts($tags) as $fact) {
+                if (!NonBirthLinks::isBirth($fact)) {
+                    continue;
+                }
+
+                foreach (NonBirthLinks::families($fact) as $family) {
+                    $childFamilies[$child][] = $family;
                 }
             }
 
@@ -200,8 +241,8 @@ final class ParentMapRepository
             return [];
         }
 
-        // A family that only a pending change names is not among the prefetched
-        // rows, which come from the committed text of the children.
+        // A family that only a pending change or an event names is not among the
+        // prefetched rows, which come from the committed links of the children.
         $missing = [];
 
         foreach ($childFamilies as $families) {
@@ -384,13 +425,10 @@ final class ParentMapRepository
     /**
      * Pick one parent pair per child from the families it belongs to.
      *
-     * A child may carry several FAMC links (a birth family plus an
-     * adoptive/foster one). The family carrying the most parent information
-     * wins (both parents > one > none), and equal-score ties resolve to the
-     * lexicographically lowest family xref, which an ascending family list makes
-     * the first seen. The `2 PEDI` value of a link is not evaluated, so birth vs.
-     * adoptive is not distinguished. The choice is deterministic, not
-     * pedigree-aware.
+     * Only birth links reach this step, and a child may carry several of them.
+     * The family carrying the most parent information wins (both parents > one >
+     * none), and equal-score ties resolve to the lexicographically lowest family
+     * xref, which an ascending family list makes the first seen.
      *
      * @param array<array-key, list<string>>                          $childFamilies Families of each child in ascending order
      * @param array<array-key, array{0: string|null, 1: string|null}> $familyParents Parent pair of each family that counts

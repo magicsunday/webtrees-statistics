@@ -25,6 +25,7 @@ use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParenthoodRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\View\WidgetJson;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -227,7 +228,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function youngestFatherAtFirstChildPicksFifteenYearOldFather(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new ParenthoodRepository($tree))->youngestParentAtFirstChildRecord('M');
+        $record = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->youngestParentAtFirstChildRecord('M');
 
         self::assertNotNull($record);
         self::assertSame('915', $record->individual->xref());
@@ -244,7 +245,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function youngestMotherAtFirstChildSkipsTheImplausiblyYoungMother(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new ParenthoodRepository($tree))->youngestParentAtFirstChildRecord('F');
+        $record = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->youngestParentAtFirstChildRecord('F');
 
         self::assertNotNull($record);
         self::assertSame('I8', $record->individual->xref());
@@ -261,7 +262,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestFatherAtFirstChildPicksTwentyFiveYearOldBigDad(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new ParenthoodRepository($tree))->oldestParentAtFirstChildRecord('M');
+        $record = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->oldestParentAtFirstChildRecord('M');
 
         self::assertNotNull($record);
         self::assertSame('I7', $record->individual->xref());
@@ -278,7 +279,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestMotherAtFirstChildPicksTwentyYearOldBigMom(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new ParenthoodRepository($tree))->oldestParentAtFirstChildRecord('F');
+        $record = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->oldestParentAtFirstChildRecord('F');
 
         self::assertNotNull($record);
         self::assertSame('I8', $record->individual->xref());
@@ -428,7 +429,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function youngestParentRecordIgnoresRangedBirthUpperBound(): void
     {
         $tree   = $this->importFixtureTree('parent-record-ranged-birth.ged');
-        $record = (new ParenthoodRepository($tree))->youngestParentAtFirstChildRecord('M');
+        $record = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->youngestParentAtFirstChildRecord('M');
 
         self::assertNotNull($record);
         self::assertSame('I3', $record->individual->xref(), 'The ranged birth must not invent a younger 40-year-old I1');

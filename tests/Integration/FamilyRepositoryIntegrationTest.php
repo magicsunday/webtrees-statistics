@@ -17,9 +17,14 @@ use MagicSunday\Webtrees\Statistic\Model\Family\SiblingDeathCluster;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
+use function array_fill;
 use function array_map;
+use function implode;
+use function range;
 
 /**
  * End-to-end test of the marital-status classifier against a curated GEDCOM
@@ -46,7 +51,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function classifyLivingIndividualsMatchesTheCuratedFixture(): void
     {
         $tree    = $this->importFixtureTree('marital-status.ged');
-        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals();
 
         self::assertSame(
             [
@@ -72,7 +77,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function classifyLivingIndividualsCountsAFamilyWithoutAMarriageLineAsUnknown(): void
     {
         $tree    = $this->importFixtureTree('marital-status-unknown.ged');
-        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals();
 
         self::assertSame(
             [
@@ -99,7 +104,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function classifyLivingIndividualsFansOutAcrossMultipleFamsFamilies(): void
     {
         $tree    = $this->importFixtureTree('marital-status-remarried.ged');
-        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals();
 
         self::assertSame(
             [
@@ -149,7 +154,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSexRatioAnomaliesAppliesTheDefaultThresholdsAndSort(): void
     {
         $tree   = $this->importFixtureTree('sex-ratio-anomalies.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSexRatioAnomalies();
 
         self::assertSame(
             [
@@ -175,7 +180,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSexRatioAnomaliesHonoursAConfigurableMinimumChildCount(): void
     {
         $tree   = $this->importFixtureTree('sex-ratio-anomalies.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies(4);
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSexRatioAnomalies(4);
 
         self::assertSame(
             [
@@ -196,7 +201,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSexRatioAnomaliesCapsToTheLimit(): void
     {
         $tree   = $this->importFixtureTree('sex-ratio-anomalies.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies(7, 0.85, 2);
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSexRatioAnomalies(7, 0.85, 2);
 
         self::assertSame(
             [
@@ -225,7 +230,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('sex-ratio-living.ged');
 
-        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSexRatioAnomalies();
 
         self::assertCount(1, $result, 'the living skewed family is an anomaly');
         self::assertSame('F1', $result[0]->familyXref);
@@ -247,7 +252,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
         $tree = $this->importFixtureTree('sex-ratio-living.ged');
         $this->actAsVisitorWithLivingHidden($tree);
 
-        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSexRatioAnomalies();
 
         self::assertCount(1, $result, 'the family is ranked + shown, not dropped');
         self::assertSame('F1', $result[0]->familyXref);
@@ -301,7 +306,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSiblingDeathClustersAggregatesYearsWhereMultipleFamiliesLostChildren(): void
     {
         $tree   = $this->importFixtureTree('sibling-death-clusters.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSiblingDeathClusters();
 
         self::assertSame(
             [
@@ -322,7 +327,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSiblingDeathClustersHonoursAConfigurableMinimumFamilyCount(): void
     {
         $tree   = $this->importFixtureTree('sibling-death-clusters.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters(3);
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSiblingDeathClusters(3);
 
         self::assertSame(
             [
@@ -344,7 +349,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     public function getSiblingDeathClustersBucketsANonGregorianDeathByItsGregorianYear(): void
     {
         $tree   = $this->importFixtureTree('sibling-death-clusters-mixed-calendar.ged');
-        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters();
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSiblingDeathClusters();
 
         self::assertSame(
             [
@@ -364,7 +369,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('sibling-death-clusters-bce.ged');
 
-        self::assertSame([], (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters());
+        self::assertSame([], (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSiblingDeathClusters());
     }
 
     /**
@@ -375,6 +380,66 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('empty-tree.ged');
 
-        self::assertSame([], (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters());
+        self::assertSame([], (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSiblingDeathClusters());
+    }
+
+    /**
+     * Only birth children decide the sex ratio. Three adopted sons do not hide a
+     * family of six daughters, and a sixth adopted daughter does not lift a
+     * family of five to the minimum. A disproven link counts as little.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesCountsBirthChildrenOnly(): void
+    {
+        $children = [
+            'F1' => [...array_fill(0, 6, ['F', '']), ...array_fill(0, 3, ['M', "2 PEDI adopted\n"])],
+            'F2' => [...array_fill(0, 5, ['F', '']), ['F', "2 PEDI adopted\n"]],
+            'F3' => [...array_fill(0, 5, ['F', '']), ['F', "2 STAT disproven\n"]],
+        ];
+
+        $records = [];
+        $number  = 0;
+
+        foreach ($children as $family => $links) {
+            $pointers = '';
+
+            foreach ($links as [$sex, $detail]) {
+                ++$number;
+                $pointers .= '1 CHIL @I' . $number . "@\n";
+                $records[] = '0 @I' . $number . "@ INDI\n1 NAME Child /Ratio/\n1 SEX " . $sex . "\n1 FAMC @" . $family . "@\n" . $detail;
+            }
+
+            $records[] = '0 @' . $family . "@ FAM\n" . $pointers;
+        }
+
+        $tree   = $this->importGedcomTree('birth-ratio', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSexRatioAnomalies();
+
+        self::assertSame(['F1'], array_column($result, 'familyXref'));
+        self::assertSame([0], array_column($result, 'sons'));
+        self::assertSame([6], array_column($result, 'daughters'));
+    }
+
+    /**
+     * PHP turns a digit-only XREF into an integer array key, and the family is
+     * still found by its XREF.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesAcceptsADigitOnlyFamilyXref(): void
+    {
+        $records = '';
+
+        foreach (range(1, 6) as $number) {
+            $records .= '0 @I' . $number . "@ INDI\n1 NAME Child /Ratio/\n1 SEX M\n1 FAMC @77@\n";
+        }
+
+        $tree = $this->importGedcomTree(
+            'digit-family',
+            "0 HEAD\n1 CHAR UTF-8\n" . $records . "0 @77@ FAM\n1 CHIL @I1@\n1 CHIL @I2@\n1 CHIL @I3@\n1 CHIL @I4@\n1 CHIL @I5@\n1 CHIL @I6@\n0 TRLR\n",
+        );
+
+        $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSexRatioAnomalies();
+
+        self::assertSame(['77'], array_column($result, 'familyXref'));
     }
 }

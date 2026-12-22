@@ -24,6 +24,7 @@ use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\PartnershipMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\PartnershipReachRepository;
 use MagicSunday\Webtrees\Statistic\Support\Calc\PartnershipChains;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_map;
@@ -130,7 +131,7 @@ final class PartnershipReachMedianDateShapesIntegrationTest extends AbstractInte
         $report = (new PartnershipReachRepository(
             $tree,
             new PartnershipMapRepository($tree),
-            new GenerationDepthRepository($tree, new ParentMapRepository($tree)),
+            new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))),
         ))->summary();
 
         self::assertInstanceOf(PartnershipReachReport::class, $report);

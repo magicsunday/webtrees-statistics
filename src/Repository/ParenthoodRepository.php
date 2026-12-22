@@ -25,6 +25,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
@@ -105,10 +106,12 @@ final class ParenthoodRepository
     private array $ageAtFirstChildPairsCache = [];
 
     /**
-     * @param Tree $tree The tree the statistics are computed for
+     * @param Tree          $tree          The tree the statistics are computed for
+     * @param NonBirthLinks $nonBirthLinks The links that name no birth family, read once per request
      */
     public function __construct(
         private readonly Tree $tree,
+        private readonly NonBirthLinks $nonBirthLinks,
     ) {
     }
 
@@ -174,6 +177,7 @@ final class ParenthoodRepository
      * (its `d_type`, `d_year` and `d_julianday1` taken together from the
      * minimum-julian-day row), so a parent whose children are dated in different
      * calendars still converts the bucket year from the correct child.
+     * A child counts for the parents of its birth links only.
      *
      * @param string $sex 'M' for fathers, 'F' for mothers
      *
@@ -202,6 +206,8 @@ final class ParenthoodRepository
             ->where('child_birth.d_year', '<>', 0)
             ->select([
                 'fam.' . $parentColumn . ' AS parent_xref',
+                'famc.l_from AS child_xref',
+                'famc.l_to AS family_xref',
                 'parent_birth.d_julianday1 AS parent_birth_jd',
                 'child_birth.d_julianday1 AS child_jd',
                 'child_birth.d_type AS child_type',
@@ -233,6 +239,12 @@ final class ParenthoodRepository
             }
 
             if ($childJd <= 0) {
+                continue;
+            }
+
+            // The pedigree belongs to the link, so it is checked before the child
+            // can become the earliest one of this family.
+            if ($this->nonBirthLinks->contains(RowCast::string($row, 'child_xref'), RowCast::string($row, 'family_xref'))) {
                 continue;
             }
 

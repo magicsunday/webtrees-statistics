@@ -13,6 +13,7 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use MagicSunday\Webtrees\Statistic\Repository\EndogamyRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -50,7 +51,7 @@ final class EndogamyRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function summaryMatchesAcceptanceScenario(): void
     {
         $tree   = $this->importFixtureTree('endogamy.ged');
-        $result = (new EndogamyRepository($tree, new ParentMapRepository($tree)))->summary();
+        $result = (new EndogamyRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))->summary();
 
         self::assertNotNull($result);
         self::assertSame(2, $result->total);
@@ -69,7 +70,7 @@ final class EndogamyRepositoryIntegrationTest extends AbstractIntegrationTestCas
     {
         $tree = $this->importFixtureTree('endogamy-parentless-family.ged');
 
-        self::assertNull((new EndogamyRepository($tree, new ParentMapRepository($tree)))->summary());
+        self::assertNull((new EndogamyRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))->summary());
     }
 
     /**
@@ -81,7 +82,7 @@ final class EndogamyRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function aSpouseWithExactlyOneRecordedParentStillMakesTheCoupleTestable(): void
     {
         $tree   = $this->importFixtureTree('endogamy-one-parent.ged');
-        $result = (new EndogamyRepository($tree, new ParentMapRepository($tree)))->summary();
+        $result = (new EndogamyRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))->summary();
 
         self::assertNotNull($result);
         self::assertSame(1, $result->total);

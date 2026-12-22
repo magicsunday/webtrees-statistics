@@ -25,6 +25,7 @@ use MagicSunday\Webtrees\Statistic\Repository\NameRepository;
 use MagicSunday\Webtrees\Statistic\Repository\TreeHealthRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -191,7 +192,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'living marital status' => [
                 'marital-status.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->classifyLivingIndividuals();
+                    $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals();
 
                     return self::outcome($result, array_sum($result) > 0);
                 },
@@ -204,7 +205,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'sex ratio anomalies' => [
                 'sex-ratio-anomalies.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSexRatioAnomalies();
+                    $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSexRatioAnomalies();
 
                     return self::outcome($result, $result !== []);
                 },
@@ -212,7 +213,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'sibling death clusters' => [
                 'sibling-death-clusters.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->getSiblingDeathClusters();
+                    $result = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->getSiblingDeathClusters();
 
                     return self::outcome($result, $result !== []);
                 },

@@ -22,6 +22,7 @@ use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\PartnershipMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\PartnershipReachRepository;
 use MagicSunday\Webtrees\Statistic\Support\Calc\PartnershipChains;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\IndividualWire;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -64,7 +65,7 @@ final class PartnershipReachRepositoryIntegrationTest extends AbstractIntegratio
         $result         = (new PartnershipReachRepository(
             $tree,
             $partnershipMap,
-            new GenerationDepthRepository($tree, new ParentMapRepository($tree)),
+            new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))),
         ))->summary();
 
         self::assertInstanceOf(PartnershipReachReport::class, $result);
@@ -351,7 +352,7 @@ final class PartnershipReachRepositoryIntegrationTest extends AbstractIntegratio
     {
         $tree = $this->importFixtureTree('partner-chains.ged');
 
-        $expectedDepth = (new GenerationDepthRepository($tree, new ParentMapRepository($tree)))
+        $expectedDepth = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
             ->summary()
             ->maxDepth;
 
@@ -469,7 +470,7 @@ final class PartnershipReachRepositoryIntegrationTest extends AbstractIntegratio
         $repository = new PartnershipReachRepository(
             $tree,
             $map,
-            new GenerationDepthRepository($tree, new ParentMapRepository($tree)),
+            new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))),
         );
         $report = $repository->summary() ?? self::fail('the chain is a partnership group');
 
@@ -537,7 +538,7 @@ final class PartnershipReachRepositoryIntegrationTest extends AbstractIntegratio
         return new PartnershipReachRepository(
             $tree,
             new PartnershipMapRepository($tree),
-            new GenerationDepthRepository($tree, new ParentMapRepository($tree)),
+            new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))),
         );
     }
 

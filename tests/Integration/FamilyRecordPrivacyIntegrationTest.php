@@ -22,6 +22,7 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\OccupationInheritanceRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Repository\PartnershipMapRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNormalizer;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -112,7 +113,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         $tree = $this->privacyTree();
         $this->logInAs($viewer, $tree);
 
-        $payload = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree), new StubOccupationNormalizer([])))
+        $payload = (new OccupationInheritanceRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree)), new StubOccupationNormalizer([])))
             ->occupationInheritance(10, 1);
 
         self::assertCount(1, $payload->links);
@@ -149,7 +150,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         $tree = $this->importGedcomTree('visible-parents', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
         $this->actAsVisitorWithLivingHidden($tree);
 
-        $parents = (new ParentMapRepository($tree))->buildVisible(
+        $parents = (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible(
             ['C1' => $records[0], 'C2' => $records[1], 'C3' => $records[6], 'C4' => $records[9]],
         );
 
@@ -207,7 +208,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '1');
         $this->actAsVisitorWithLivingHidden($tree);
 
-        $visible = (new ParentMapRepository($tree))->buildVisible(['C1' => $records['C1']]);
+        $visible = (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible(['C1' => $records['C1']]);
 
         self::assertSame($parents, $visible['C1'] ?? null);
         self::assertSame($edge, (new PartnershipMapRepository($tree))->build() !== []);
@@ -240,7 +241,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
 
-        $parents    = (new ParentMapRepository($tree))->buildVisible($children);
+        $parents    = (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible($children);
         $parentsLog = DB::connection()->getQueryLog();
         $couples    = (new PartnershipMapRepository($tree))->build();
         $log        = DB::connection()->getQueryLog();
@@ -302,7 +303,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
 
-        $parents = (new ParentMapRepository($tree))->buildVisible(['C1' => $child]);
+        $parents = (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible(['C1' => $child]);
         $log     = DB::connection()->getQueryLog();
 
         DB::connection()->disableQueryLog();
@@ -452,7 +453,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
 
         Registry::cache(new CacheFactory());
 
-        self::assertSame($parents, (new ParentMapRepository($tree))->buildVisible(['C1' => $child])['C1'] ?? null);
+        self::assertSame($parents, (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible(['C1' => $child])['C1'] ?? null);
     }
 
     /**
@@ -499,7 +500,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
 
         Registry::cache(new CacheFactory());
 
-        self::assertSame($parents, (new ParentMapRepository($tree))->buildVisible(['C1' => $child])['C1'] ?? null);
+        self::assertSame($parents, (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible(['C1' => $child])['C1'] ?? null);
     }
 
     /**
@@ -524,7 +525,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         $this->individual($tree, 'C1')->updateRecord($child . "1 FAMC @F1@\n", false);
         Registry::cache(new CacheFactory());
 
-        self::assertSame(['P1', null], (new ParentMapRepository($tree))->buildVisible(['C1' => $child])['C1'] ?? null);
+        self::assertSame(['P1', null], (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible(['C1' => $child])['C1'] ?? null);
     }
 
     /**
@@ -548,7 +549,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         $this->individual($tree, 'C1')->updateRecord($child . "1 RESN confidential\n", false);
         Registry::cache(new CacheFactory());
 
-        self::assertSame([], (new ParentMapRepository($tree))->buildVisible(['C1' => $child]));
+        self::assertSame([], (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible(['C1' => $child]));
     }
 
     /**
@@ -572,14 +573,14 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         $this->loginAsEditor($tree);
 
         self::assertNotSame([], (new PartnershipMapRepository($tree))->build(), 'precondition: the couple is an edge');
-        self::assertNotSame([], (new ParentMapRepository($tree))->buildVisible(['C1' => $child]), 'precondition: the child has parents');
+        self::assertNotSame([], (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible(['C1' => $child]), 'precondition: the child has parents');
 
         $record = Registry::familyFactory()->make('F1', $tree) ?? self::fail('the family exists');
         $record->updateRecord($family . "1 RESN confidential\n", false);
         Registry::cache(new CacheFactory());
 
         self::assertSame([], (new PartnershipMapRepository($tree))->build());
-        self::assertSame([], (new ParentMapRepository($tree))->buildVisible(['C1' => $child]));
+        self::assertSame([], (new ParentMapRepository($tree, new NonBirthLinks($tree)))->buildVisible(['C1' => $child]));
     }
 
     /**
@@ -676,7 +677,7 @@ final class FamilyRecordPrivacyIntegrationTest extends AbstractIntegrationTestCa
         );
         $this->actAsVisitorWithLivingHidden($tree);
 
-        $repository = new ParentMapRepository($tree);
+        $repository = new ParentMapRepository($tree, new NonBirthLinks($tree));
 
         self::assertSame([null, '7'], $repository->build()[54] ?? null);
         self::assertSame([null, '7'], $repository->buildVisible(['54' => $child])[54] ?? null);
