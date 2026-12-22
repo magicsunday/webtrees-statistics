@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:977
+#: src/Repository/LifeSpanRepository.php:939
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s av %3$s personer nådde denne alderen)"
@@ -79,8 +79,7 @@ msgstr ""
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr ""
 
-#: src/Repository/LifeSpanRepository.php:881
-#: src/Repository/LifeSpanRepository.php:888
+#: src/Repository/LifeSpanRepository.php:879
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -92,7 +91,7 @@ msgstr "%1$s år (n = %2$s)"
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s av %3$s barn døde før 5-årsalderen"
 
-#: src/Repository/NameRepository.php:673
+#: src/Repository/NameRepository.php:678
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -103,7 +102,7 @@ msgstr "%1$s %% — %2$s av %3$s døtre deler minst ett fornavn med moren"
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s %% — %2$s av %3$s personer med kilde"
 
-#: src/Repository/NameRepository.php:667
+#: src/Repository/NameRepository.php:672
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -666,7 +665,7 @@ msgstr ""
 msgid "After the partner's death"
 msgstr "Etter partnerens død"
 
-#: src/Repository/LifeSpanRepository.php:975
+#: src/Repository/LifeSpanRepository.php:937
 #, php-format
 msgid "Age %s"
 msgstr "Alder %s"
@@ -1268,15 +1267,11 @@ msgstr ""
 msgid ""
 "Each band stands for one of the most common given names in the tree. The "
 "band's vertical thickness in a given decade shows how many individuals born "
-"in that decade carried that name. The silhouette layout centers each band "
-"around zero, so the chart reads as relative magnitudes. Hover any band to "
-"see absolute counts and its peak decade."
+"in that decade carried that name. Individuals of both sexes with a dated "
+"birth are counted. The silhouette layout centers each band around zero, so "
+"the chart reads as relative magnitudes. Hover any band to see absolute "
+"counts and its peak decade."
 msgstr ""
-"Hver bånd representerer et av de vanligste fornavnene i treet. Båndets "
-"vertikale tykkelse i et gitt tiår viser hvor mange personer født i det "
-"tiåret som bar det navnet. Silhuett-layouten sentrerer hvert bånd om null. "
-"Diagrammet leses dermed som relative størrelser. Hold musen over et bånd for "
-"å se de absolutte tallene og dets topptiår."
 
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:666
 msgid ""
@@ -1485,7 +1480,7 @@ msgstr ""
 msgid "Famine of 1693–1694"
 msgstr ""
 
-#: src/Repository/NameRepository.php:507
+#: src/Repository/NameRepository.php:522
 msgid "Father → son"
 msgstr "Far → sønn"
 
@@ -2126,7 +2121,7 @@ msgstr ""
 msgid "Most spouses"
 msgstr "Flest ektefeller"
 
-#: src/Repository/NameRepository.php:514
+#: src/Repository/NameRepository.php:523
 msgid "Mother → daughter"
 msgstr "Mor → datter"
 
@@ -2600,9 +2595,11 @@ msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/names.phtml:64
 msgid ""
-"The bubbles count the recorded names that carry each surname, taken from the "
-"primary name and its transliterations. Married names and aliases are not "
-"counted, and a person with a name in several forms counts once for each."
+"The bubbles count the individuals who carry each surname. The primary name "
+"and its transliterations are read, married names and aliases are not. A "
+"person counts once per surname, even when several spellings of it are "
+"recorded. A transliteration that is a different surname, for example one in "
+"another script, counts for that surname as well."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:630
@@ -2614,10 +2611,10 @@ msgstr ""
 msgid ""
 "The chart shows the most common given names in the tree, each placed on the "
 "year axis at the most recent birth recorded for a person carrying that name. "
-"The names are ordered by that year, so the most recently given sit at one "
-"end and those that fell out of use long ago at the other. A name whose most "
-"recent bearer was born within the last 25 years counts as still in use and "
-"is highlighted."
+"Individuals of both sexes with a dated birth are counted. The names are "
+"ordered by that year, so the most recently given sit at one end and those "
+"that fell out of use long ago at the other. A name whose most recent bearer "
+"was born within the last 25 years counts as still in use and is highlighted."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:231
@@ -3096,9 +3093,8 @@ msgstr ""
 
 #: src/Repository/ChildrenRepository.php:431
 #: src/Repository/ChildrenRepository.php:660
-#: src/Repository/LifeSpanRepository.php:885
-#: src/Repository/LifeSpanRepository.php:892
-#: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
+#: src/Repository/LifeSpanRepository.php:874
+#: src/Repository/NameRepository.php:661 src/Repository/NameRepository.php:665
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
 #, php-format
