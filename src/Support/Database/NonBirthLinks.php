@@ -20,7 +20,7 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
-use function array_diff_key;
+use function array_slice;
 use function explode;
 use function preg_match;
 use function preg_match_all;
@@ -145,7 +145,7 @@ final class NonBirthLinks
         $birth    = [];
         $nonBirth = [];
 
-        foreach (explode("\n1 ", $gedcom) as $text) {
+        foreach (array_slice(explode("\n1 ", $gedcom), 1) as $text) {
             $isLink = str_starts_with($text, 'FAMC ');
 
             if (!$isLink && !str_contains($text, "\n2 FAMC @")) {
@@ -161,35 +161,64 @@ final class NonBirthLinks
                 }
 
                 if ($isLink && self::isBirth($fact)) {
-                    $birth[$family] = true;
+                    $birth[$family][] = $fact;
                 } else {
                     $nonBirth[$family][] = $fact;
                 }
             }
         }
 
-        $stated = array_diff_key($nonBirth, $birth);
-
-        // The checks of the host cost queries, so they run only for a statement
-        // that would change a count.
+        // The checks of the host cost queries, so they run only for a child with
+        // a statement that can change a count.
         if (
-            ($stated === [])
+            ($nonBirth === [])
             || (Registry::individualFactory()->make($child, $this->tree, $gedcom)?->canShow() !== true)
         ) {
             return [];
         }
 
-        $visible = [];
+        $excluded = [];
 
-        foreach ($stated as $family => $facts) {
-            foreach ($facts as $fact) {
-                if ($fact->canShow()) {
-                    $visible[$family] = true;
-                }
+        foreach ($nonBirth as $family => $facts) {
+            if (
+                self::isAnyVisible($facts)
+                && !self::isAnyVisible($birth[$family] ?? [])
+                && $this->showsFamily((string) $family)
+            ) {
+                $excluded[$family] = true;
             }
         }
 
-        return $visible;
+        return $excluded;
+    }
+
+    /**
+     * Whether the viewer may see at least one of the facts.
+     *
+     * @param list<Fact> $facts The facts of a child that name one family
+     */
+    private static function isAnyVisible(array $facts): bool
+    {
+        foreach ($facts as $fact) {
+            if ($fact->canShow()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether webtrees shows the viewer that a child belongs to the family. It
+     * does so for a hidden family as well when the tree shows private
+     * relationships.
+     *
+     * @param string $family The XREF of the family
+     */
+    private function showsFamily(string $family): bool
+    {
+        return ($this->tree->getPreference('SHOW_PRIVATE_RELATIONSHIPS') === '1')
+            || (Registry::familyFactory()->make($family, $this->tree)?->canShow() === true);
     }
 
     /**

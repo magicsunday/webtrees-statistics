@@ -110,6 +110,69 @@ final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A birth link that webtrees hides from the visitor does not outweigh an
+     * adoption the visitor sees. The administrator sees both, so the birth counts.
+     */
+    #[Test]
+    public function aHiddenBirthLinkDoesNotOutweighAVisibleAdoption(): void
+    {
+        $tree = $this->importGedcomTree(
+            'non-birth-links-hidden-birth',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 DEAT Y\n1 FAMC @F1@\n2 PEDI adopted\n"
+            . "1 FAMC @F1@\n2 PEDI birth\n2 RESN confidential\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+        );
+
+        self::assertSame([], (new NonBirthLinks($tree))->links());
+
+        Auth::logout();
+
+        self::assertSame(['I1' => ['F1' => true]], (new NonBirthLinks($tree))->links());
+    }
+
+    /**
+     * A statement about a family that the visitor may not see counts only when
+     * the tree shows private relationships, as on the page of the child.
+     */
+    #[Test]
+    public function aStatementAboutAHiddenFamilyFollowsTheTreePreference(): void
+    {
+        $tree = $this->importGedcomTree(
+            'non-birth-links-hidden-family',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 DEAT Y\n1 FAMC @F1@\n2 PEDI adopted\n"
+            . "0 @F1@ FAM\n1 RESN confidential\n1 CHIL @I1@\n0 TRLR\n",
+        );
+
+        $excluded = ['I1' => ['F1' => true]];
+
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
+
+        self::assertSame($excluded, (new NonBirthLinks($tree))->links());
+
+        Auth::logout();
+
+        self::assertSame([], (new NonBirthLinks($tree))->links());
+
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '1');
+
+        self::assertSame($excluded, (new NonBirthLinks($tree))->links());
+    }
+
+    /**
+     * A record whose first line below the header has the wrong level is read as
+     * the host reads it, which ignores that line.
+     */
+    #[Test]
+    public function aFamilyBelowTheHeaderLineIsIgnored(): void
+    {
+        $tree = $this->importGedcomTree(
+            'non-birth-links-header',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n2 FAMC @F1@\n1 NAME Test /Child/\n1 FAMC @F1@\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+        );
+
+        self::assertSame([], (new NonBirthLinks($tree))->links());
+    }
+
+    /**
      * Every card of a request asks the same instance, so only the first question
      * reads the database.
      */
