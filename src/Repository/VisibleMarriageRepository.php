@@ -179,7 +179,8 @@ final class VisibleMarriageRepository
      * known end of the first date and a known start of the second. The host leaves
      * the qualifier out of the julian days, so "after 1910" ends in 1910 there and
      * "before 1925" starts in 1925. It also takes the bounds of a range in the order
-     * they are written, so the later and the earlier one are picked here.
+     * they are written, so the last day of the later bound and the first day of the
+     * earlier one are picked here.
      *
      * @param Date $first  The date that may be the earlier one
      * @param Date $second The date that may be the later one
@@ -195,8 +196,15 @@ final class VisibleMarriageRepository
             return false;
         }
 
-        $end   = max($first->minimumJulianDay(), $first->maximumJulianDay());
-        $start = min($second->minimumJulianDay(), $second->maximumJulianDay());
+        $end = max(
+            $first->minimumDate()->maximumJulianDay(),
+            $first->maximumDate()->maximumJulianDay(),
+        );
+
+        $start = min(
+            $second->minimumDate()->minimumJulianDay(),
+            $second->maximumDate()->minimumJulianDay(),
+        );
 
         return $end < $start;
     }
