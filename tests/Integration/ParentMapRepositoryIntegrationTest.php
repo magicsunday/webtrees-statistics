@@ -208,52 +208,86 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
     }
 
     /**
-     * A visitor who sees the adoption of a child must not get the parents of the
-     * hidden birth family in its place, whether the link or the family is hidden.
+     * A viewer who sees the adoption of a child gets the parents of another
+     * family only when nothing hides that relation, whatever the child states
+     * about the family. A visible family whose parent is hidden leaves the child
+     * without parents.
      *
-     * @param string $link   The lines below the link to the birth family
-     * @param string $family The first lines of the birth family
+     * @param string                                               $child     The facts of the child about the other family
+     * @param string                                               $family    The lines of the other family
+     * @param string                                               $spouse    The lines below the family link of the other parent
+     * @param array<string, array{0: string|null, 1: string|null}> $byManager The parents that a manager gets
+     * @param array<string, array{0: string|null, 1: string|null}> $byVisitor The parents that a visitor gets
      */
     #[Test]
-    #[DataProvider('hiddenBirthFamilies')]
-    public function aHiddenBirthFamilyDoesNotReplaceAVisibleAdoption(
-        string $link,
+    #[DataProvider('familiesBesideAnAdoption')]
+    public function aHiddenFamilyDoesNotReplaceAVisibleAdoption(
+        string $child,
         string $family,
+        string $spouse,
+        array $byManager,
+        array $byVisitor,
     ): void {
         $tree = $this->importGedcomTree(
-            'hidden-birth-family',
-            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 DEAT Y\n1 FAMC @F1@\n2 PEDI adopted\n1 FAMC @F9@\n2 PEDI birth\n" . $link
+            'family-beside-an-adoption',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 DEAT Y\n1 FAMC @F1@\n2 PEDI adopted\n" . $child
             . "0 @P1@ INDI\n1 NAME Adoptive /Parent/\n1 SEX M\n1 DEAT Y\n1 FAMS @F1@\n"
-            . "0 @P9@ INDI\n1 NAME Birth /Parent/\n1 SEX M\n1 DEAT Y\n1 FAMS @F9@\n"
-            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @I1@\n"
-            . "0 @F9@ FAM\n" . $family . "1 HUSB @P9@\n1 CHIL @I1@\n0 TRLR\n",
+            . "0 @P9@ INDI\n1 NAME Other /Parent/\n1 SEX M\n1 DEAT Y\n1 FAMS @F9@\n" . $spouse
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @I1@\n0 @F9@ FAM\n" . $family . "0 TRLR\n",
         );
 
         $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
 
-        self::assertSame(
-            ['I1' => ['P9', null]],
-            (new ParentMapRepository($tree, new NonBirthLinks($tree)))->build(),
-        );
+        self::assertSame($byManager, (new ParentMapRepository($tree, new NonBirthLinks($tree)))->build());
 
         Auth::logout();
 
-        self::assertSame(
-            [],
-            (new ParentMapRepository($tree, new NonBirthLinks($tree)))->build(),
-        );
+        self::assertSame($byVisitor, (new ParentMapRepository($tree, new NonBirthLinks($tree)))->build());
     }
 
     /**
-     * The two places where a birth family can be restricted.
+     * The statements about the other family and the places of a restriction.
      *
-     * @return array<string, array{0: string, 1: string}>
+     * @return array<string, array{0: string, 1: string, 2: string, 3: array<string, array{0: string|null, 1: string|null}>, 4: array<string, array{0: string|null, 1: string|null}>}>
      */
-    public static function hiddenBirthFamilies(): array
+    public static function familiesBesideAnAdoption(): array
     {
+        $birth      = "1 FAMC @F9@\n2 PEDI birth\n";
+        $foster     = "1 FAMC @F9@\n2 PEDI foster\n";
+        $family     = "1 HUSB @P9@\n1 CHIL @I1@\n";
+        $restricted = "2 RESN confidential\n";
+        $parents    = ['I1' => ['P9', null]];
+        $noParents  = ['I1' => [null, null]];
+
         return [
-            'restricted link'   => ["2 RESN confidential\n", ''],
-            'restricted family' => ['', "1 RESN confidential\n"],
+            'open birth link'           => [$birth, $family, '', $parents, $parents],
+            'restricted birth link'     => [$birth . $restricted, $family, '', $parents, []],
+            'restricted birth family'   => [$birth, "1 RESN confidential\n" . $family, '', $parents, []],
+            'restricted child line'     => [$birth, $family . $restricted, '', $parents, []],
+            'restricted spouse line'    => [$birth, "1 CHIL @I1@\n1 HUSB @P9@\n" . $restricted, '', $parents, $noParents],
+            'restricted family of P9'   => [$birth, $family, $restricted, $parents, $noParents],
+            'restricted foster link'    => [$foster . $restricted, $family, '', [], []],
+            'restricted foster family'  => [$foster, "1 RESN confidential\n" . $family, '', [], []],
+            'restricted adoption event' => ["1 ADOP\n2 FAMC @F9@\n" . $restricted, $family, '', [], []],
         ];
+    }
+
+    /**
+     * A child without a link that does not count keeps the family that only its
+     * birth event names, in the whole-tree map.
+     */
+    #[Test]
+    public function theFamilyOfABirthEventCountsInTheWholeTree(): void
+    {
+        $tree = $this->importGedcomTree(
+            'family-of-a-birth-event',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 BIRT\n2 FAMC @F1@\n"
+            . "0 @P1@ INDI\n1 NAME Test /Parent/\n1 SEX M\n1 FAMS @F1@\n0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @I1@\n0 TRLR\n",
+        );
+
+        self::assertSame(
+            ['I1' => ['P1', null]],
+            (new ParentMapRepository($tree, new NonBirthLinks($tree)))->build(),
+        );
     }
 }

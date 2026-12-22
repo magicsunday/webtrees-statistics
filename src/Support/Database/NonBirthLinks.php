@@ -54,14 +54,6 @@ final class NonBirthLinks
     private ?array $links = null;
 
     /**
-     * The birth links that the viewer may not see, of each child with a link
-     * that does not count. Filled together with the links.
-     *
-     * @var array<array-key, array<array-key, true>>
-     */
-    private array $hiddenBirths = [];
-
-    /**
      * @param Tree $tree The tree whose links are read
      */
     public function __construct(
@@ -106,22 +98,6 @@ final class NonBirthLinks
     public function contains(string $child, string $family): bool
     {
         return isset($this->links()[$child][$family]);
-    }
-
-    /**
-     * Whether the link names a birth family that webtrees hides from the viewer
-     * while the viewer sees another family of the child that does not count. A
-     * reader that names parents skips such a link, because the hidden family
-     * would take the place of the visible one. A count keeps it.
-     *
-     * @param string $child  The XREF of the child
-     * @param string $family The XREF of the family
-     */
-    public function isHiddenBirth(string $child, string $family): bool
-    {
-        $this->links();
-
-        return isset($this->hiddenBirths[$child][$family]);
     }
 
     /**
@@ -212,16 +188,6 @@ final class NonBirthLinks
                 && $this->showsFamily((string) $family)
             ) {
                 $excluded[$family] = true;
-            }
-        }
-
-        if ($excluded === []) {
-            return [];
-        }
-
-        foreach ($birth as $family => $facts) {
-            if (!self::isAnyVisible($facts) || !$this->showsFamily((string) $family)) {
-                $this->hiddenBirths[$child][$family] = true;
             }
         }
 

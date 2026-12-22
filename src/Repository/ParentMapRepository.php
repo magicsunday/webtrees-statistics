@@ -18,6 +18,7 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
+use MagicSunday\Webtrees\Statistic\Support\Database\GedcomByXref;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
@@ -25,10 +26,13 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
 use function array_chunk;
 use function array_column;
+use function array_keys;
+use function array_map;
 use function array_values;
 use function is_string;
 use function preg_match_all;
 use function sort;
+use function strval;
 
 use const PREG_SET_ORDER;
 use const SORT_STRING;
@@ -79,7 +83,10 @@ final class ParentMapRepository
      * configured tree. Children with no resolvable FAM-spouse pair are absent
      * from the map; callers treat absence as "root of the walk — no further
      * ancestors known". Only birth links count ({@see NonBirthLinks}). A child
-     * with several of them resolves to a single, DETERMINISTIC pair: the family
+     * with a link that does not count resolves as in {@see buildVisible()}, so
+     * the map differs between viewers. Without its visible family the child would
+     * get the parents of a family that is hidden from the viewer. A child with
+     * several birth links resolves to a single, DETERMINISTIC pair: the family
      * carrying the most parent information, ties broken on the lexicographically
      * lowest family xref (the xref column is text, so the ordering is byte/sort
      * order, not numeric) — never the arbitrary, engine-dependent last row.
@@ -114,6 +121,7 @@ final class ParentMapRepository
             ->select(['l_from AS child', 'l_to AS family'])
             ->get();
 
+        $nonBirthLinks = $this->nonBirthLinks->links();
         $childFamilies = [];
 
         foreach ($childRows as $row) {
@@ -128,11 +136,7 @@ final class ParentMapRepository
                 continue;
             }
 
-            if ($this->nonBirthLinks->contains($child, $family)) {
-                continue;
-            }
-
-            if ($this->nonBirthLinks->isHiddenBirth($child, $family)) {
+            if (isset($nonBirthLinks[$child])) {
                 continue;
             }
 
@@ -146,6 +150,12 @@ final class ParentMapRepository
         }
 
         $this->cache = $this->resolveParents($childFamilies, $familyParents);
+
+        $visibleOnly = array_map(strval(...), array_keys($nonBirthLinks));
+
+        foreach (array_chunk($visibleOnly, VisibleFamily::CHUNK_SIZE) as $children) {
+            $this->cache += $this->buildVisible(GedcomByXref::fetch($this->tree, $children));
+        }
 
         return $this->cache;
     }
