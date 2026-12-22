@@ -17,7 +17,12 @@ use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Locale\HistoricalEventCatalog;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+
+use function array_fill;
+use function array_push;
+use function range;
 
 /**
  * End-to-end test of {@see LifeSpanRepository::mortalityAnomalies()} against
@@ -96,8 +101,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
      * so France stays at one distinct individual and the year is not annotated,
      * and the spike's death count is the twelve distinct individuals rather than
      * the thirteen underlying date rows. This exercises both the
-     * COUNT(DISTINCT d_gid) per-year dedup and the per-country distinct-set
-     * dedup against a naive row count.
+     * one entry per person of the death years against a naive row count.
      */
     #[Test]
     public function singleImpreciseDeathDoesNotReachCountryThreshold(): void
@@ -159,5 +163,146 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
         $tree = $this->importFixtureTree('empty-tree.ged');
 
         self::assertSame([], $this->repository($tree)->mortalityAnomalies());
+    }
+
+    /**
+     * Import a tree with one person for each of the given death records.
+     *
+     * @param string       $name   The name of the tree
+     * @param list<string> $deaths The GEDCOM lines of the death of each person
+     *
+     * @return Tree The imported tree
+     */
+    private function treeWithDeaths(string $name, array $deaths): Tree
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach ($deaths as $index => $death) {
+            $gedcom .= "0 @I{$index}@ INDI\n" . $death;
+        }
+
+        return $this->importGedcomTree($name, $gedcom . "0 TRLR\n");
+    }
+
+    /**
+     * A death recorded in both calendars across the turn of a year counts for the
+     * Gregorian year alone, whichever date stands first. The two people who died in
+     * Germany on 1 January 1919 therefore neither raise the count of 1918 nor bring
+     * the First World War into it.
+     *
+     * @param bool $julianFirst Whether the Julian date stands first
+     */
+    #[Test]
+    #[DataProvider('calendarOrderProvider')]
+    public function aDeathInBothCalendarsCountsForItsGregorianYearAlone(bool $julianFirst): void
+    {
+        $deaths = array_fill(0, 10, "1 DEAT\n2 DATE 1918\n");
+
+        foreach (range(1908, 1928) as $year) {
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+        }
+
+        for ($index = 0; $index < 2; ++$index) {
+            $deaths[] = self::eventInBothCalendars('DEAT', 1919, $julianFirst, "2 PLAC Berlin, Germany\n");
+        }
+
+        $result = $this->repository($this->treeWithDeaths('death-both-calendars', $deaths))->mortalityAnomalies();
+
+        self::assertCount(1, $result);
+        self::assertSame(1918, $result[0]->year);
+        self::assertSame(12, $result[0]->deaths);
+        self::assertSame([], $result[0]->events);
+    }
+
+    /**
+     * Two people who died in a country are enough to bring its events into a
+     * flagged year.
+     */
+    #[Test]
+    public function twoDeathsInACountryBringItsEventsIntoTheYear(): void
+    {
+        $deaths   = array_fill(0, 8, "1 DEAT\n2 DATE 1916\n");
+        $deaths[] = "1 DEAT\n2 DATE 1916\n2 PLAC Berlin, Germany\n";
+        $deaths[] = "1 DEAT\n2 DATE 1916\n2 PLAC Berlin, Germany\n";
+
+        foreach (range(1906, 1926) as $year) {
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+        }
+
+        $result = $this->repository($this->treeWithDeaths('death-two-in-country', $deaths))->mortalityAnomalies();
+
+        self::assertCount(1, $result);
+        self::assertSame(1916, $result[0]->year);
+        self::assertSame(['First World War (1914–1918)'], $result[0]->events);
+    }
+
+    /**
+     * The people who died in a country are counted for each flagged year. One death
+     * in Germany in 1916 and one in 1942 bring an event into neither year.
+     */
+    #[Test]
+    public function deathsInACountryAreNotAddedUpOverTheYears(): void
+    {
+        $deaths = [];
+
+        foreach ([1916, 1942] as $year) {
+            array_push($deaths, ...array_fill(0, 9, "1 DEAT\n2 DATE {$year}\n"));
+
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n2 PLAC Berlin, Germany\n";
+        }
+
+        foreach (range(1900, 1960) as $year) {
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+        }
+
+        $result = $this->repository($this->treeWithDeaths('death-one-per-year', $deaths))->mortalityAnomalies();
+
+        self::assertCount(2, $result);
+        self::assertSame([1916, 1942], [$result[0]->year, $result[1]->year]);
+        self::assertSame([], $result[0]->events);
+        self::assertSame([], $result[1]->events);
+    }
+
+    /**
+     * A death in another calendar counts for the Gregorian year it falls in. The
+     * month Tishri of the Hebrew year 5661 lies in the autumn of 1900.
+     */
+    #[Test]
+    public function aDeathInTheHebrewCalendarCountsForItsGregorianYear(): void
+    {
+        $deaths = array_fill(0, 10, "1 DEAT\n2 DATE @#DHEBREW@ 10 TSH 5661\n");
+
+        foreach (range(1890, 1910) as $year) {
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+        }
+
+        $result = $this->repository($this->treeWithDeaths('death-hebrew', $deaths))->mortalityAnomalies();
+
+        self::assertCount(1, $result);
+        self::assertSame(1900, $result[0]->year);
+        self::assertSame(12, $result[0]->deaths);
+    }
+
+    /**
+     * Years before the common era are left out.
+     */
+    #[Test]
+    public function yearsBeforeTheCommonEraAreLeftOut(): void
+    {
+        $deaths = array_fill(0, 10, "1 DEAT\n2 DATE @#DJULIAN@ 50 B.C.\n");
+
+        foreach (range(40, 60) as $year) {
+            $deaths[] = "1 DEAT\n2 DATE @#DJULIAN@ {$year} B.C.\n";
+            $deaths[] = "1 DEAT\n2 DATE @#DJULIAN@ {$year} B.C.\n";
+        }
+
+        self::assertSame(
+            [],
+            $this->repository($this->treeWithDeaths('death-bce', $deaths))->mortalityAnomalies(),
+        );
     }
 }
