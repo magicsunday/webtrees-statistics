@@ -29,6 +29,8 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
 use function in_array;
+use function max;
+use function min;
 
 /**
  * Reads the marriages that the viewer may see once per request and hands them to
@@ -176,7 +178,8 @@ final class VisibleMarriageRepository
      * Whether the first date is certainly earlier than the second. That needs a
      * known end of the first date and a known start of the second. The host leaves
      * the qualifier out of the julian days, so "after 1910" ends in 1910 there and
-     * "before 1925" starts in 1925.
+     * "before 1925" starts in 1925. It also takes the bounds of a range in the order
+     * they are written, so the later and the earlier one are picked here.
      *
      * @param Date $first  The date that may be the earlier one
      * @param Date $second The date that may be the later one
@@ -188,10 +191,14 @@ final class VisibleMarriageRepository
         $endIsKnown   = ($first->qual2 !== '') || in_array($first->qual1, ['', 'BEF', 'TO'], true);
         $startIsKnown = in_array($second->qual1, ['', 'AFT', 'BET', 'FROM'], true);
 
-        return $first->isOK()
-            && $endIsKnown
-            && $startIsKnown
-            && ($first->maximumJulianDay() < $second->minimumJulianDay());
+        if (!$first->isOK() || !$second->isOK() || !$endIsKnown || !$startIsKnown) {
+            return false;
+        }
+
+        $end   = max($first->minimumJulianDay(), $first->maximumJulianDay());
+        $start = min($second->minimumJulianDay(), $second->maximumJulianDay());
+
+        return $end < $start;
     }
 
     /**
