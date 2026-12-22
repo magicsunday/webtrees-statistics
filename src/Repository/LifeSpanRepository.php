@@ -68,6 +68,7 @@ use function max;
 use function min;
 use function round;
 use function strcmp;
+use function strval;
 use function usort;
 
 /**
@@ -732,28 +733,22 @@ final class LifeSpanRepository
      */
     private function livingIndividualsByBirth(int $limit): Collection
     {
-        $ranked = [];
+        $birthDays = $this->livingBirthDays();
+        $ranked    = array_map(strval(...), array_keys($birthDays));
 
-        foreach ($this->livingBirthDays() as $id => $birthJd) {
-            $ranked[] = ['id' => (string) $id, 'birthJd' => $birthJd];
-        }
-
-        // The earliest birth first, equal days by id in byte order, so the cap
-        // keeps the same individuals on every run.
+        // The earliest birth first, equal days by id in byte order, so the
+        // cut-off keeps the same individuals on every run.
         usort(
             $ranked,
-            static fn (array $a, array $b): int => self::compareLivingBirths(
-                $a['birthJd'],
-                $a['id'],
-                $b['birthJd'],
-                $b['id'],
+            static fn (string $a, string $b): int => self::compareLivingBirths(
+                $birthDays[$a] ?? 0,
+                $a,
+                $birthDays[$b] ?? 0,
+                $b,
             ),
         );
 
-        $ids = array_map(
-            static fn (array $entry): string => $entry['id'],
-            array_slice($ranked, 0, $limit),
-        );
+        $ids = array_slice($ranked, 0, $limit);
 
         $individuals = [];
 

@@ -31,7 +31,10 @@ use function date;
 use function implode;
 use function in_array;
 use function is_string;
+use function sort;
 use function strval;
+
+use const SORT_STRING;
 
 /**
  * Pins the one definition of a living individual that every living-based card
@@ -241,6 +244,20 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(1, $this->countLivingSetReads($tree, shareLivingIds: true));
         self::assertSame(3, $this->countLivingSetReads($tree, shareLivingIds: false));
+    }
+
+    /**
+     * An XREF that PHP reads as an integer, such as 10, is an integer key of the id map. The list
+     * for a bound query holds every id as a string.
+     */
+    #[Test]
+    public function theLivingIdsAreListedAsStringsAlsoForDigitOnlyXrefs(): void
+    {
+        $xrefs = (new LivingIds($this->importFixtureTree('oldest-ties-numeric-xrefs.ged')))->xrefs();
+
+        sort($xrefs, SORT_STRING);
+
+        self::assertSame(['10', '11', '12', '9'], $xrefs);
     }
 
     /**

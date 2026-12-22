@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:970
+#: src/Repository/LifeSpanRepository.php:977
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s von %3$s Personen erreichten dieses Alter)"
@@ -82,8 +82,8 @@ msgstr "%1$s Geschwister aus %2$s Familien"
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr "%1$s Teilbäume gesamt · größter umfasst %2$s%% aller Personen"
 
-#: src/Repository/LifeSpanRepository.php:874
 #: src/Repository/LifeSpanRepository.php:881
+#: src/Repository/LifeSpanRepository.php:888
 #: src/Repository/ParenthoodRepository.php:365
 #: src/Repository/ParenthoodRepository.php:378
 #, php-format
@@ -686,7 +686,7 @@ msgstr "Aktiv"
 msgid "After the partner's death"
 msgstr "Nach dem Tod des Partners"
 
-#: src/Repository/LifeSpanRepository.php:968
+#: src/Repository/LifeSpanRepository.php:975
 #, php-format
 msgid "Age %s"
 msgstr "Alter %s"
@@ -1491,7 +1491,7 @@ msgstr ""
 msgid "Each step is one parent–child link upward."
 msgstr "Jede Stufe ist eine Eltern-Kind-Verbindung aufwärts."
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:627
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:623
 msgid "Each step is one partnership further along the line."
 msgstr "Jede Stufe ist eine Partnerschaft weiter entlang der Kette."
 
@@ -2860,7 +2860,7 @@ msgstr ""
 "werden nicht gezählt, und eine Person mit einem Namen in mehreren Formen "
 "zählt für jede Form einmal."
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:634
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:630
 #, php-format
 msgid "The chain is cut at %s people."
 msgstr "Die Kette wird bei %s Personen abgeschnitten."
@@ -2885,7 +2885,7 @@ msgstr ""
 msgid "The extremes of the tree"
 msgstr "Die Extreme des Stammbaums"
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:630
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:626
 msgid ""
 "The group contains partnership loops, so a longer chain than this one may "
 "exist."
@@ -3419,8 +3419,8 @@ msgstr "neun"
 
 #: src/Repository/ChildrenRepository.php:431
 #: src/Repository/ChildrenRepository.php:660
-#: src/Repository/LifeSpanRepository.php:878
 #: src/Repository/LifeSpanRepository.php:885
+#: src/Repository/LifeSpanRepository.php:892
 #: src/Repository/NameRepository.php:656 src/Repository/NameRepository.php:660
 #: src/Repository/ParenthoodRepository.php:371
 #: src/Repository/ParenthoodRepository.php:384
