@@ -13,9 +13,15 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
+use Fisharebest\Webtrees\Factories\CacheFactory;
+use Fisharebest\Webtrees\Registry;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+
+use function array_column;
+use function array_filter;
+use function preg_match;
 
 /**
  * Tests for {@see NonBirthLinks} on imported records.
@@ -218,6 +224,40 @@ final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
             self::assertFalse($links->contains('I1', 'F2'));
             self::assertFalse($links->contains('I2', 'F1'));
             self::assertSame([], $connection->getQueryLog());
+        } finally {
+            $connection->disableQueryLog();
+        }
+    }
+
+    /**
+     * An event that names the birth family excludes nothing, so it must not load
+     * the records of the child, the family and the members of each such child.
+     */
+    #[Test]
+    public function anEventThatNamesTheBirthFamilyLoadsNoRecord(): void
+    {
+        $tree = $this->importGedcomTree(
+            'non-birth-links-sealing',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 DEAT Y\n1 SLGC\n2 FAMC @F1@\n1 FAMC @F1@\n"
+            . "0 @I2@ INDI\n1 NAME Test /Parent/\n1 DEAT Y\n1 FAMS @F1@\n0 @F1@ FAM\n1 HUSB @I2@\n1 CHIL @I1@\n0 TRLR\n",
+        );
+
+        Auth::logout();
+        Registry::cache(new CacheFactory());
+
+        $connection = DB::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            self::assertSame([], (new NonBirthLinks($tree))->links());
+
+            $recordQueries = array_filter(
+                array_column($connection->getQueryLog(), 'query'),
+                static fn (string $query): bool => preg_match('/from "\w*(individuals|families|link)"/', $query) === 1,
+            );
+
+            self::assertCount(1, $recordQueries);
         } finally {
             $connection->disableQueryLog();
         }

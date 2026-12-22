@@ -26,6 +26,7 @@ use function preg_match_all;
 use function sprintf;
 use function str_contains;
 use function str_starts_with;
+use function strstr;
 
 /**
  * The child-family links of one tree that name no birth family, read once per
@@ -172,15 +173,6 @@ final class NonBirthLinks
             }
         }
 
-        // The checks of the host cost queries, so they run only for a child with
-        // a statement that can change a count.
-        if (
-            ($nonBirth === [])
-            || (Registry::individualFactory()->make($child, $this->tree, $gedcom)?->canShow() !== true)
-        ) {
-            return [];
-        }
-
         $excluded = [];
 
         foreach ($nonBirth as $family => $facts) {
@@ -191,6 +183,15 @@ final class NonBirthLinks
             ) {
                 $excluded[$family] = true;
             }
+        }
+
+        // The check of the record costs queries, so it runs only for a child with a
+        // link to leave out.
+        if (
+            ($excluded === [])
+            || (Registry::individualFactory()->make($child, $this->tree, $gedcom)?->canShow() !== true)
+        ) {
+            return [];
         }
 
         return $excluded;
@@ -204,6 +205,12 @@ final class NonBirthLinks
     private static function isAnyVisible(array $facts): bool
     {
         foreach ($facts as $fact) {
+            // The host loads the family of a link and all its members for the
+            // check, but the family does not decide it. The pointer is left out.
+            if ($fact->tag() === 'INDI:FAMC') {
+                $fact = new Fact('1 FAMC' . strstr($fact->gedcom(), "\n"), $fact->record(), '');
+            }
+
             if ($fact->canShow()) {
                 return true;
             }
