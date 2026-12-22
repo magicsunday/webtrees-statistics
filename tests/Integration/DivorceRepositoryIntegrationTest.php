@@ -629,4 +629,25 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
 
         DB::connection()->disableQueryLog();
     }
+
+    /**
+     * A wedding recorded in both calendars counts for the decade of its Gregorian
+     * date, whichever date stands first.
+     *
+     * @param bool $julianFirst Whether the Julian date stands first
+     */
+    #[Test]
+    #[DataProvider('calendarOrderProvider')]
+    public function divorceRateByMarriageCohortReadsTheGregorianDateOfAWedding(bool $julianFirst): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, 3) as $number) {
+            $gedcom .= "0 @F{$number}@ FAM\n" . self::eventInBothCalendars('MARR', 1910, $julianFirst);
+        }
+
+        $tree = $this->importGedcomTree('divorce-both-calendars', $gedcom . "0 TRLR\n");
+
+        self::assertSame([1910 => 0.0], $this->repository($tree)->divorceRateByMarriageCohort());
+    }
 }

@@ -229,6 +229,7 @@ final class ParenthoodRepository
             $xref     = RowCast::string($row, 'parent_xref');
             $parentJd = RowCast::int($row, 'parent_birth_jd');
             $childJd  = RowCast::int($row, 'child_jd');
+            $calendar = RowCast::string($row, 'child_type');
 
             if ($xref === '') {
                 continue;
@@ -253,7 +254,7 @@ final class ParenthoodRepository
                     'xref'      => $xref,
                     'parentJd'  => $parentJd,
                     'childJd'   => $childJd,
-                    'childType' => RowCast::string($row, 'child_type'),
+                    'childType' => $calendar,
                     'childYear' => RowCast::int($row, 'child_year'),
                 ];
 
@@ -265,9 +266,16 @@ final class ParenthoodRepository
             }
 
             // Keep the whole earliest-child row together (type + year + jd).
-            if ($childJd < $earliest[$xref]['childJd']) {
+            if (
+                GregorianDate::replaces(
+                    $childJd,
+                    $calendar,
+                    $earliest[$xref]['childJd'],
+                    $earliest[$xref]['childType'],
+                )
+            ) {
                 $earliest[$xref]['childJd']   = $childJd;
-                $earliest[$xref]['childType'] = RowCast::string($row, 'child_type');
+                $earliest[$xref]['childType'] = $calendar;
                 $earliest[$xref]['childYear'] = RowCast::int($row, 'child_year');
             }
         }

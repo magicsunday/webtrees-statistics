@@ -122,4 +122,38 @@ final class GregorianDateTest extends TestCase
             GregorianDate::year($calendar, $nativeYear, $lowerBoundJulianDay),
         );
     }
+
+    /**
+     * @return array<string, array{int, string, int, string, bool}>
+     */
+    public static function earlierDateProvider(): array
+    {
+        return [
+            'an earlier day wins over the calendar'       => [100, '@#DJULIAN@', 101, '@#DGREGORIAN@', true],
+            'a later day loses in spite of the calendar'  => [101, '@#DGREGORIAN@', 100, '@#DJULIAN@', false],
+            'Gregorian replaces Julian on the same day'   => [100, '@#DGREGORIAN@', 100, '@#DJULIAN@', true],
+            'Julian does not replace Gregorian'           => [100, '@#DJULIAN@', 100, '@#DGREGORIAN@', false],
+            'Gregorian replaces French on the same day'   => [100, '@#DGREGORIAN@', 100, '@#DFRENCH R@', true],
+            'French does not replace Gregorian'           => [100, '@#DFRENCH R@', 100, '@#DGREGORIAN@', false],
+            'Hebrew replaces Julian on the same day'      => [100, '@#DHEBREW@', 100, '@#DJULIAN@', true],
+            'Julian does not replace Hebrew'              => [100, '@#DJULIAN@', 100, '@#DHEBREW@', false],
+            'the same date does not replace the kept one' => [100, '@#DGREGORIAN@', 100, '@#DGREGORIAN@', false],
+        ];
+    }
+
+    /**
+     * Of several dates of one event the earliest day is kept, and on one day the
+     * same calendar wins in whatever order the dates are read.
+     */
+    #[Test]
+    #[DataProvider('earlierDateProvider')]
+    public function replacesKeepsOneDateIndependentOfTheOrder(
+        int $day,
+        string $calendar,
+        int $keptDay,
+        string $keptCalendar,
+        bool $expected,
+    ): void {
+        self::assertSame($expected, GregorianDate::replaces($day, $calendar, $keptDay, $keptCalendar));
+    }
 }

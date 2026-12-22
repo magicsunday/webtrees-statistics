@@ -15,6 +15,7 @@ use MagicSunday\Webtrees\Statistic\Repository\ParenthoodRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_key_exists;
@@ -369,5 +370,29 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
         PayloadNarrowing::assertValueAt(1, $fathers, '35–39');
         self::assertSame(2, array_sum($fathers));
         self::assertSame(1, array_sum($mothers));
+    }
+
+    /**
+     * A first child whose birth is recorded in both calendars counts for the decade
+     * of the Gregorian date, whichever date stands first.
+     *
+     * @param bool $julianFirst Whether the Julian date stands first
+     */
+    #[Test]
+    #[DataProvider('calendarOrderProvider')]
+    public function meanByDecadeReadsTheGregorianDateOfTheFirstChild(bool $julianFirst): void
+    {
+        $records = [];
+
+        for ($index = 0; $index < 5; ++$index) {
+            $records[] = "0 @P{$index}@ INDI\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1880\n1 FAMS @F{$index}@\n";
+            $records[] = "0 @C{$index}@ INDI\n" . self::eventInBothCalendars('BIRT', 1910, $julianFirst) . "1 FAMC @F{$index}@\n";
+            $records[] = "0 @F{$index}@ FAM\n1 HUSB @P{$index}@\n1 CHIL @C{$index}@\n";
+        }
+
+        $tree   = $this->importGedcomTree('first-child-both-calendars', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildMeanByDecade();
+
+        self::assertSame([DecadeName::for(1910)], $result->categories);
     }
 }
