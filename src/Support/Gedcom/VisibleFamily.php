@@ -172,8 +172,8 @@ final readonly class VisibleFamily
     /**
      * Look up a value for each of the given families that the viewer may see. The
      * families are read and resolved in blocks of {@see CHUNK_SIZE}, each with its
-     * members read together and in a record cache of its own, see
-     * {@see withinScope()} and {@see preloadMembers()}.
+     * members read together, see {@see preloadMembers()}, and in the record cache
+     * that {@see withinScope()} chooses. The lookup checks the links itself.
      *
      * @template T
      *

@@ -226,12 +226,11 @@ final readonly class GenerationDepthRepository
      *
      * {@see DescendantRanking} counts a descendant reached through two different
      * grandparents once per ancestor. It counts the components without a parent
-     * component and then only the children of the rows it hands out, so no other
-     * component is counted. The graph preparation still visits every
-     * individual.
+     * component first, and the children of a row only when the next row is asked
+     * for. The graph preparation still visits every individual.
      *
-     * Privacy: follows the webtrees convention used by {@see
-     * FamilyRankingRepository::topLargestFamilies()} and core's
+     * Privacy: follows the webtrees convention used by
+     * {@see FamilyRankingRepository::topLargestFamilies()} and core's
      * `StatisticsData::familiesWithTheMostChildren()` — the podium row stays in
      * place for every ancestor, and `Individual::fullName()` substitutes the
      * "Private" placeholder when the current user lacks access. Filtering by

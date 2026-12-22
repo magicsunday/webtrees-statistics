@@ -112,8 +112,8 @@ final class ChildrenRepository
     private const int MULTI_BIRTH_MAX_DAY_GAP = 1;
 
     /**
-     * The lower-bound birth of every dated child by family and child, read once
-     * for the multiple-birth rate and the sibling age gaps.
+     * The lower-bound birth of every dated birth child by family and child, read
+     * once for the multiple-birth rate and the sibling age gaps.
      *
      * @var array<string, array<string, array{jd: int, type: string, year: int}>>|null
      */
@@ -468,8 +468,9 @@ final class ChildrenRepository
      * Each series carries the per-century share of children that landed in a
      * set of that size.
      *
-     * Detection: children of the same FAM whose BIRT julian-days sit within
-     * {@see MULTI_BIRTH_MAX_DAY_GAP} of each other form a multiple-birth set.
+     * Detection: children of the same FAM by a birth link whose BIRT julian-days
+     * sit within {@see MULTI_BIRTH_MAX_DAY_GAP} of each other form a multiple-birth
+     * set.
      * That subsumes exact same-day twin / triplet sets and the cross-midnight
      * case (e.g. 31 DEC / 1 JAN): a single mother cannot place two separate
      * pregnancies a calendar day apart, so the FAM membership plus date

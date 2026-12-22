@@ -28,6 +28,8 @@ use function strcmp;
 final readonly class SurnameSpellings
 {
     /**
+     * Use {@see fromCounts()} to create an instance.
+     *
      * @param array<array-key, string> $representatives Spelling => spelling that stands for its surname
      */
     private function __construct(

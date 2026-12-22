@@ -85,10 +85,9 @@ final readonly class BirthDeathPairsQuery
                     $requireFullDate,
                 );
 
-                // Pin the birth alias to the lowest julian day of the individual, so
-                // a consumer collapses only dates of that one day. It reads their
-                // calendar, year, month and day through the Gregorian preference
-                // of {@see DateAggregate}.
+                // Pin the birth to the lowest julian day of the individual, so a
+                // consumer collapses only dates of that one day, through the
+                // Gregorian preference of {@see DateAggregate}.
                 $join->on('birth.d_julianday1', '=', 'birth_rep.min_jd');
             })
             ->join('dates AS death', static function (JoinClause $join) use ($requireFullDate): void {

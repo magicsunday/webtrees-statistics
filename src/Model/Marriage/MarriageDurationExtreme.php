@@ -39,8 +39,7 @@ final readonly class MarriageDurationExtreme
      * @param string                 $label         The human-readable couple label (both spouses' names)
      * @param int                    $durationDays  Whole days between marriage and its end
      * @param int                    $durationYears Whole years between marriage and its end
-     * @param MarriageEndReason|null $endReason     How the marriage ended, or null when not disclosed. The repository
-     *                                              filters visible families and checks again during row rendering.
+     * @param MarriageEndReason|null $endReason     How the marriage ended, or null when the family is not visible to the viewer
      */
     public function __construct(
         public string $familyXref,

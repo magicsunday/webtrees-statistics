@@ -20,6 +20,7 @@ use MagicSunday\Webtrees\Statistic\Repository\DivorceRepository;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
@@ -27,12 +28,12 @@ use function implode;
 use function range;
 
 /**
- * Integration test for {@see DivorceRepository}. Fixture has 4 families; 3 are
- * divorced (F1/F2/F4), 1 still married (F3).
+ * Integration test for {@see DivorceRepository}. In `divorce.ged` F1, F2 and F4
+ * are divorced and F3 is still married:
  *
- *   F1: Alf 1950, Anna 1952; MARR 1975, DIV 1990 — Alf 40, Anna 38
- *   F2: Bert 1955, Beate 1958; MARR 1985, DIV 2005 — Bert 50, Beate 47
- *   F4: Dirk 1970, Doris 1972; MARR 1995, DIV 2015 — Dirk 45, Doris 43
+ *   F1: Alf 1950, Anna 1952; MARR 1975, DIV 1990, Alf 40, Anna 38
+ *   F2: Bert 1955, Beate 1958; MARR 1985, DIV 2005, Bert 50, Beate 47
+ *   F4: Dirk 1970, Doris 1972; MARR 1995, DIV 2015, Dirk 45, Doris 43
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -40,6 +41,13 @@ use function range;
  */
 final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
+    /**
+     * The repository under test with its own readers.
+     *
+     * @param Tree $tree The tree the statistics are computed for
+     *
+     * @return DivorceRepository The repository
+     */
     private function repository(Tree $tree): DivorceRepository
     {
         return new DivorceRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
@@ -62,13 +70,9 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Cohort-rate for the 1970s decade: F1 + F4 marriages, both divorced. But
-     * the cohort filter drops cohorts < 3 — so the 1970s and 1990s vanish, only
-     * cohorts ≥ 3 marriages survive.
-     *
-     * In this fixture every decade has < 3 marriages, so the filtered output is
-     * empty. That IS the documented behaviour (sparse trees produce no
-     * misleading "100% divorce" lines).
+     * No decade of the fixture reaches the minimum number of marriages, so the
+     * card has no axis. A decade with one divorced marriage would read as a rate
+     * of 100 % otherwise.
      */
     #[Test]
     public function divorceRateCohortFilterDropsThinDecades(): void
@@ -115,6 +119,48 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
             [1890 => 0.0],
             $this->repository($this->importGedcomTree('divorce-share', $gedcom . "0 TRLR\n"))->divorceRateByMarriageCohort(),
         );
+    }
+
+    /**
+     * A decade that holds exactly one percent of the marriages counts.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortKeepsADecadeWithOnePercentOfAllMarriages(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, 400) as $number) {
+            $gedcom .= "0 @F{$number}@ FAM\n1 MARR\n2 DATE " . ($number <= 396 ? 1895 : 1905) . "\n";
+        }
+
+        self::assertSame(
+            [1890 => 0.0, 1900 => 0.0],
+            $this->repository($this->importGedcomTree('divorce-one-percent', $gedcom . "0 TRLR\n"))->divorceRateByMarriageCohort(),
+        );
+    }
+
+    /**
+     * A hidden decade between two shown ones is a gap for the visitor. A wedding
+     * with a date range belongs to the decade of the first date.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortLeavesAGapForAHiddenDecade(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, 3) as $number) {
+            $gedcom .= "0 @A{$number}@ FAM\n1 MARR\n2 DATE BET 1898 AND 1902\n"
+                . "0 @B{$number}@ FAM\n1 RESN confidential\n1 MARR\n2 DATE 1905\n"
+                . "0 @C{$number}@ FAM\n1 MARR\n2 DATE 1915\n";
+        }
+
+        $tree = $this->importGedcomTree('divorce-hidden-middle', $gedcom . "0 TRLR\n");
+
+        self::assertSame([1890 => 0.0, 1900 => 0.0, 1910 => 0.0], $this->repository($tree)->divorceRateByMarriageCohort());
+
+        Auth::logout();
+
+        self::assertSame([1890 => 0.0, 1900 => null, 1910 => 0.0], $this->repository($tree)->divorceRateByMarriageCohort());
     }
 
     /**
@@ -189,8 +235,8 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
 
     /**
      * Webtrees writes TWO rows into the `dates` table for every BET..AND /
-     * FROM..TO date range. Every Divorce query joins `families` to at least two
-     * `dates` aliases (DIV plus BIRT / MARR), so a single ranged DIV or BIRT
+     * FROM..TO date range. The query joins `families` to a `dates` alias for the
+     * divorce and one for the birth of the spouse, so a single ranged DIV or BIRT
      * would surface the same family more than once and skew every histogram.
      *
      * Fixture `divorce-edge-cases.ged` carries three families:
@@ -372,6 +418,98 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A divorce that lies before the earliest visible wedding belongs to a wedding
+     * the viewer may not see, so the visible one is not divorced. A divorce
+     * without a date counts, and so does one whose range ends on the wedding day.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortIgnoresADivorceBeforeTheVisibleWedding(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (['2 DATE 1910', '2 DATE BET 1 JAN 1925 AND 1 JUN 1925', '2 PLAC Berlin'] as $number => $divorce) {
+            $gedcom .= "0 @F{$number}@ FAM\n1 MARR\n2 DATE 1 JAN 1900\n2 RESN confidential\n"
+                . "1 DIV\n{$divorce}\n1 MARR\n2 DATE 1 JUN 1925\n";
+        }
+
+        $tree = $this->importGedcomTree('divorce-before-wedding', $gedcom . "0 TRLR\n");
+
+        self::assertSame([1900 => 1.0], $this->repository($tree)->divorceRateByMarriageCohort());
+
+        Auth::logout();
+
+        self::assertSame([1920 => 0.6667], $this->repository($tree)->divorceRateByMarriageCohort());
+    }
+
+    /**
+     * Only a divorce that is certainly earlier than every visible wedding does not
+     * count. Each case is the only content of its tree, three times over.
+     *
+     * @param list<string> $weddings The dates of the weddings, an empty one for a wedding without a date
+     * @param list<string> $divorces The dates of the divorces
+     * @param float        $expected The rate of the only decade
+     */
+    #[Test]
+    #[DataProvider('divorcesNextToWeddings')]
+    public function divorceRateByMarriageCohortLeavesOutOnlyACertainlyEarlierDivorce(
+        array $weddings,
+        array $divorces,
+        float $expected,
+    ): void {
+        $events = '';
+
+        foreach (['MARR' => $weddings, 'DIV' => $divorces] as $tag => $dates) {
+            foreach ($dates as $date) {
+                $events .= '1 ' . $tag . "\n" . ($date === '' ? '' : '2 DATE ' . $date . "\n");
+            }
+        }
+
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, 3) as $number) {
+            $gedcom .= "0 @F{$number}@ FAM\n" . $events;
+        }
+
+        $tree = $this->importGedcomTree('divorce-order', $gedcom . "0 TRLR\n");
+
+        self::assertSame([1920 => $expected], $this->repository($tree)->divorceRateByMarriageCohort());
+    }
+
+    /**
+     * @return iterable<string, array{0: list<string>, 1: list<string>, 2: float}>
+     */
+    public static function divorcesNextToWeddings(): iterable
+    {
+        yield 'earlier year' => [['1925'], ['1910'], 0.0];
+        yield 'earlier range' => [['1925'], ['BET 1908 AND 1910'], 0.0];
+        yield 'earlier period' => [['1925'], ['FROM 1908 TO 1910'], 0.0];
+        yield 'before an earlier year' => [['1925'], ['BEF 1910'], 0.0];
+        yield 'up to an earlier year' => [['1925'], ['TO 1910'], 0.0];
+        yield 'wedding after a later year' => [['AFT 1925'], ['1910'], 0.0];
+        yield 'wedding from a later year on' => [['FROM 1925'], ['1910'], 0.0];
+        yield 'wedding in a later range' => [['BET 1925 AND 1926'], ['1910'], 0.0];
+        yield 'within the year of the wedding' => [['1925'], ['15 JUN 1925'], 1.0];
+        yield 'after an earlier year' => [['1925'], ['AFT 1910'], 1.0];
+        yield 'from an earlier year on' => [['1925'], ['FROM 1910'], 1.0];
+        yield 'about an earlier year' => [['1925'], ['ABT 1924'], 1.0];
+        yield 'range up to the year of the wedding' => [['1 JUN 1925'], ['BET 1908 AND 1925'], 1.0];
+        yield 'wedding range from the year of the divorce on' => [['BET 1920 AND 1929'], ['1 JUN 1920'], 1.0];
+        yield 'range with an unreadable end' => [['1925'], ['BET 1908 AND 32 FOO'], 1.0];
+        yield 'earlier range in reverse order' => [['1925'], ['BET 1910 AND 1908'], 0.0];
+        yield 'wedding in a later range in reverse order' => [['BET 1927 AND 1925'], ['1910'], 0.0];
+        yield 'range in reverse order past the wedding' => [['1925'], ['BET 1930 AND 1910'], 1.0];
+        yield 'wedding range in reverse order past the divorce' => [['BET 1929 AND 1920'], ['1925'], 1.0];
+        yield 'range in reverse order from the year of the wedding' => [['1 JUN 1925'], ['BET 1925 AND 1908'], 1.0];
+        yield 'wedding range in reverse order to the year of the divorce' => [['BET 1929 AND 1920'], ['1 JUN 1920'], 1.0];
+        yield 'wedding before a later year' => [['BEF 1925'], ['1924'], 1.0];
+        yield 'wedding up to a later year' => [['TO 1925'], ['1924'], 1.0];
+        yield 'wedding about a later year' => [['ABT 1925'], ['1924'], 1.0];
+        yield 'second wedding without a date' => [['1925', ''], ['1910'], 1.0];
+        yield 'second wedding without a date, divorce before the first julian day' => [['1925', ''], ['5000 B.C.'], 1.0];
+        yield 'earlier and later divorce' => [['1925'], ['1910', '1930'], 1.0];
+    }
+
+    /**
      * A divorce that a pending change removes no longer counts for an editor,
      * who sees the pending record. A divorce that the pending change rewrites
      * still counts.
@@ -395,6 +533,28 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
             [1970 => 1 / 3],
             $this->repository($tree)->divorceRateByMarriageCohort(),
             0.001,
+        );
+    }
+
+    /**
+     * A wedding that a pending change moves counts once for an editor, in the
+     * decade of the new date.
+     */
+    #[Test]
+    public function aWeddingThatAPendingChangeMovesCountsInItsNewDecade(): void
+    {
+        $records = [];
+        $changes = [];
+
+        foreach (range(1, 3) as $number) {
+            $record                 = "0 @F{$number}@ FAM\n1 MARR\n2 DATE 1900";
+            $records[]              = $record;
+            $changes['F' . $number] = [$record, "0 @F{$number}@ FAM\n1 MARR\n2 DATE 1910"];
+        }
+
+        self::assertSame(
+            [1910 => 0.0],
+            $this->repository($this->treeWithPendingChanges($records, $changes))->divorceRateByMarriageCohort(),
         );
     }
 

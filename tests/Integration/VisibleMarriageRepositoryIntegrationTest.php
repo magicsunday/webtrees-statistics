@@ -11,10 +11,14 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
+use Fisharebest\Webtrees\Factories\CacheFactory;
+use Fisharebest\Webtrees\Registry;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\EndedMarriage;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_map;
@@ -48,6 +52,66 @@ final class VisibleMarriageRepositoryIntegrationTest extends AbstractIntegration
             [['F1', MarriageEndReason::Divorce], ['F2', MarriageEndReason::Death]],
             array_map(static fn (EndedMarriage $marriage): array => [$marriage->xref, $marriage->endReason], $marriages->ended()),
         );
+    }
+
+    /**
+     * An event on the day of the wedding does not end the marriage. A date that
+     * names the year alone starts on the first day of that year.
+     *
+     * @param string $death   The lines of the husband's death
+     * @param string $divorce The lines of the divorce
+     */
+    #[Test]
+    #[DataProvider('eventsOnTheDayOfTheWedding')]
+    public function anEventOnTheDayOfTheWeddingDoesNotEndTheMarriage(string $death, string $divorce): void
+    {
+        $marriages = new VisibleMarriageRepository($this->importGedcomTree(
+            'marriage-same-day',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n{$death}1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 DATE 1 JAN 1900\n{$divorce}0 TRLR\n",
+        ));
+
+        self::assertCount(1, $marriages->all());
+        self::assertSame([], $marriages->ended());
+    }
+
+    /**
+     * An event that dates to the day of the wedding.
+     *
+     * @return iterable<string, array{string, string}> The lines of the death and of the divorce
+     */
+    public static function eventsOnTheDayOfTheWedding(): iterable
+    {
+        yield 'a divorce' => ['', "1 DIV\n2 DATE 1 JAN 1900\n"];
+        yield 'a death in the year of the wedding' => ["1 DEAT\n2 DATE 1900\n", ''];
+    }
+
+    /**
+     * A family whose whole record awaits deletion keeps its wedding until the
+     * change is approved, but its marriage has no end.
+     */
+    #[Test]
+    public function aFamilyThatAwaitsDeletionHasNoEndOfTheMarriage(): void
+    {
+        $family = "0 @F1@ FAM\n1 MARR\n2 DATE 1 JAN 1900\n1 DIV\n2 DATE 1 JAN 1910";
+        $tree   = $this->importGedcomTree('marriage-deletion', "0 HEAD\n1 CHAR UTF-8\n{$family}\n0 TRLR\n");
+
+        self::assertCount(1, (new VisibleMarriageRepository($tree))->ended(), 'precondition: the marriage has an end');
+
+        DB::table('change')->insert([
+            'gedcom_id'  => $tree->id(),
+            'xref'       => 'F1',
+            'old_gedcom' => $family,
+            'new_gedcom' => '',
+            'status'     => 'pending',
+            'user_id'    => Auth::id(),
+        ]);
+        Registry::cache(new CacheFactory());
+
+        $marriages = new VisibleMarriageRepository($tree);
+
+        self::assertCount(1, $marriages->all());
+        self::assertSame([], $marriages->ended());
     }
 
     /**

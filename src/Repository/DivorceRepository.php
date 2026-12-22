@@ -26,6 +26,7 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
 use function array_filter;
 use function array_keys;
+use function count;
 use function intdiv;
 use function max;
 use function min;
@@ -142,19 +143,17 @@ final readonly class DivorceRepository
     }
 
     /**
-     * Divorce rate per marriage cohort. Cohort = decade of MARR event; rate =
-     * `divorced / total` within that decade. Output is keyed by integer decade
-     * start (1900, 1910, …); the value is a fraction 0.0–1.0 rounded to 4
-     * decimals. The display layer renders the suffix via
-     * `I18N::translate('%ss', $cohort)`. Only the marriages and divorces the
-     * viewer may see count, see {@see VisibleMarriageRepository::all()}.
+     * The share of divorced marriages per decade of the wedding, keyed by the
+     * first year of the decade, as a fraction between 0 and 1. Only the marriages
+     * and divorces the viewer may see count, see
+     * {@see VisibleMarriageRepository::all()}.
      *
-     * A decade needs at least max(3, total_marriages / 100) marriages to
-     * anchor the axis or contribute a rate. Thin and absent decades inside
-     * the first and last qualifying decade remain null gaps. A qualifying
-     * decade without a visible divorce has a real rate of zero.
+     * A decade counts when it holds enough marriages for the size of the tree.
+     * The axis runs from the first to the last such decade, and a decade between
+     * them with fewer marriages is a null gap. A decade that counts and has no
+     * visible divorce has a real rate of zero.
      *
-     * @return array<int, float|null>
+     * @return array<int, float|null> The rate per decade
      */
     public function divorceRateByMarriageCohort(): array
     {
@@ -172,32 +171,26 @@ final readonly class DivorceRepository
             }
         }
 
-        // Adaptive sample threshold: 1% of total marriages, floored at 3.
-        $totalMarriages = 0;
-
-        foreach ($perCohort as $tally) {
-            $totalMarriages += $tally['total'];
-        }
-
-        $threshold = max(3, intdiv($totalMarriages, 100));
-
-        $qualifying = array_keys(array_filter(
+        // One percent of the marriages, and at least three.
+        $threshold  = max(3, intdiv(count($this->visibleMarriages->all()), 100));
+        $qualifying = array_filter(
             $perCohort,
             static fn (array $tally): bool => $tally['total'] >= $threshold,
-        ));
+        );
 
         if ($qualifying === []) {
             return [];
         }
 
-        $rates = [];
+        $decades = array_keys($qualifying);
+        $rates   = [];
 
-        foreach (range(min($qualifying), max($qualifying), 10) as $cohort) {
-            $tally = $perCohort[$cohort] ?? null;
+        foreach (range(min($decades), max($decades), 10) as $decade) {
+            $tally = $qualifying[$decade] ?? null;
 
-            $rates[$cohort] = (($tally !== null) && ($tally['total'] >= $threshold))
-                ? round($tally['divorced'] / $tally['total'], 4)
-                : null;
+            $rates[$decade] = $tally === null
+                ? null
+                : round($tally['divorced'] / $tally['total'], 4);
         }
 
         return $rates;

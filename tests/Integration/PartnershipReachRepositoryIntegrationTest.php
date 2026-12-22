@@ -109,8 +109,9 @@ final class PartnershipReachRepositoryIntegrationTest extends AbstractIntegratio
     }
 
     /**
-     * Verify the acceptance fixture's full graph and that the reported chain
-     * is a real simple path in it, without importing the same tree again.
+     * Verify the sizes of the qualifying groups, that the reported chain is a
+     * simple path of real partnerships, and that the longest chain does not depend
+     * on the insertion order of the map.
      *
      * @param array<array-key, list<string>> $adjacency Map of each person to their partners
      * @param list<string>                   $chain     Xrefs on the reported longest path

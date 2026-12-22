@@ -28,18 +28,12 @@ use function implode;
  *   I2 (Child B) → F4 [both], F3 [both] and F5 [both] — a three-way tie
  *   I3 (Child C) → F6 [father I20 only] and F7 [no parents]
  *
- * The previous implementation assigned the parent pair unconditionally per
- * `FAMC` row with no ordering, so the LAST family in the database's return order
- * won — an arbitrary, engine-dependent choice. The repository now keeps the
- * family carrying the most parent information (both > one > none) and breaks
- * ties on the lexicographically lowest family xref (via the ascending
- * `ORDER BY l_to` scan), so the result is stable regardless of storage or
- * return order.
+ * The repository keeps the family carrying the most parent information (both >
+ * one > none) and breaks ties on the lowest family xref in byte order, so the
+ * result does not depend on the return order of the database.
  *
- * The fixture deliberately lists each child's `FAMC` links so that BOTH failure
- * modes are caught — the retired last-write-wins bug (which picked the last row)
- * and a removal of the deterministic `ORDER BY` (which would fall back to the
- * first-seen row):
+ * The fixture lists the `FAMC` links of each child so that a choice of the last
+ * row fails as well as a missing `ORDER BY`, which would take the first one:
  *
  *   - I1 names the info-winner F2 BEFORE the father-only F1, so last-write would
  *     wrongly pick F1 → guards the parent-information scoring.
@@ -60,9 +54,8 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
      * A child with two `FAMC` families resolves to the one carrying the most
      * parent information — even when that family has the HIGHER xref, so the
      * choice cannot be explained by xref order alone. Child A's F1 records only
-     * a father, while F2 records both parents; F2 wins. The fixture lists F2
-     * before F1, so the retired last-write-wins code would pick the father-only
-     * F1 — this assertion therefore fails without the parent-information scoring.
+     * a father, while F2 records both parents, so F2 wins. The fixture lists F2
+     * before F1, so a choice of the last row would pick the father-only F1.
      */
     #[Test]
     public function buildPrefersTheFamilyWithMoreParentInformation(): void
@@ -80,9 +73,8 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
      * F4 and F5 all record both parents, so F3 (the lowest xref) is chosen on
      * every run, independent of the database's return order. The fixture lists
      * them F4, F3, F5 — placing the winner F3 in the MIDDLE — so neither the
-     * retired last-write-wins code (which would pick the last row F5) nor a
-     * dropped `ORDER BY` (which would pick the first row F4) can produce F3; only
-     * the ascending `ORDER BY l_to` scan does.
+     * last row (F5) nor the first one (F4) gives F3. Only the ascending
+     * `ORDER BY l_to` scan does.
      */
     #[Test]
     public function buildBreaksEqualInformationTiesOnTheLowestFamilyXref(): void
@@ -97,9 +89,8 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
     /**
      * A family recording a single parent outranks one recording no parents at
      * all — the middle level of the "both > one > none" scoring rule. Child C's
-     * F6 names one father while F7 names no parents; F6 wins. The fixture lists
-     * F6 before the no-parent F7, so the retired last-write-wins code would pick
-     * the empty F7 — this assertion therefore fails without the scoring.
+     * F6 names one father while F7 names no parents, so F6 wins. The fixture lists
+     * F6 before the no-parent F7, so a choice of the last row would pick F7.
      */
     #[Test]
     public function buildPrefersAnyParentOverAFamilyWithNoParents(): void
@@ -117,7 +108,7 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
      * "Change family members" editor, neither of which enforces parent ≠ child)
      * must never out-score or displace a valid family. Child D's F8 names the
      * child I4 as BOTH spouses (would naively score 2), while F9 names one real
-     * father I21 (score 1); the self-referential slots are dropped, so F8 scores
+     * father I21 (score 1). The self-referential slots are dropped, so F8 scores
      * 0 and the child resolves to the valid F9 — never to itself.
      */
     #[Test]
@@ -134,7 +125,7 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
      * A parent duplicated across BOTH spouse slots of one family (a non-child
      * person recorded as both HUSB and WIFE — another shape the editor and GEDCOM
      * import permit) is one parent's worth of information, not two. Child E's
-     * only family F10 names I30 as both spouses; the duplicate is collapsed, so
+     * only family F10 names I30 as both spouses. The duplicate is collapsed, so
      * the child resolves to a single father `['I30', null]`, never a doubled
      * `['I30', 'I30']`. Without the dedup the mother slot would keep the second
      * I30 and this assertion fails.
@@ -175,8 +166,8 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
 
     /**
      * The same birth-only rule applies to the whole tree and the visible map.
-     * A mixed-case birth link with one parent wins over an adoption with two;
-     * a missing PEDI stays eligible even beside an explicitly non-birth link. A
+     * A mixed-case birth link with one parent wins over an adoption with two,
+     * and a missing PEDI stays eligible even beside an explicitly non-birth link. A
      * family that only an adoption event names is no birth family.
      */
     #[Test]

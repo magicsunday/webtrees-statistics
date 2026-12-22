@@ -15,10 +15,10 @@ use Illuminate\Database\Query\JoinClause;
 
 /**
  * Pure helper for the recurring `dates` table join the repositories use to
- * anchor a parent row (individual or family) to a BIRT, DEAT, MARR or DIV
- * event: file column join, GEDCOM-id join, fact filter and one resolvable-date
- * guard on `d_julianday1`. One helper keeps the guard and the order of
- * conditions consistent across every consumer.
+ * anchor a parent row (individual or family) to a dated event: file column join,
+ * GEDCOM-id join, fact filter and one resolvable-date guard on `d_julianday1`.
+ * One helper keeps the guard and the order of conditions consistent across every
+ * consumer.
  *
  * The join keeps EVERY calendar (by default it guards on `d_julianday1 <> 0`,
  * not on `d_type`): the julian day is calendar-neutral, so an age/duration span
@@ -68,6 +68,14 @@ final readonly class DateJoin
      * the filter on its own. Equivalent to manually emitting
      * `->where($alias.'.d_day', '>', 0)->where($alias.'.d_mon', '>', 0)` at
      * every call site.
+     *
+     * @param JoinClause  $join            The join of the `dates` table
+     * @param string      $alias           The alias of the `dates` table
+     * @param string      $fileCol         The column of the parent row that holds the tree
+     * @param string      $gidCol          The column of the parent row that holds the XREF
+     * @param string      $fact            The GEDCOM fact tag to join
+     * @param string|null $jdOperator      The operator of the julian-day guard, null for the default
+     * @param bool        $requireFullDate Whether only dates with a day and a month join
      */
     public static function on(
         JoinClause $join,

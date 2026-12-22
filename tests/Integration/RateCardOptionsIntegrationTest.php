@@ -45,7 +45,7 @@ use const JSON_THROW_ON_ERROR;
 final class RateCardOptionsIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
-     * Scenarios cover line-only rate and mean cards plus one filled count chart.
+     * Cards with a rate or a mean draw the line alone, a count chart is filled.
      *
      * @return iterable<string, array{string, array<string, bool>}>
      */

@@ -22,9 +22,9 @@ use function sort;
 use function str_replace;
 
 /**
- * Locks the edge-case behaviour the audit loop on Issue #11 surfaced: empty
- * PLAC sub-lines, range-style date markers, and event-block boundary detection.
- * The classifier and the data-quality counters both lean on these helpers so a
+ * Locks the edge cases of the scanner, such as empty PLAC sub-lines, dates that
+ * belong to another event and the detection of event-block boundaries. The
+ * classifier and the data-quality counters both lean on these helpers, so a
  * regression here would silently miscount.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
@@ -117,126 +117,6 @@ final class GedcomScannerTest extends TestCase
     public function hasEventPlaceMatchesOnlyNonEmptyPlaceLines(string $gedcom, string $tag, bool $expected): void
     {
         self::assertSame($expected, GedcomScanner::hasEventPlace($gedcom, $tag));
-    }
-
-    /**
-     * @return iterable<string, array{0: string, 1: string, 2: ?int}>
-     */
-    public static function eventYearSamples(): iterable
-    {
-        yield 'exact year wins' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 1900",
-            'BIRT',
-            1900,
-        ];
-        yield 'ABT prefix is skipped, year still captured' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE ABT 1900",
-            'BIRT',
-            1900,
-        ];
-        yield 'BET ... AND ... returns the lower bound' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE BET 1900 AND 1910",
-            'BIRT',
-            1900,
-        ];
-        yield 'FROM ... TO ... returns the lower bound' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE FROM 1900 TO 1910",
-            'BIRT',
-            1900,
-        ];
-        yield 'no DATE sub-line returns null' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 PLAC Berlin",
-            'BIRT',
-            null,
-        ];
-        yield 'no event returns null' => [
-            "\n0 @I1@ INDI\n1 NAME John /Doe/",
-            'BIRT',
-            null,
-        ];
-        yield 'a DATE line with no digit run returns null' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE UNKNOWN",
-            'BIRT',
-            null,
-        ];
-        yield 'two-digit Julian B.C. year is negated' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE @#DJULIAN@ 1 JAN 50 B.C.",
-            'BIRT',
-            -50,
-        ];
-        yield 'three-digit B.C. year is negated' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE @#DJULIAN@ 1 JAN 150 B.C.",
-            'BIRT',
-            -150,
-        ];
-        yield 'month-less B.C. year is negated via the first digit run' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE ABT 90 B.C.",
-            'BIRT',
-            -90,
-        ];
-        yield 'BET ... B.C. range returns the negated lower bound' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE BET 90 B.C. AND 70 B.C.",
-            'BIRT',
-            -90,
-        ];
-        yield 'short CE year after the month is captured (no longer dropped)' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 50",
-            'BIRT',
-            50,
-        ];
-        yield 'non-Gregorian calendar year is read as the last token, not the day' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE @#DHEBREW@ 1 TSH 5700",
-            'BIRT',
-            5700,
-        ];
-        yield 'dual date resolves to the new-style year core stores' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 1900/01",
-            'BIRT',
-            1901,
-        ];
-        yield 'dual date across a century boundary carries the +1 (1699/00 → 1700)' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 1699/00",
-            'BIRT',
-            1700,
-        ];
-        yield 'dotless BCE is NOT negated (core stores it positive)' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 50 BCE",
-            'BIRT',
-            50,
-        ];
-        yield 'a dotless inline BC does not negate a CE year (core stores it positive)' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 1850 BC",
-            'BIRT',
-            1850,
-        ];
-        yield 'an interpreted-date phrase with a digit does not hijack the year' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE INT 1850 (about 30 years old)",
-            'BIRT',
-            1850,
-        ];
-        yield 'an unterminated phrase (lost closing paren) still does not hijack the year' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE INT 1850 (per the 1700 census",
-            'BIRT',
-            1850,
-        ];
-        yield 'a sub-1000 slash date collapses to its primary year (no fractional suffix)' => [
-            "\n0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 500/01",
-            'BIRT',
-            500,
-        ];
-    }
-
-    /**
-     * The year is the last 1–4 digit run of the date's lower bound (so short
-     * BCE/CE years and non-Gregorian calendars parse, range markers resolve to
-     * the start year and a leading day is never mistaken for the year); only the
-     * literal Julian `B.C.` token negates it, matching what core stores.
-     */
-    #[Test]
-    #[DataProvider('eventYearSamples')]
-    public function extractEventYearReadsTheYearAndNegatesBce(string $gedcom, string $tag, ?int $expected): void
-    {
-        self::assertSame($expected, GedcomScanner::extractEventYear($gedcom, $tag));
     }
 
     /**

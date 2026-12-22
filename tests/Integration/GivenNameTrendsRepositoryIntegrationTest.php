@@ -93,8 +93,8 @@ final class GivenNameTrendsRepositoryIntegrationTest extends AbstractIntegration
     }
 
     /**
-     * BCE given-name births fold into negative decade keys now that
-     * GedcomScanner reads the `B.C.` marker and short years. name-trends-bce.ged
+     * BCE given-name births fold into negative decade keys, because the date index
+     * stores a year before the common era as a negative number. name-trends-bce.ged
      * seeds five "Gaius" in the 50s B.C. (decade −50) and three "Marcus" in the
      * 40s B.C. (decade −40); both clear top-N so the dense decade axis stays
      * BCE-bounded (−50…−40, oldest first) with no CE-straddle. The view renders

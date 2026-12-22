@@ -61,6 +61,13 @@ use function substr;
  */
 final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
+    /**
+     * The repository under test with its own readers.
+     *
+     * @param Tree $tree The tree the statistics are computed for
+     *
+     * @return MarriageRepository The repository
+     */
     private function repository(Tree $tree): MarriageRepository
     {
         return new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
@@ -655,7 +662,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             'Each family counts once, including F4 with a ranged death',
         );
         self::assertSame(3, $result['30–39'] ?? 0, 'F1, F3 and F4 land in 30–39 when F4 uses the lower bound of the death range');
-        self::assertSame(1, $result['40–49'] ?? 0, 'Only F2 lands in 40–49; using the upper bound for F4 would add a second entry');
+        self::assertSame(1, $result['40–49'] ?? 0, 'Only F2 lands in 40–49, the upper bound for F4 would add a second entry');
     }
 
     /**

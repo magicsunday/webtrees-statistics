@@ -173,6 +173,21 @@ final class PartnershipReachMedianDateShapesIntegrationTest extends AbstractInte
     }
 
     /**
+     * A year before the first julian day counts as any other. The lower median is
+     * 1810, while a reading that took the birth as undated would give 1830.
+     */
+    #[Test]
+    public function aYearBeforeTheFirstJulianDayCounts(): void
+    {
+        $tree = $this->importGedcomTree('shape-before-julian-day', $this->chainGedcom(
+            ['1 BIRT', '2 DATE 5000 B.C.', '1 DEAT', '2 DATE 1 JAN 1900'],
+            [1800, 1830, 1810, 1840],
+        ));
+
+        self::assertSame(1810, $this->medianYear($tree, 3));
+    }
+
+    /**
      * A fact with two date lines takes the first line. The lower median is 1820,
      * while the smaller of the two lines would give 1810.
      */

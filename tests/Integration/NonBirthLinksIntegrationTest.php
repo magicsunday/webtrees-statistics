@@ -33,7 +33,9 @@ use function preg_match;
 final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
-     * @return array<string, array{0: string, 1: array<string, array<string, true>>}>
+     * The level-1 facts of a child and the families whose link does not count.
+     *
+     * @return array<string, array{0: string, 1: array<string, array<int|string, true>>}>
      */
     public static function links(): array
     {
@@ -59,16 +61,18 @@ final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
             'family below a christening'            => ["1 CHR\n2 FAMC @F1@\n", $excluded],
             'adoption event names the birth family' => ["1 ADOP\n2 FAMC @F1@\n1 FAMC @F1@\n", []],
             'event names the birth family'          => ["1 BIRT\n2 FAMC @F1@\n1 FAMC @F1@\n", []],
+            'family with a digit-only XREF'         => ["1 FAMC @77@\n2 PEDI adopted\n", ['I1' => [77 => true]]],
             'same family adopted and fostered'      => ["1 FAMC @F1@\n2 PEDI adopted\n1 FAMC @F1@\n2 PEDI foster\n", $excluded],
         ];
     }
 
     /**
-     * Only a link of the child that states another pedigree than birth or a
-     * disproven status is reported, and only for the family it names.
+     * Reported is a link of the child that states another pedigree than birth or
+     * a disproven status, and a family that only another event than the birth
+     * names, each only for the family it names.
      *
-     * @param string                             $facts    The level-1 facts of the child
-     * @param array<string, array<string, true>> $expected The links that do not count
+     * @param string                                 $facts    The level-1 facts of the child
+     * @param array<string, array<int|string, true>> $expected The links that do not count
      */
     #[Test]
     #[DataProvider('links')]
@@ -77,7 +81,7 @@ final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
         $tree = $this->importGedcomTree(
             'non-birth-links',
             "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n" . $facts
-            . "0 @F1@ FAM\n1 CHIL @I1@\n0 @F10@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            . "0 @F1@ FAM\n1 CHIL @I1@\n0 @F10@ FAM\n1 CHIL @I1@\n0 @77@ FAM\n1 CHIL @I1@\n0 TRLR\n",
         );
 
         self::assertSame($expected, (new NonBirthLinks($tree))->links());
@@ -231,17 +235,20 @@ final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
 
     /**
      * An event that names the birth family excludes nothing, so it must not load
-     * the records of the child, the family and the members of each such child.
+     * the records of the child, the family and the members of each such child. The
+     * child has no recorded death and private relationships are hidden, so a
+     * check of the record or of the family would cost a query.
      */
     #[Test]
     public function anEventThatNamesTheBirthFamilyLoadsNoRecord(): void
     {
         $tree = $this->importGedcomTree(
             'non-birth-links-sealing',
-            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 DEAT Y\n1 SLGC\n2 FAMC @F1@\n1 FAMC @F1@\n"
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Test /Child/\n1 SLGC\n2 FAMC @F1@\n1 FAMC @F1@\n"
             . "0 @I2@ INDI\n1 NAME Test /Parent/\n1 DEAT Y\n1 FAMS @F1@\n0 @F1@ FAM\n1 HUSB @I2@\n1 CHIL @I1@\n0 TRLR\n",
         );
 
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
         Auth::logout();
         Registry::cache(new CacheFactory());
 
@@ -257,7 +264,7 @@ final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
                 static fn (string $query): bool => preg_match('/from ["`]\w*(individuals|families|link)["`]/', $query) === 1,
             );
 
-            self::assertCount(1, $recordQueries);
+            self::assertCount(1, $recordQueries, 'only the scan of the child records runs');
         } finally {
             $connection->disableQueryLog();
         }

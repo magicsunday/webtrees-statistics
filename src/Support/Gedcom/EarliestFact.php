@@ -15,6 +15,8 @@ use Fisharebest\Webtrees\Date\AbstractCalendarDate;
 use Fisharebest\Webtrees\Fact;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 
+use const PHP_INT_MIN;
+
 /**
  * The date of the earliest fact among facts that the viewer may see.
  *
@@ -41,7 +43,7 @@ final readonly class EarliestFact
      *
      * @return AbstractCalendarDate|null The date in the calendar it was recorded in
      */
-    public static function date(iterable $facts, int $floor = 0): ?AbstractCalendarDate
+    public static function date(iterable $facts, int $floor = PHP_INT_MIN): ?AbstractCalendarDate
     {
         $earliest = null;
 

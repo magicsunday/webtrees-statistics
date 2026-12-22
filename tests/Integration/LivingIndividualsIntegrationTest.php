@@ -262,7 +262,12 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Compare the shared request reader with one reader per repository.
+     * Counts how often the cards read the living set from the database.
+     *
+     * @param Tree $tree           The tree the cards are computed for
+     * @param bool $shareLivingIds Whether the repositories share one reader
+     *
+     * @return int The number of queries that carry the death event restriction
      */
     private function countLivingSetReads(Tree $tree, bool $shareLivingIds): int
     {

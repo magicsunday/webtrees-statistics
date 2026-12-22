@@ -1421,6 +1421,10 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame('no data (n < 5)', $female->tooltips[2] ?? null);
     }
 
+    /**
+     * People without a recorded death stay out of the average lifespan and of the
+     * survival curve, although they belong to the same birth century.
+     */
     #[Test]
     public function lifespanByCenturyUsesRecordedDeathsRatherThanTheWholeBirthCohort(): void
     {

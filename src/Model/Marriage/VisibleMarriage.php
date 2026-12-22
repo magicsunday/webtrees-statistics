@@ -22,7 +22,7 @@ final readonly class VisibleMarriage
 {
     /**
      * @param int                $year     The Gregorian year of the wedding
-     * @param bool               $divorced Whether the viewer sees a divorce, dated or not
+     * @param bool               $divorced Whether the viewer sees a divorce that can follow a visible wedding
      * @param EndedMarriage|null $ended    The days of the marriage, or null when its end is unknown
      */
     public function __construct(

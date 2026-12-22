@@ -229,7 +229,9 @@ final class DescendantRankingTest extends TestCase
     /**
      * Whether an individual is the child of two parents.
      *
-     * @param array<array-key, list<string>> $childrenOf
+     * @param array<array-key, list<string>> $childrenOf The children of each individual
+     *
+     * @return bool True when one child has two parents
      */
     private function hasMerge(array $childrenOf): bool
     {
@@ -241,7 +243,9 @@ final class DescendantRankingTest extends TestCase
     /**
      * Whether an individual reaches itself through another individual.
      *
-     * @param array<array-key, list<string>> $childrenOf
+     * @param array<array-key, list<string>> $childrenOf The children of each individual
+     *
+     * @return bool True when there is a cycle
      */
     private function hasCycle(array $childrenOf): bool
     {
