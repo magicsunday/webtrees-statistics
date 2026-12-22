@@ -500,6 +500,8 @@ echo Card::for($module, I18N::translate('Divorce rate per marriage cohort'))
             'For each marriage decade, the share of those marriages that are recorded as ending in divorce. Tracks how openly the tree records dissolutions over time rather than the underlying historical rate. A divorce counts whether or not its date is recorded.'
         )
         . ' '
+        . I18N::translate('A divorce that is certainly earlier than the wedding does not count.')
+        . ' '
         . I18N::translate('A decade with too few marriages is shown as a gap, or left out at the start and the end of the line.')
     )
     ->withSpan(12)
