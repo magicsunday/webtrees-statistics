@@ -299,7 +299,7 @@ final readonly class PartnershipReachRepository
         $years = [];
 
         foreach (['BIRT', 'DEAT'] as $tag) {
-            $year = EarliestFact::year($individual->facts([$tag], false, null, true));
+            $year = EarliestFact::year($individual->facts([$tag], ignore_deleted: true));
 
             if ($year !== null) {
                 $years[] = $year;
