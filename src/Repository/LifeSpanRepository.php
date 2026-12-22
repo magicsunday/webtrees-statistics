@@ -862,6 +862,8 @@ final class LifeSpanRepository
     }
 
     /**
+     * The average of one cohort with its tooltip, or a gap below the cohort floor.
+     *
      * @param array{sum: int, n: int}|null $cohort Whole-year sum and observation count
      *
      * @return array{float|null, string}

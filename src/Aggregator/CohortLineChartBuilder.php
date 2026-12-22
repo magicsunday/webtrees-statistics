@@ -28,12 +28,20 @@ use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
  */
 final readonly class CohortLineChartBuilder
 {
+    /**
+     * Prevent instantiation, static-only utility.
+     */
     private function __construct()
     {
     }
 
     /**
+     * One point per sex for every century between the first and the last
+     * qualifying one.
+     *
      * @param list<int>                               $qualifying  Centuries in which either cohort reaches its floor
+     * @param string                                  $maleName    Legend name of the male cohort
+     * @param string                                  $femaleName  Legend name of the female cohort
      * @param Closure(int): array{float|null, string} $malePoint   Male-cohort value and tooltip for each displayed century
      * @param Closure(int): array{float|null, string} $femalePoint Female-cohort value and tooltip for each displayed century
      */

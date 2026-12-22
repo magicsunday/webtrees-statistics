@@ -214,8 +214,8 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame('male', $fatherSon->class);
         self::assertSame(['19th Century', '20th Century'], $fatherSon->tooltipLabels);
         self::assertSame([
-            '30.0% — 3 of 10 sons share at least one given name with the father',
-            '50.0% — 5 of 10 sons share at least one given name with the father',
+            '30% — 3 of 10 sons share at least one given name with the father',
+            '50% — 5 of 10 sons share at least one given name with the father',
         ], $fatherSon->tooltips);
 
         // 19th century: 10 pairs, 3 matches → 30 %.
