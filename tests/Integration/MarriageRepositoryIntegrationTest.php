@@ -1163,14 +1163,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             "0 HEAD\n1 CHAR UTF-8\n" . implode("\n", [...$others, $accepted]) . "\n0 TRLR\n",
         );
 
-        DB::table('change')->insert([
-            'gedcom_id'  => $tree->id(),
-            'xref'       => $xref,
-            'old_gedcom' => $accepted,
-            'new_gedcom' => $pending,
-            'status'     => 'pending',
-            'user_id'    => Auth::id(),
-        ]);
+        $this->addPendingChange($tree, $xref, $accepted, $pending);
 
         return $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years');
     }

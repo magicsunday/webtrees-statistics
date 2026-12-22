@@ -595,14 +595,7 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         );
 
         foreach ($changes as $xref => [$accepted, $pending]) {
-            DB::table('change')->insert([
-                'gedcom_id'  => $tree->id(),
-                'xref'       => $xref,
-                'old_gedcom' => $accepted,
-                'new_gedcom' => $pending,
-                'status'     => 'pending',
-                'user_id'    => Auth::id(),
-            ]);
+            $this->addPendingChange($tree, $xref, $accepted, $pending);
         }
 
         return $tree;
