@@ -223,9 +223,9 @@ final class MarriageRepository
     /**
      * Single longest-marriage record holder, ranked by whole years and then
      * by XREF in byte order. The end follows the visible-fact rule in
-     * {@see VisibleMarriageRepository::ended()}. Returns null when no positive span
-     * qualifies. Spans beyond {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years
-     * are skipped.
+     * {@see VisibleMarriageRepository::ended()}. Returns null when no marriage
+     * within the limit lasted at least one whole year. Spans beyond
+     * {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years are skipped.
      */
     public function longestMarriageRecord(): ?FamilyDurationYearsRecord
     {
@@ -241,14 +241,9 @@ final class MarriageRepository
                 continue;
             }
 
-            // Seed on the first pair ($bestXref === null), then strict-greater,
-            // with a byte-order (strcmp) tie-break on the smaller xref so an
-            // equal-duration tie picks a stable, engine-independent holder (the
-            // pairs query carries no ORDER BY; strcmp, not `<`, so numeric-
-            // looking xrefs compare byte-wise). The seed mirrors
-            // shortestMarriageRecord and makes the pick independent of the
-            // $bestYears start value; the $bestYears <= 0 cap below still drops
-            // a zero-year-only result.
+            // The marriages come in no defined order, so the smaller XREF in byte
+            // order wins a tie. A comparison with `<` would read digit-only XREFs
+            // as numbers.
             if (($bestXref === null) || ($years > $bestYears) || (($years === $bestYears) && (strcmp($marriage->xref, $bestXref) < 0))) {
                 $bestYears = $years;
                 $bestXref  = $marriage->xref;
@@ -311,7 +306,7 @@ final class MarriageRepository
 
     /**
      * Top-N shortest and longest marriages, each carrying how it ended. Walks
-     * the same duration pairs as the single-record holders, ranks them by day
+     * the same marriages as the single-record holders, ranks them by day
      * delta, and returns the `$topN` shortest (ascending) and `$topN` longest
      * (descending). Spans beyond {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years are
      * dropped from both lists, matching {@see longestMarriageRecord()}. Only the
@@ -348,9 +343,8 @@ final class MarriageRepository
         }
 
         // Rank by day delta once, with a stable XREF tiebreak so equal-duration
-        // marriages keep a reproducible order at the list cutoff. The final
-        // couple labels are resolved for listed rows only; collecting the
-        // visible duration pairs already resolves candidate families.
+        // marriages keep a reproducible order at the list cutoff. The couple
+        // labels are resolved for the listed rows only.
         usort(
             $candidates,
             static function (array $a, array $b): int {

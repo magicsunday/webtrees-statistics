@@ -68,8 +68,8 @@ final class ParenthoodRepository
 
     /**
      * Above this age the row almost certainly describes a stepparent / adoptive
-     * relationship or a stale BIRT that was never corrected. Anything beyond
-     * falls into the overflow bucket regardless of value.
+     * relationship or a stale BIRT that was never corrected. A pair beyond it is
+     * dropped and does not reach the overflow bucket.
      */
     private const int MAX_PLAUSIBLE_AGE = 65;
 
@@ -243,7 +243,7 @@ final class ParenthoodRepository
             }
 
             // The pedigree belongs to the link, so it is checked before the child
-            // can become the earliest one of this family.
+            // can become the earliest one of this parent.
             if ($this->nonBirthLinks->contains(RowCast::string($row, 'child_xref'), RowCast::string($row, 'family_xref'))) {
                 continue;
             }

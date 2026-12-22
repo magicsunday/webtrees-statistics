@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests for {@see SurnameSpellings} in the English (en-US) locale of the test
- * base class, whose normalisation decides which spellings are one surname.
+ * base class, whose normalization decides which spellings are one surname.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0

@@ -386,13 +386,20 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     /**
      * Only birth children decide the sex ratio. Three adopted sons do not hide a
      * family of six daughters, and a sixth adopted daughter does not lift a
-     * family of five to the minimum. A disproven link counts as little.
+     * family of five to the minimum. A disproven link counts as little. An
+     * adopted child of unknown sex changes nothing, and neither does an adoptive
+     * link to a family without a record.
      */
     #[Test]
     public function getSexRatioAnomaliesCountsBirthChildrenOnly(): void
     {
         $children = [
-            'F1' => [...array_fill(0, 6, ['F', '']), ...array_fill(0, 3, ['M', "2 PEDI adopted\n"])],
+            'F1' => [
+                ...array_fill(0, 6, ['F', '']),
+                ...array_fill(0, 2, ['M', "2 PEDI adopted\n"]),
+                ['M', "2 PEDI adopted\n1 FAMC @F99@\n2 PEDI adopted\n"],
+                ['U', "2 PEDI adopted\n"],
+            ],
             'F2' => [...array_fill(0, 5, ['F', '']), ['F', "2 PEDI adopted\n"]],
             'F3' => [...array_fill(0, 5, ['F', '']), ['F', "2 STAT disproven\n"]],
         ];

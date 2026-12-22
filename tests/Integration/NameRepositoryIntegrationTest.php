@@ -668,6 +668,21 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * The rows of one bearer count once, also when the name of another bearer
+     * sorts between them.
+     */
+    #[Test]
+    public function topSurnamesCountsABearerOnceWhenAnotherNameSortsBetweenItsForms(): void
+    {
+        $tree = $this->importGedcomTree(
+            'surname-bearers',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Ann /Test/\n2 ROMN Zoe /Test/\n0 @I2@ INDI\n1 NAME Ben /Test/\n0 TRLR\n",
+        );
+
+        self::assertSame([['label' => 'Test', 'value' => 2]], $this->repository($tree)->topSurnames(10));
+    }
+
+    /**
      * The passdown token comparison folds spelling variants too: ten
      * 19th-century families each pair a father "José" with a son "Jose". The
      * diacritic variant folds to the same name, so all ten count as a passdown

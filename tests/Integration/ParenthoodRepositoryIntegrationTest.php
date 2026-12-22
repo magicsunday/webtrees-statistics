@@ -23,7 +23,7 @@ use function count;
 use function implode;
 
 /**
- * End-to-end test of {@see ParenthoodRepository} against two fixtures:
+ * End-to-end test of {@see ParenthoodRepository} against curated fixtures:
  *
  * `age-at-first-child.ged` (histogram + sub-threshold sanity):
  *   F1: Anton (BIRT 1880) + Berta (BIRT 1885) → Carl (BIRT 1903)
@@ -38,6 +38,9 @@ use function implode;
  *   - 5 families with children born 1900–1905 (cohort meets the floor)
  *   - 5 families with children born 1911–1915 (cohort meets the floor)
  *   - 2 families with children born 1923–1925 (cohort dropped)
+ *
+ * `age-at-first-child-pedigree.ged` (only birth links count):
+ *   - adopted and foster children beside birth children
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -346,7 +349,7 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
 
     /**
      * An explicitly non-birth link cannot move the age of first parenthood or
-     * make a parent count; the same child remains eligible in its birth family.
+     * make a parent count. The same child remains eligible in its birth family.
      */
     #[Test]
     public function earliestChildIsChosenOnlyFromBirthLinks(): void
@@ -356,13 +359,13 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
         $fathers    = $repository->ageAtFirstChildDistribution('M');
         $mothers    = $repository->ageAtFirstChildDistribution('F');
 
-        // In F1 the older child is adopted; the birth in 1990 sets both ages.
+        // In F1 the older child is adopted, the birth in 1990 sets both ages.
         PayloadNarrowing::assertValueAt(1, $fathers, '40–44');
         PayloadNarrowing::assertValueAt(1, $mothers, '40–44');
         self::assertSame(0, $fathers['25–29'] ?? 0);
         self::assertSame(0, $mothers['25–29'] ?? 0);
 
-        // The adopted child is a birth child in F3 (no PEDI); F2 is foster-only.
+        // The adopted child is a birth child in F3 (no PEDI), F2 is foster-only.
         PayloadNarrowing::assertValueAt(1, $fathers, '35–39');
         self::assertSame(2, array_sum($fathers));
         self::assertSame(1, array_sum($mothers));

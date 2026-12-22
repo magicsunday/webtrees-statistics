@@ -20,7 +20,7 @@ use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 /**
  * Projects two independently qualified cohorts onto one continuous century axis.
  * Repositories decide which centuries qualify and what constitutes a missing
- * observation; the projection keeps missing values and measured zero distinct.
+ * observation. The projection keeps missing values and measured zero distinct.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0

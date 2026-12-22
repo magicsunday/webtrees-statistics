@@ -79,21 +79,23 @@ final class ParentMapRepository
     }
 
     /**
-     * Build a child-id → [father-id|null, mother-id|null] map for the
-     * configured tree. Children with no resolvable FAM-spouse pair are absent
-     * from the map; callers treat absence as "root of the walk — no further
-     * ancestors known". Only birth links count ({@see NonBirthLinks}). A child
-     * whose visible link does not count resolves under the privacy rules of {@see
-     * buildVisible()}, so the map differs between viewers. Without its visible
-     * family the child would get the parents of a family that is hidden from the
-     * viewer. A child with several birth links resolves to a single, DETERMINISTIC pair: the family
-     * carrying the most parent information, ties broken on the lexicographically
-     * lowest family xref (the xref column is text, so the ordering is byte/sort
-     * order, not numeric) — never the arbitrary, engine-dependent last row.
-     * Malformed parent slots are dropped before scoring: a person is never their
-     * own parent, and a parent duplicated across both spouse slots counts once,
-     * so a corrupt family cannot out-score a valid one. Result is cached for the
-     * lifetime of the repository instance.
+     * Build a child-id → [father-id|null, mother-id|null] map for the configured
+     * tree. A child without a family that counts is absent from the map, which
+     * callers read as "no further ancestors known". A family without usable
+     * parents gives two empty slots.
+     *
+     * Only birth links count, see {@see NonBirthLinks}, and a link whose statement
+     * is hidden from the viewer counts as one. A child whose visible link does not
+     * count resolves under the privacy rules of {@see buildVisible()}, so the map
+     * differs between viewers. Without its visible family the child would get the
+     * parents of a family that is hidden from the viewer.
+     *
+     * A child with several links resolves to the family that carries the most
+     * parent information. The lowest family XREF in byte order wins a tie, so the
+     * result does not depend on the row order of the database. Malformed parent
+     * slots are dropped before scoring. A person is never their own parent, and a
+     * parent in both spouse slots counts once, so a corrupt family cannot win over
+     * a valid one. The result is cached for the lifetime of the instance.
      *
      * The key type is `array-key`, not `string`: a digit-only XREF ("54") is
      * silently coerced to an int the moment it indexes the array, so callers
@@ -425,7 +427,7 @@ final class ParentMapRepository
     /**
      * Pick one parent pair per child from the families it belongs to.
      *
-     * Only birth links reach this step, and a child may carry several of them.
+     * A child may carry several links that count.
      * The family carrying the most parent information wins (both parents > one >
      * none), and equal-score ties resolve to the lexicographically lowest family
      * xref, which an ascending family list makes the first seen.

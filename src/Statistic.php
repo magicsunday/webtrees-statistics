@@ -339,8 +339,8 @@ final readonly class Statistic
     }
 
     /**
-     * Count of distinct primary surnames in the tree, computed from the same
-     * aggregation that feeds the Top-N tag cloud.
+     * Count of distinct surnames in the tree, transliterations included, computed
+     * from the same aggregation that feeds the Top-N tag cloud.
      */
     public function getTotalSurnames(): int
     {
@@ -494,9 +494,9 @@ final readonly class Statistic
     }
 
     /**
-     * Survival curve per birth century — for each cohort the share of
-     * individuals still alive at age 0, 10, 20, …, 100. Feeds the multi-series
-     * LineChart in the LifeSpan tab.
+     * Survival curve per birth century. Of the people with a recorded birth and
+     * death date in each cohort, the share that reached the age of 0, 10, 20, …,
+     * 100. Feeds the multi-series LineChart in the LifeSpan tab.
      */
     public function getSurvivalCurveByCentury(): LineChartPayload
     {
@@ -1021,7 +1021,7 @@ final readonly class Statistic
      * Multiple-birth rate per century — one LineChart series per multiplicity
      * that actually occurs in the tree (twins, triplets, quadruplets,
      * quintuplets and above). Each series carries that multiplicity's
-     * per-century share of dated births. Detection groups same-FAM siblings
+     * per-century share of dated births. Detection groups same-FAM birth children
      * whose BIRT dates sit within one day of each other, so cross-midnight
      * twins count from the shared family plus date proximity alone.
      */

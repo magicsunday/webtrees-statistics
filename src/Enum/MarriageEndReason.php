@@ -12,9 +12,9 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Enum;
 
 /**
- * How a marriage ended — the earliest terminating event after the wedding.
- * A divorce only when the DIV day is the earliest terminating day; otherwise a
- * spouse death.
+ * How a marriage ended, by the earliest event after the wedding that ends it. A
+ * divorce wins over a death on the same day. The burial or cremation of a spouse
+ * without a dated death counts as a death.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0

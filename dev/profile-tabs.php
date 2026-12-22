@@ -44,7 +44,7 @@ declare(strict_types=1);
  *
  * Each tab also reports wall time and PHP process CPU time (user + system)
  * over the same profiling loop. CPU time does not include work in the
- * database server; wall time includes waiting for it and profiler overhead.
+ * database server, wall time includes waiting for it and profiler overhead.
  * Bootstrapping, routing and template rendering are not measured. This CLI
  * diagnostic does not establish a web worker's effective execution timeout.
  *
@@ -205,6 +205,8 @@ function cardName(string $label): string
 /**
  * Cumulative user and system CPU time of this PHP process, in microseconds.
  * A missing or unavailable counter must not be reported as zero CPU time.
+ *
+ * @return int|null The CPU time, or null when it is not available
  */
 function processCpuMicroseconds(): ?int
 {
@@ -223,7 +225,12 @@ function processCpuMicroseconds(): ?int
     $userMicros    = $usage['ru_utime.tv_usec'] ?? null;
     $systemMicros  = $usage['ru_stime.tv_usec'] ?? null;
 
-    if (!is_int($userSeconds) || !is_int($systemSeconds) || !is_int($userMicros) || !is_int($systemMicros)) {
+    if (
+        !is_int($userSeconds)
+        || !is_int($systemSeconds)
+        || !is_int($userMicros)
+        || !is_int($systemMicros)
+    ) {
         return null;
     }
 
@@ -303,8 +310,8 @@ if ($module === null) {
 }
 
 // Wire the CLI request like the web middleware, so records can generate
-// route URLs. The URL is a placeholder; the profiler does not send requests.
-$routerContainer = new RouterContainer('/');
+// route URLs. The URL is a placeholder, the profiler does not send requests.
+$routerContainer = new RouterContainer();
 (new WebRoutes())->load($routerContainer->getMap());
 Registry::container()->set(RouterContainer::class, $routerContainer);
 
@@ -330,6 +337,7 @@ $statistic = Registry::container()->get(Statistic::class);
 // One closure per Statistic call a tab template makes. Keep in lockstep with
 // resources/views/modules/statistics-chart/tabs/*.phtml — a renamed method
 // surfaces here as a visible error rather than silent under-coverage.
+// getLivingDefinition() returns a text alone and is not listed.
 $tabs = [
     'overview' => [
         'getTotalIndividuals'          => fn () => $statistic->getTotalIndividuals(),
@@ -375,6 +383,7 @@ $tabs = [
         'getChildMortalitySummary'          => fn () => $statistic->getChildMortalitySummary(),
         'getChildMortalityByBirthCentury'   => fn () => $statistic->getChildMortalityByBirthCentury(),
         'getMortalityAnomalies'             => fn () => $statistic->getMortalityAnomalies(),
+        'getSiblingDeathClusters'           => fn () => $statistic->getSiblingDeathClusters(),
         'getTotalDeathCauses'               => fn () => $statistic->getTotalDeathCauses(),
         'getTopDeathCauses(10)'             => fn () => $statistic->getTopDeathCauses(10),
         'getTopOldestDeceased(10)'          => fn () => $statistic->getTopOldestDeceased(10),
@@ -391,7 +400,6 @@ $tabs = [
         'getAgeAtFirstChildMeanByDecade'         => fn () => $statistic->getAgeAtFirstChildMeanByDecade(),
         'getMultipleBirthRateByCentury'          => fn () => $statistic->getMultipleBirthRateByCentury(),
         'getSexRatioAnomalies'                   => fn () => $statistic->getSexRatioAnomalies(),
-        'getSiblingDeathClusters'                => fn () => $statistic->getSiblingDeathClusters(),
         'getWeddingsByCentury'                   => fn () => $statistic->getWeddingsByCentury(),
         'getWeddingsByMonth'                     => fn () => $statistic->getWeddingsByMonth(),
         'getFirstChildrenByMonth'                => fn () => $statistic->getFirstChildrenByMonth(),

@@ -187,9 +187,9 @@ final readonly class FamilyRepository
      * capped at `$limit`.
      *
      * Privacy follows the project convention for ranked extremes: families are
-     * ranked from the raw counts and only resolved to a display label through
-     * the family factory, so {@see Family::fullName()} applies webtrees' own
-     * privacy filtering without this method second-guessing it.
+     * ranked from the counts of their children and only resolved to a display
+     * label through the family factory, so {@see Family::fullName()} applies
+     * webtrees' own privacy filtering without this method second-guessing it.
      *
      * @param int   $minChildren   Minimum number of sexed children a family must have
      * @param float $skewThreshold Minimum share (0..1) the dominant sex must reach
@@ -242,8 +242,7 @@ final readonly class FamilyRepository
 
         $byFamily = $this->withoutNonBirthChildren($byFamily);
 
-        // Qualify candidates from the raw counts — no record resolution is
-        // needed for the gate or the ranking comparator.
+        // The gate and the ranking need the counts alone, no family record.
         /** @var list<array{xref: string, sons: int, daughters: int, total: int}> $candidates */
         $candidates = [];
 
@@ -332,7 +331,7 @@ final readonly class FamilyRepository
     /**
      * Take the children whom no birth link connects to a family out of the
      * counts. The counts come from an aggregate that cannot tell the links apart,
-     * so only the few children with such a link are read here.
+     * so the children with such a link are read here.
      *
      * @param array<array-key, array{sons: int, daughters: int}> $byFamily Sons and daughters by the XREF of the family
      *

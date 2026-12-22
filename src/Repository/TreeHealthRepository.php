@@ -396,10 +396,13 @@ final readonly class TreeHealthRepository
     }
 
     /**
-     * Mean positive parent-to-child birth-year difference. Both years come
-     * from the shared, tree-scoped birth-date index on the Gregorian scale.
-     * A range uses its lower bound. The XREF-only join skips relationships
-     * whose parent or child has no indexed birth year.
+     * The mean number of years between the birth of a parent and the birth of a
+     * child, over the pairs whose child is born in a later year. The years come
+     * from the shared birth dates, a range with its lower bound. A Julian year
+     * counts as written, the other calendars are converted. A pair without a birth
+     * year on either side is skipped.
+     *
+     * @return float|null The mean, or null when no pair is left
      */
     public function averageGenerationLength(): ?float
     {

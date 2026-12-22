@@ -27,7 +27,7 @@ use function round;
  * Aggregate kinship-statistics for the Family tab.
  *
  * The two metrics this repository surfaces both lean on the same in-memory
- * parent-of map (built once per call from one bulk SQL query) so the
+ * parent-of map (built once per request by {@see ParentMapRepository}) so the
  * per-individual ancestor walk runs in linear time even on trees with thousands
  * of individuals:
  *

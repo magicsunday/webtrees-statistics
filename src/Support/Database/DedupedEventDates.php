@@ -32,19 +32,17 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
  * month-only dates keep a single row whose `d_julianday1`..`d_julianday2` span
  * encodes the imprecision, so they are unaffected.)
  *
- * The helper picks each individual's **lower-bound** row — the one with the
- * minimum `d_julianday1` — and exposes that row's `d_year`, `d_mon` and
- * `d_day`. The lower bound has to be matched as one whole row rather than
- * computed column-wise: independent `MIN(d_year)` / `MIN(d_mon)` would mix a
- * `BET DEC 1880 AND JAN 1881` record into the non-existent month "January
- * 1880", whereas the lower-bound row is correctly "December 1880".
+ * The helper restricts the rows of each individual to those of the **lower
+ * bound**, the ones with the minimum `d_julianday1`, before it reads a field. A
+ * minimum per column over all rows would mix a `BET DEC 1880 AND JAN 1881` record
+ * into the non-existent month "January 1880", whereas the lower bound is
+ * "December 1880".
  *
- * The result is guaranteed exact-once per individual, because a `GROUP BY d_gid`
- * collapses rows that share the minimum `d_julianday1`, for example a Gregorian
- * and a Julian birth event of the same day. {@see DateAggregate::preferGregorianCalendar()}
- * and {@see DateAggregate::preferGregorian()} then take calendar, year, month and
- * day from the Gregorian rows when there is one, each field from a row that
- * states it.
+ * Several rows can share the lower bound, for example a Gregorian and a Julian
+ * birth event of the same day. The `GROUP BY d_gid` collapses them, so the result
+ * holds each individual once. {@see DateAggregate::preferGregorianCalendar()} and
+ * {@see DateAggregate::preferGregorian()} then take calendar, year, month and day
+ * from the Gregorian rows when there is one, each field from a row that states it.
  *
  * The returned builder reads like a virtual `event_dates` table with columns
  * `d_gid, d_type, d_year, d_mon, d_day, d_julianday1`; a consumer chains its own

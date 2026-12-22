@@ -50,9 +50,8 @@ final class DateAggregateTest extends TestCase
     }
 
     /**
-     * `DateAggregate::min()` renders `MIN(prefix_alias.column) AS as`. Used by
-     * ageGapDistribution and ageAtDivorceDistribution to collapse ranged-date
-     * double rows onto the lower-bound anchor.
+     * `DateAggregate::min()` renders `MIN(prefix_alias.column) AS as`, the
+     * lower bound of a ranged date.
      */
     #[Test]
     public function minRendersPrefixedMinExpression(): void

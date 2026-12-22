@@ -271,7 +271,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
     /**
      * Julian 20 January and Gregorian 1 February describe one physical day.
-     * The Gregorian whole row puts the twin family in February. A second
+     * The month of the Gregorian date puts the twin family in February. A second
      * family with the same birth date must still contribute separately.
      */
     #[Test]
@@ -280,7 +280,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $tree   = $this->importFixtureTree('first-children-month-same-day-cross-calendar.ged');
         $result = $this->repository($tree)->firstChildrenByMonth();
 
-        self::assertSame(0, $result['JAN'] ?? null, 'The Julian month does not leak into the Gregorian row.');
+        self::assertSame(0, $result['JAN'] ?? null, 'The Julian month does not count.');
         self::assertSame(2, $result['FEB'] ?? null, 'Both families count, and each counts once.');
         self::assertSame(2, array_sum($result));
     }

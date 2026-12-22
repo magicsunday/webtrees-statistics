@@ -140,10 +140,10 @@ final class CountryRepositoryIntegrationTest extends AbstractIntegrationTestCase
      * code that orders as DE, US, AT, CI, GB — note CI precedes GB, whereas the
      * countries first appear in row order as …, GB (Greta), …, CI (Ines), so a
      * row-order tie-break would emit GB before CI and fail this assertion.
-     * The exact counts also keep the total at seven and exclude the unknown
-     * Atlantis place and records without a usable birth place. The USA total
-     * includes the deeply nested Newport place; both localized names and
-     * the smart-quote Côte d’Ivoire place must resolve.
+     * The exact counts also exclude the unknown Atlantis place and the record
+     * without a birth place. The USA count includes the deeply nested Newport
+     * place, and the localized names and the smart-quote Côte d’Ivoire must
+     * resolve.
      */
     #[Test]
     public function countByCountryReturnsExactBirthCountsInCodeTieOrder(): void

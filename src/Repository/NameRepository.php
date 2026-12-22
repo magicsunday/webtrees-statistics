@@ -183,7 +183,7 @@ final class NameRepository
      *
      * @param int $threshold Lower bound on the bearers of a surname, all its spellings together
      *
-     * @return array<array-key, int>
+     * @return array<array-key, int> The number of bearers, keyed by the shown spelling
      */
     private function surnameTotals(int $threshold): array
     {
@@ -197,12 +197,12 @@ final class NameRepository
      * surname, however many of their names carry it, and once for each of its
      * spellings, which decides the spelling that is shown.
      *
-     * @return array<array-key, int>
+     * @return array<array-key, int> The number of bearers, keyed by the shown spelling
      */
     private function countSurnameBearers(): array
     {
-        // No DISTINCT here: it makes MariaDB build a temporary table of all rows,
-        // which costs far more than skipping the few repeated spellings below.
+        // The loop needs the rows of one bearer next to each other. Repeated
+        // spellings are skipped there, a DISTINCT costs more on a large tree.
         $rows = $this->baseSurnameQuery()
             ->select([DB::binaryColumn('n_id', 'bearer'), DB::binaryColumn('n_surn', 'surname')])
             ->orderBy('bearer')

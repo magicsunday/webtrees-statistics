@@ -68,9 +68,9 @@ final class NonBirthLinks
      *
      * Only the records with a pedigree, a status or a family below an event are
      * loaded. A child that names the same family twice keeps it when one of the
-     * two links counts.
+     * two links counts and the viewer may see it.
      *
-     * @return array<array-key, array<array-key, true>>
+     * @return array<array-key, array<array-key, true>> The families that do not count, keyed by child
      */
     public function links(): array
     {
@@ -95,6 +95,8 @@ final class NonBirthLinks
      *
      * @param string $child  The XREF of the child
      * @param string $family The XREF of the family
+     *
+     * @return bool True when the link does not count
      */
     public function contains(string $child, string $family): bool
     {
@@ -125,6 +127,8 @@ final class NonBirthLinks
      * matter.
      *
      * @param Fact $fact The link or the event of a child
+     *
+     * @return bool True for a birth family
      */
     public static function isBirth(Fact $fact): bool
     {
@@ -134,7 +138,10 @@ final class NonBirthLinks
 
         $pedigree = $fact->attribute('PEDI');
 
-        if (($pedigree !== '') && ($pedigree !== PedigreeLinkageType::VALUE_BIRTH)) {
+        if (
+            ($pedigree !== '')
+            && ($pedigree !== PedigreeLinkageType::VALUE_BIRTH)
+        ) {
             return false;
         }
 
@@ -157,7 +164,10 @@ final class NonBirthLinks
         $nonBirth = [];
 
         foreach (array_slice(explode("\n1 ", $gedcom), 1) as $text) {
-            if (!str_starts_with($text, 'FAMC ') && !str_contains($text, "\n2 FAMC @")) {
+            if (
+                !str_starts_with($text, 'FAMC ')
+                && !str_contains($text, "\n2 FAMC @")
+            ) {
                 continue;
             }
 
@@ -201,6 +211,8 @@ final class NonBirthLinks
      * Whether the viewer may see at least one of the facts.
      *
      * @param list<Fact> $facts The facts of a child that name one family
+     *
+     * @return bool True when one of them is visible
      */
     private static function isAnyVisible(array $facts): bool
     {
@@ -225,6 +237,8 @@ final class NonBirthLinks
      * relationships.
      *
      * @param string $family The XREF of the family
+     *
+     * @return bool True when the relation is shown
      */
     private function showsFamily(string $family): bool
     {

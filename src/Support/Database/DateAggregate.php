@@ -40,7 +40,8 @@ final readonly class DateAggregate
     /**
      * Build a `MIN(prefix.alias.column) AS as` Expression. Used by every cohort
      * query that collapses BET..AND / FROM..TO double rows onto the lower-bound
-     * julian day or the lower-bound year.
+     * julian day. The year, month and day of that day come from
+     * {@see preferGregorian()}.
      *
      * @return Expression<non-falsy-string>
      */
@@ -51,12 +52,16 @@ final readonly class DateAggregate
 
     /**
      * The year, month or day of the date rows that a query collapses to one day.
-     * The value comes from the Gregorian rows when there is one, and among the
-     * rows that count from one that states the field, so a year alone does not
-     * hide the month of an exact date. The caller restricts the rows to one
-     * julian day. Without a Gregorian row the value can come from another
-     * calendar than {@see preferGregorianCalendar()} names, which
-     * `GregorianDate` does not read then, because it converts the julian day.
+     * The Gregorian rows count when there is one, otherwise all rows. Of the rows
+     * that count, one that states the field gives the value, so a year alone does
+     * not hide the month of an exact date. The caller restricts the rows to one
+     * julian day.
+     *
+     * Without a Gregorian row the value can belong to another calendar than
+     * {@see preferGregorianCalendar()} names. `GregorianDate` ignores the value in
+     * that case and converts the julian day. A range whose bounds are one day in
+     * two calendars can still give a mixed date, because the import stores both
+     * rows with the calendar of the first bound.
      *
      * @param string $alias  The table alias of the `dates` rows
      * @param string $column The column to collapse, `d_year`, `d_mon` or `d_day`
@@ -70,9 +75,8 @@ final readonly class DateAggregate
         $value     = $qualified . $column;
 
         // One aggregate over a sort key. The key ranks a Gregorian row before
-        // another calendar and a stated field before a zero, and carries the
-        // value in its last five digits. The offset keeps a year before the
-        // common era positive inside the key.
+        // another calendar and a stated field before a zero, and carries the value
+        // in its low digits. The offset keeps a year before the common era positive.
         $key = 'CASE WHEN ' . $qualified . "d_type = '@#DGREGORIAN@' THEN 0 ELSE 200000 END"
             . ' + CASE WHEN ' . $value . ' = 0 THEN 100000 ELSE 0 END'
             . ' + ' . $value . ' + 40000';

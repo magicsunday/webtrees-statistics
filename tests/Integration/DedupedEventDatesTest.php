@@ -211,9 +211,7 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
         DB::table('dates')->insert($this->dateRow($tree, 'DEAT', '@#DGREGORIAN@', 1, 1));
 
         // (c) A French Republican and a Hebrew BIRT tie row join I1's collapse.
-        // Their years lie below the Gregorian 1900 and the French calendar name
-        // sorts before the Gregorian one, so only the preference for the
-        // Gregorian rows keeps the calendar and the year.
+        // Both would win a plain minimum, by the year or by the calendar name.
         DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DFRENCH R@', 1, 108));
         DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DHEBREW@', 1, 1));
 
@@ -272,7 +270,7 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
         yield 'a Julian date beside a Gregorian one' => [[$julian, '1 JAN 1900'], [$gregorian, 1900, 1, 1]];
         yield 'the Gregorian date written first' => [['1 JAN 1900', $julian], [$gregorian, 1900, 1, 1]];
         yield 'three dates, one of them a year alone' => [[$julian, '1900', '1 JAN 1900'], [$gregorian, 1900, 1, 1]];
-        yield 'four dates of rising precision' => [[$julian, '1900', 'JAN 1900', '1 JAN 1900'], [$gregorian, 1900, 1, 1]];
+        yield 'a Julian date beside Gregorian ones of rising precision' => [[$julian, '1900', 'JAN 1900', '1 JAN 1900'], [$gregorian, 1900, 1, 1]];
         yield 'a year alone beside an exact date' => [['1900', '1 JAN 1900'], [$gregorian, 1900, 1, 1]];
         yield 'a Julian date beside a Gregorian year' => [[$julian, '1900'], [$gregorian, 1900, 0, 0]];
         yield 'Julian dates alone' => [[$julian, $julian], ['@#DJULIAN@', 1899, 12, 20]];
@@ -280,7 +278,7 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
         yield 'a Julian year alone' => [['@#DJULIAN@ 1899'], ['@#DJULIAN@', 1899, 0, 0]];
         yield 'a year before the common era beside an exact date' => [['44 B.C.', '1 JAN 44 B.C.'], ['@#DJULIAN@', -44, 1, 1]];
         yield 'a French date beside a Gregorian one' => [['@#DFRENCH R@ 11 NIVO 8', '1 JAN 1800'], [$gregorian, 1800, 1, 1]];
-        yield 'a later date does not count' => [['1 JAN 1900', '@#DJULIAN@ 21 DEC 1899'], [$gregorian, 1900, 1, 1]];
+        yield 'a later Gregorian date does not count' => [[$julian, '2 JAN 1900'], ['@#DJULIAN@', 1899, 12, 20]];
     }
 
     /**
@@ -325,8 +323,8 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
 
     /**
      * Without a Gregorian row the Julian calendar ranks behind the others. Its
-     * fields count as they are stored, so a Julian calendar beside a Hebrew year
-     * would place the birth in the year 5661 or in a month of the Hebrew year.
+     * fields count as they are stored, so a Julian calendar beside them would
+     * combine the Julian year with the month and day of the Hebrew date.
      */
     #[Test]
     public function aHebrewAndAJulianDateOfOneDayConvertToTheGregorianDay(): void
@@ -351,12 +349,12 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
     #[Test]
     public function aYearAloneKeepsANumberForTheMissingFields(): void
     {
-        $row = DedupedEventDates::query($this->importBirths(['@#DJULIAN@ 1899']), 'BIRT')
+        $rows = DedupedEventDates::query($this->importBirths(['@#DJULIAN@ 1899']), 'BIRT')
             ->whereNotNull('d_mon')
             ->whereNotNull('d_day')
             ->get();
 
-        self::assertCount(1, $row);
+        self::assertCount(1, $rows);
     }
 
     /**
@@ -364,7 +362,7 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
      *
      * @param list<string> $births The `DATE` values of the birth facts
      *
-     * @return Tree
+     * @return Tree The imported tree
      */
     private function importBirths(array $births): Tree
     {

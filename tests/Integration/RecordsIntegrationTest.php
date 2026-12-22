@@ -140,8 +140,9 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * The same fixture has a 55-year longest marriage and a 95-day shortest
-     * marriage. Use separate repository instances to keep each lookup cold.
+     * In `records.ged` F1 is the longest marriage (55 years) and F3 the shortest
+     * (95 days). Each lookup gets its own repository, so neither reads the
+     * marriages that the other has collected.
      */
     #[Test]
     public function marriageDurationRecordsPickTheLongestAndShortestSpans(): void
