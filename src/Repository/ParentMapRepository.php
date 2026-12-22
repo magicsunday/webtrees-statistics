@@ -83,10 +83,10 @@ final class ParentMapRepository
      * configured tree. Children with no resolvable FAM-spouse pair are absent
      * from the map; callers treat absence as "root of the walk — no further
      * ancestors known". Only birth links count ({@see NonBirthLinks}). A child
-     * with a link that does not count resolves as in {@see buildVisible()}, so
-     * the map differs between viewers. Without its visible family the child would
-     * get the parents of a family that is hidden from the viewer. A child with
-     * several birth links resolves to a single, DETERMINISTIC pair: the family
+     * whose visible link does not count resolves under the privacy rules of {@see
+     * buildVisible()}, so the map differs between viewers. Without its visible
+     * family the child would get the parents of a family that is hidden from the
+     * viewer. A child with several birth links resolves to a single, DETERMINISTIC pair: the family
      * carrying the most parent information, ties broken on the lexicographically
      * lowest family xref (the xref column is text, so the ordering is byte/sort
      * order, not numeric) — never the arbitrary, engine-dependent last row.
@@ -153,9 +153,11 @@ final class ParentMapRepository
 
         $visibleOnly = array_map(strval(...), array_keys($nonBirthLinks));
 
-        foreach (array_chunk($visibleOnly, VisibleFamily::CHUNK_SIZE) as $children) {
-            $this->cache += $this->buildVisible(GedcomByXref::fetch($this->tree, $children));
-        }
+        // The link table also holds the family of a birth event.
+        $this->cache += $this->visibleParentMap(
+            GedcomByXref::fetch($this->tree, $visibleOnly),
+            ['FAMC', 'BIRT'],
+        );
 
         return $this->cache;
     }
@@ -174,10 +176,26 @@ final class ParentMapRepository
      */
     public function buildVisible(array $childGedcoms): array
     {
+        return $this->visibleParentMap($childGedcoms, ['FAMC']);
+    }
+
+    /**
+     * The visible parent map from the families that the given facts name.
+     *
+     * @param array<array-key, string> $childGedcoms Raw record text of each child, keyed by its XREF
+     * @param list<string>             $tags         The tags of the facts that name a family
+     *
+     * @return array<array-key, array{0: string|null, 1: string|null}>
+     */
+    private function visibleParentMap(array $childGedcoms, array $tags): array
+    {
         $parentOf = [];
 
         foreach (array_chunk($childGedcoms, VisibleFamily::CHUNK_SIZE, true) as $chunk) {
-            $parentOf += VisibleFamily::withinScope($this->tree, fn (): array => $this->visibleParents($chunk));
+            $parentOf += VisibleFamily::withinScope(
+                $this->tree,
+                fn (): array => $this->visibleParents($chunk, $tags),
+            );
         }
 
         return $parentOf;
@@ -187,10 +205,11 @@ final class ParentMapRepository
      * The visible parent map of one chunk of children.
      *
      * @param array<array-key, string> $childGedcoms Raw record text of each child, keyed by its XREF
+     * @param list<string>             $tags         The tags of the facts that name a family
      *
      * @return array<array-key, array{0: string|null, 1: string|null}>
      */
-    private function visibleParents(array $childGedcoms): array
+    private function visibleParents(array $childGedcoms, array $tags): array
     {
         $rows          = $this->familyRowsOf($childGedcoms);
         $childFamilies = [];
@@ -203,10 +222,12 @@ final class ParentMapRepository
                 continue;
             }
 
-            foreach ($individual->facts(['FAMC']) as $fact) {
-                $family = NonBirthLinks::family($fact);
+            foreach ($individual->facts($tags) as $fact) {
+                if (!NonBirthLinks::isBirth($fact)) {
+                    continue;
+                }
 
-                if (($family !== null) && NonBirthLinks::isBirth($fact)) {
+                foreach (NonBirthLinks::families($fact) as $family) {
                     $childFamilies[$child][] = $family;
                 }
             }
@@ -220,8 +241,8 @@ final class ParentMapRepository
             return [];
         }
 
-        // A family that only a pending change names is not among the prefetched
-        // rows, which come from the committed text of the children.
+        // A family that only a pending change or an event names is not among the
+        // prefetched rows, which come from the committed links of the children.
         $missing = [];
 
         foreach ($childFamilies as $families) {

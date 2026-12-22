@@ -253,6 +253,7 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
     public static function familiesBesideAnAdoption(): array
     {
         $birth      = "1 FAMC @F9@\n2 PEDI birth\n";
+        $event      = "1 BIRT\n2 FAMC @F9@\n";
         $foster     = "1 FAMC @F9@\n2 PEDI foster\n";
         $family     = "1 HUSB @P9@\n1 CHIL @I1@\n";
         $restricted = "2 RESN confidential\n";
@@ -260,15 +261,18 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
         $noParents  = ['I1' => [null, null]];
 
         return [
-            'open birth link'           => [$birth, $family, '', $parents, $parents],
-            'restricted birth link'     => [$birth . $restricted, $family, '', $parents, []],
-            'restricted birth family'   => [$birth, "1 RESN confidential\n" . $family, '', $parents, []],
-            'restricted child line'     => [$birth, $family . $restricted, '', $parents, []],
-            'restricted spouse line'    => [$birth, "1 CHIL @I1@\n1 HUSB @P9@\n" . $restricted, '', $parents, $noParents],
-            'restricted family of P9'   => [$birth, $family, $restricted, $parents, $noParents],
-            'restricted foster link'    => [$foster . $restricted, $family, '', [], []],
-            'restricted foster family'  => [$foster, "1 RESN confidential\n" . $family, '', [], []],
-            'restricted adoption event' => ["1 ADOP\n2 FAMC @F9@\n" . $restricted, $family, '', [], []],
+            'open birth link'            => [$birth, $family, '', $parents, $parents],
+            'restricted birth link'      => [$birth . $restricted, $family, '', $parents, []],
+            'restricted birth family'    => [$birth, "1 RESN confidential\n" . $family, '', $parents, []],
+            'open birth event'           => [$event, $family, '', $parents, $parents],
+            'restricted birth event'     => [$event . $restricted, $family, '', $parents, []],
+            'birth event, hidden family' => [$event, "1 RESN confidential\n" . $family, '', $parents, []],
+            'restricted child line'      => [$birth, $family . $restricted, '', $parents, []],
+            'restricted spouse line'     => [$birth, "1 CHIL @I1@\n1 HUSB @P9@\n" . $restricted, '', $parents, $noParents],
+            'restricted family of P9'    => [$birth, $family, $restricted, $parents, $noParents],
+            'restricted foster link'     => [$foster . $restricted, $family, '', [], []],
+            'restricted foster family'   => [$foster, "1 RESN confidential\n" . $family, '', [], []],
+            'restricted adoption event'  => ["1 ADOP\n2 FAMC @F9@\n" . $restricted, $family, '', [], []],
         ];
     }
 

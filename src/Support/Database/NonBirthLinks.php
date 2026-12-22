@@ -22,8 +22,8 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
 use function array_slice;
 use function explode;
-use function preg_match;
 use function preg_match_all;
+use function sprintf;
 use function str_contains;
 use function str_starts_with;
 
@@ -101,27 +101,36 @@ final class NonBirthLinks
     }
 
     /**
-     * The family that a `FAMC` fact names, or null when its value is no pointer.
+     * The families that a fact of a child names. A `FAMC` link names one with its
+     * value, an event names them on the level below.
      *
-     * @param Fact $fact The link of a child to a family
+     * @param Fact $fact The link or the event of a child
+     *
+     * @return list<string>
      */
-    public static function family(Fact $fact): ?string
+    public static function families(Fact $fact): array
     {
-        if (preg_match('/^@(' . Gedcom::REGEX_XREF . ')@$/', $fact->value(), $match) === 1) {
-            return $match[1];
-        }
+        $pattern = ($fact->tag() === 'INDI:FAMC') ? '/^1 FAMC @(%s)@$/m' : '/^2 FAMC @(%s)@/m';
 
-        return null;
+        preg_match_all(sprintf($pattern, Gedcom::REGEX_XREF), $fact->gedcom(), $matches);
+
+        return $matches[1];
     }
 
     /**
-     * Whether a `FAMC` fact names a birth family. The host reads both values in
-     * its canonical spelling, so the letter case of an import does not matter.
+     * Whether a fact names a birth family. The one of a birth event is a birth
+     * family, the one of any other event is not. The host reads the values of a
+     * link in its canonical spelling, so the letter case of an import does not
+     * matter.
      *
-     * @param Fact $fact The link of a child to a family
+     * @param Fact $fact The link or the event of a child
      */
     public static function isBirth(Fact $fact): bool
     {
+        if ($fact->tag() !== 'INDI:FAMC') {
+            return $fact->tag() === 'INDI:BIRT';
+        }
+
         $pedigree = $fact->attribute('PEDI');
 
         if (($pedigree !== '') && ($pedigree !== PedigreeLinkageType::VALUE_BIRTH)) {
@@ -147,21 +156,14 @@ final class NonBirthLinks
         $nonBirth = [];
 
         foreach (array_slice(explode("\n1 ", $gedcom), 1) as $text) {
-            $isLink = str_starts_with($text, 'FAMC ');
-
-            if (!$isLink && !str_contains($text, "\n2 FAMC @")) {
+            if (!str_starts_with($text, 'FAMC ') && !str_contains($text, "\n2 FAMC @")) {
                 continue;
             }
 
-            $fact     = new Fact('1 ' . $text, $record, '');
-            $families = $isLink ? [self::family($fact)] : self::eventFamilies($text);
-            $isBirth  = $isLink ? self::isBirth($fact) : ($fact->tag() === 'INDI:BIRT');
+            $fact    = new Fact('1 ' . $text, $record, '');
+            $isBirth = self::isBirth($fact);
 
-            foreach ($families as $family) {
-                if ($family === null) {
-                    continue;
-                }
-
+            foreach (self::families($fact) as $family) {
                 if ($isBirth) {
                     $birth[$family][] = $fact;
                 } else {
@@ -221,19 +223,5 @@ final class NonBirthLinks
     {
         return ($this->tree->getPreference('SHOW_PRIVATE_RELATIONSHIPS') === '1')
             || (Registry::familyFactory()->make($family, $this->tree)?->canShow() === true);
-    }
-
-    /**
-     * The families that an event of a child names.
-     *
-     * @param string $text The record text of the event
-     *
-     * @return list<string>
-     */
-    private static function eventFamilies(string $text): array
-    {
-        preg_match_all('/\n2 FAMC @(' . Gedcom::REGEX_XREF . ')@/', $text, $matches);
-
-        return $matches[1];
     }
 }
