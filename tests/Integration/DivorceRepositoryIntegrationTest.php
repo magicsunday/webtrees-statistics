@@ -17,6 +17,7 @@ use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\DivorceRepository;
+use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use PHPUnit\Framework\Attributes\Test;
@@ -41,7 +42,7 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
     private function repository(Tree $tree): DivorceRepository
     {
-        return new DivorceRepository($tree, new DatedEvents($tree));
+        return new DivorceRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
     }
 
     /**
@@ -83,7 +84,8 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     /**
      * The 1860s meet the minimum with no recorded divorces. They start the
      * axis, followed by thin and empty decades before the qualifying 1890s.
-     * The two thin decades outside that range do not extend it.
+     * The thin decades outside that range do not extend it. The families of
+     * the 1890s come first in the tree, the axis still ascends.
      */
     #[Test]
     public function divorceRateByMarriageCohortKeepsOnlyInternalGaps(): void
@@ -93,6 +95,25 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame(
             [1860 => 0.0, 1870 => null, 1880 => null, 1890 => 0.6667],
             $this->repository($tree)->divorceRateByMarriageCohort(),
+        );
+    }
+
+    /**
+     * In a large tree a decade needs one percent of all marriages. The 1900s
+     * stay below that share and do not extend the axis.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortNeedsOnePercentOfAllMarriages(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, 400) as $number) {
+            $gedcom .= "0 @F{$number}@ FAM\n1 MARR\n2 DATE " . ($number <= 397 ? 1895 : 1905) . "\n";
+        }
+
+        self::assertSame(
+            [1890 => 0.0],
+            $this->repository($this->importGedcomTree('divorce-share', $gedcom . "0 TRLR\n"))->divorceRateByMarriageCohort(),
         );
     }
 
@@ -278,10 +299,10 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
      * while a divorce the viewer may see still does. In
      * `divorce-hidden-family.ged` F1 and F2 carry `1 DIV Y`, and F2 itself is
      * restricted with `1 RESN confidential`. The administrator sees two divorces
-     * of four marriages, a visitor only the one of F1.
+     * of four marriages, a visitor the one of F1 among three marriages.
      */
     #[Test]
-    public function divorceRateByMarriageCohortLeavesOutTheDivorceOfAHiddenFamily(): void
+    public function divorceRateByMarriageCohortLeavesOutAHiddenFamily(): void
     {
         $tree = $this->importFixtureTree('divorce-hidden-family.ged');
 
@@ -294,10 +315,60 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertFalse($hidden->canShow(), 'precondition: the visitor does not see the family F2');
 
         self::assertSame(
-            [1890 => 0.25],
+            [1890 => 0.3333],
             $this->repository($tree)->divorceRateByMarriageCohort(),
-            'the visible divorce of F1 counts, the one of the hidden family F2 does not',
+            'the hidden family F2 counts neither as a divorce nor as a marriage',
         );
+    }
+
+    /**
+     * A decade whose marriages are all hidden from the viewer is not on the
+     * axis, neither as a rate nor as a gap at its end. The marriages of the
+     * 2010s are hidden as whole families, those of the 2020s as facts.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortShowsNoDecadeOfHiddenMarriages(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, 3) as $number) {
+            $gedcom .= "0 @A{$number}@ FAM\n1 MARR\n2 DATE 189{$number}\n"
+                . "0 @B{$number}@ FAM\n1 RESN confidential\n1 MARR\n2 DATE 201{$number}\n"
+                . "0 @C{$number}@ FAM\n1 MARR\n2 DATE 202{$number}\n2 RESN confidential\n";
+        }
+
+        $tree = $this->importGedcomTree('divorce-hidden-decades', $gedcom . "0 TRLR\n");
+        $axis = $this->repository($tree)->divorceRateByMarriageCohort();
+
+        self::assertSame(0.0, $axis[2010] ?? null, 'precondition: the administrator sees the 2010s');
+        self::assertSame(0.0, $axis[2020] ?? null, 'precondition: the administrator sees the 2020s');
+
+        Auth::logout();
+
+        self::assertSame([1890 => 0.0], $this->repository($tree)->divorceRateByMarriageCohort());
+    }
+
+    /**
+     * A family belongs to the decade of its earliest visible marriage, in the
+     * Gregorian calendar. The Hebrew year 5661 began in 1900.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortTakesTheEarliestVisibleMarriage(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, 3) as $number) {
+            $gedcom .= "0 @F{$number}@ FAM\n1 MARR\n2 DATE 1925\n1 MARR\n2 DATE @#DHEBREW@ 10 SVN 5661\n"
+                . "1 MARR\n2 DATE 1885\n2 RESN confidential\n";
+        }
+
+        $tree = $this->importGedcomTree('divorce-two-weddings', $gedcom . "0 TRLR\n");
+
+        self::assertSame([1880 => 0.0], $this->repository($tree)->divorceRateByMarriageCohort());
+
+        Auth::logout();
+
+        self::assertSame([1900 => 0.0], $this->repository($tree)->divorceRateByMarriageCohort());
     }
 
     /**

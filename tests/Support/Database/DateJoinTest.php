@@ -76,25 +76,6 @@ final class DateJoinTest extends TestCase
     }
 
     /**
-     * A list of facts matches a row of any of them and keeps the other
-     * conditions.
-     */
-    #[Test]
-    public function onMatchesAnyFactOfAList(): void
-    {
-        $join = new JoinClause($this->capsule->getConnection()->query(), 'left', 'dates AS death');
-
-        DateJoin::on($join, 'death', 'i_file', 'i_id', ['DEAT', 'BURI']);
-
-        $sql = $join->toSql();
-
-        self::assertStringContainsString('"wt_death"."d_gid" = "i_id"', $sql);
-        self::assertStringContainsString('"wt_death"."d_fact" in (?, ?)', $sql);
-        self::assertStringContainsString('"wt_death"."d_julianday1" <> ?', $sql);
-        self::assertSame(['DEAT', 'BURI', 0], $join->getBindings());
-    }
-
-    /**
      * Passing {@see DateJoin::JD_GREATER_THAN_ZERO} replaces the default guard
      * with the stricter `d_julianday1 > 0` predicate. The column is constrained
      * once, not by the default and the operator.

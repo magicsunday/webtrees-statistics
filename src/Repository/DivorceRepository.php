@@ -18,11 +18,9 @@ use MagicSunday\Webtrees\Statistic\Aggregator\EventMonthTally;
 use MagicSunday\Webtrees\Statistic\Enum\Sex;
 use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
-use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
-use MagicSunday\Webtrees\Statistic\Support\Database\FamiliesWithFact;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
@@ -51,12 +49,14 @@ final readonly class DivorceRepository
     private const int AGE_AT_DIVORCE_MAX = 80;
 
     /**
-     * @param Tree        $tree        The tree the statistics are computed for
-     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
+     * @param Tree                      $tree             The tree the statistics are computed for
+     * @param DatedEvents               $datedEvents      The dated events of the tree, read once per request
+     * @param VisibleMarriageRepository $visibleMarriages The marriages the viewer may see, read once per request
      */
     public function __construct(
         private Tree $tree,
         private DatedEvents $datedEvents,
+        private VisibleMarriageRepository $visibleMarriages,
     ) {
     }
 
@@ -146,9 +146,8 @@ final readonly class DivorceRepository
      * `divorced / total` within that decade. Output is keyed by integer decade
      * start (1900, 1910, …); the value is a fraction 0.0–1.0 rounded to 4
      * decimals. The display layer renders the suffix via
-     * `I18N::translate('%ss', $cohort)`. A family counts as divorced only when
-     * the viewer may see the family and one of its `DIV` facts, with or without
-     * a date, see {@see FamiliesWithFact::ids()}.
+     * `I18N::translate('%ss', $cohort)`. Only the marriages and divorces the
+     * viewer may see count, see {@see VisibleMarriageRepository::all()}.
      *
      * A decade needs at least max(3, total_marriages / 100) marriages to
      * anchor the axis or contribute a rate. Thin and absent decades inside
@@ -159,82 +158,16 @@ final readonly class DivorceRepository
      */
     public function divorceRateByMarriageCohort(): array
     {
-        // A ranged MARR date produces two `dates` rows, so a FAM with a ranged
-        // MARR surfaces twice. Collapse to one tick per FAM in PHP onto its
-        // earliest marriage. The lower-bound MARR row is resolved row-coherently
-        // (its d_type, d_year and d_julianday1 taken together) so a FAM whose
-        // two marriages are dated in different calendars still converts the
-        // cohort year from the earlier one. The divorced families come from the
-        // facts the viewer may see, dated or not, because the date index holds no
-        // row for a divorce without a date line and carries no privacy check.
-        $divorcedFamilies = FamiliesWithFact::ids($this->tree, 'DIV');
-
-        $rows = TreeScope::table($this->tree, 'families')
-            ->join('dates AS marr', static function (JoinClause $join): void {
-                DateJoin::on($join, 'marr', 'f_file', 'f_id', 'MARR');
-                $join->where('marr.d_year', '<>', 0);
-            })
-            ->select([
-                'families.f_id AS family_id',
-                'marr.d_type AS marr_type',
-                'marr.d_year AS marr_year',
-                'marr.d_julianday1 AS marr_jd',
-            ])
-            ->get();
-
-        /** @var array<string, array{marrJd: int, marrType: string, marrYear: int, divorced: bool}> $perFamily */
-        $perFamily = [];
-
-        foreach ($rows as $row) {
-            $familyId = RowCast::string($row, 'family_id');
-            $marrJd   = RowCast::int($row, 'marr_jd');
-
-            if ($familyId === '') {
-                continue;
-            }
-
-            if ($marrJd <= 0) {
-                continue;
-            }
-
-            $divorced = isset($divorcedFamilies[$familyId]);
-
-            if (!isset($perFamily[$familyId])) {
-                $perFamily[$familyId] = [
-                    'marrJd'   => $marrJd,
-                    'marrType' => RowCast::string($row, 'marr_type'),
-                    'marrYear' => RowCast::int($row, 'marr_year'),
-                    'divorced' => $divorced,
-                ];
-
-                continue;
-            }
-
-            if ($marrJd < $perFamily[$familyId]['marrJd']) {
-                $perFamily[$familyId]['marrJd']   = $marrJd;
-                $perFamily[$familyId]['marrType'] = RowCast::string($row, 'marr_type');
-                $perFamily[$familyId]['marrYear'] = RowCast::int($row, 'marr_year');
-            }
-        }
-
         $perCohort = [];
 
-        foreach ($perFamily as $family) {
-            // Bucket by the GREGORIAN marriage year: native d_year for
-            // Gregorian/Julian, the lower-bound julian day converted otherwise.
-            $marrYear = GregorianDate::year($family['marrType'], $family['marrYear'], $family['marrJd']);
-
-            if ($marrYear === 0) {
-                continue;
-            }
-
-            $cohort = intdiv($marrYear, 10) * 10;
+        foreach ($this->visibleMarriages->all() as $marriage) {
+            $cohort = intdiv($marriage->year, 10) * 10;
 
             $perCohort[$cohort] ??= ['total' => 0, 'divorced' => 0];
 
             ++$perCohort[$cohort]['total'];
 
-            if ($family['divorced']) {
+            if ($marriage->divorced) {
                 ++$perCohort[$cohort]['divorced'];
             }
         }

@@ -17,9 +17,9 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Model\Tree\PartnershipGroupExcerpt;
 use MagicSunday\Webtrees\Statistic\Model\Tree\PartnershipReachReport;
-use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Calc\PartnershipChains;
 use MagicSunday\Webtrees\Statistic\Support\Database\GedcomByXref;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\IndividualWire;
 
@@ -283,7 +283,7 @@ final readonly class PartnershipReachRepository
      * like) are no source. Each person gives at most ONE birth and ONE death
      * year, the lower bound over the visible facts of that tag (the date with the
      * smallest minimum Julian day), converted to the Gregorian scale via
-     * {@see GregorianDate::year()} so a non-Gregorian calendar stays comparable.
+     * {@see EarliestFact::year()} so a non-Gregorian calendar stays comparable.
      * An undated fact contributes nothing. The date rules are those of the host
      * accessors: a range with an unparsable bound is undated, a range written in
      * reverse order takes the date written first, a fact with several date lines
@@ -299,31 +299,10 @@ final readonly class PartnershipReachRepository
         $years = [];
 
         foreach (['BIRT', 'DEAT'] as $tag) {
-            $lowerBound = null;
+            $year = EarliestFact::year($individual->facts([$tag], false, null, true));
 
-            foreach ($individual->facts([$tag], false, null, true) as $fact) {
-                $date = $fact->date();
-
-                if (!$date->isOK()) {
-                    continue;
-                }
-
-                $candidate = $date->minimumDate();
-
-                if (
-                    ($lowerBound === null)
-                    || ($candidate->minimumJulianDay() < $lowerBound->minimumJulianDay())
-                ) {
-                    $lowerBound = $candidate;
-                }
-            }
-
-            if ($lowerBound !== null) {
-                $years[] = GregorianDate::year(
-                    $lowerBound->format('%@'),
-                    $lowerBound->year,
-                    $lowerBound->minimumJulianDay(),
-                );
+            if ($year !== null) {
+                $years[] = $year;
             }
         }
 

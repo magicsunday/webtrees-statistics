@@ -23,8 +23,11 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 
+use function array_chunk;
 use function array_keys;
 use function array_map;
+use function array_merge;
+use function array_values;
 use function preg_match;
 use function preg_match_all;
 use function preg_quote;
@@ -164,6 +167,54 @@ final readonly class VisibleFamily
         $family = Registry::familyFactory()->make($xref, $tree, $gedcom);
 
         return (($family instanceof Family) && $family->canShow()) ? $family : null;
+    }
+
+    /**
+     * Look up a value for each of the given families that the viewer may see. The
+     * families are read and resolved in blocks of {@see CHUNK_SIZE}, each with its
+     * members read together and in a record cache of its own, see
+     * {@see withinScope()} and {@see preloadMembers()}.
+     *
+     * @template T
+     *
+     * @param Tree                $tree   The tree the families belong to
+     * @param list<string>        $xrefs  The XREFs of the families
+     * @param callable(Family): T $lookup The lookup for one family
+     *
+     * @return list<T> The values in the order of the XREFs
+     */
+    public static function collect(Tree $tree, array $xrefs, callable $lookup): array
+    {
+        $chunks = [];
+
+        foreach (array_chunk($xrefs, self::CHUNK_SIZE) as $chunk) {
+            $gedcoms = [];
+
+            foreach (TreeScope::table($tree, 'families')->whereIn('f_id', $chunk)->select(['f_id', 'f_gedcom'])->get() as $row) {
+                $gedcoms[RowCast::string($row, 'f_id')] = RowCast::string($row, 'f_gedcom');
+            }
+
+            $chunks[] = self::withinScope(
+                $tree,
+                static function () use ($tree, $chunk, $gedcoms, $lookup): array {
+                    self::preloadMembers($tree, array_values($gedcoms));
+
+                    $values = [];
+
+                    foreach ($chunk as $xref) {
+                        $family = self::find($tree, $xref, $gedcoms[$xref] ?? '');
+
+                        if ($family instanceof Family) {
+                            $values[] = $lookup($family);
+                        }
+                    }
+
+                    return $values;
+                },
+            );
+        }
+
+        return array_merge(...$chunks);
     }
 
     /**

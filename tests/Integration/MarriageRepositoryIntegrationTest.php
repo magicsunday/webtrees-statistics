@@ -17,6 +17,7 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
+use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
@@ -62,7 +63,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 {
     private function repository(Tree $tree): MarriageRepository
     {
-        return new MarriageRepository($tree, new DatedEvents($tree));
+        return new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
     }
 
     /**
@@ -623,15 +624,11 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * The marriage-duration distribution rides on the private
-     * `marriageDurationPairs()` accessor, which joins families to four date
-     * aliases (MARR + DIV + 2× DEAT). A ranged BIRT / MARR / DIV / DEAT would
-     * surface the same family more than once and skew the histogram. The
-     * marriage-edge-cases.ged fixture exercises this via F4 whose husband DEAT
-     * is FROM 1945 TO 1947 — two rows in the dates table, two distinct
-     * end-julian-days, two duration histogram entries without the aggregate.
+     * A ranged date has two rows in the date index, so a family with one can
+     * come up more than once in a query. It counts once in the histogram. In
+     * marriage-edge-cases.ged the husband of F4 died FROM 1945 TO 1947.
      *
-     * Post-dedup the histogram totals 4 (one per FAM). All four families
+     * The histogram totals 4 (one per FAM). All four families
      * terminate via DEAT (no DIV in the fixture) so the MARR → earliest-DEAT
      * span is:
      *
@@ -1064,15 +1061,15 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * The wife is read like the husband.
+     * The wife is read like the husband, down to the last kind of event.
      */
     #[Test]
-    public function getMarriageDurationExtremesReadsTheBurialOfTheWife(): void
+    public function getMarriageDurationExtremesReadsTheCremationOfTheWife(): void
     {
         $tree = $this->importGedcomTree(
-            'marriage-burial-wife',
-            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Burial/\n1 SEX M\n1 FAMS @F1@\n"
-            . "0 @I2@ INDI\n1 NAME Petra /Burial/\n1 SEX F\n1 BURI\n2 DATE 1 JAN 1935\n1 FAMS @F1@\n"
+            'marriage-cremation-wife',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 SEX M\n1 FAMS @F1@\n"
+            . "0 @I2@ INDI\n1 NAME Petra /Test/\n1 SEX F\n1 CREM\n2 DATE 1 JAN 1935\n1 FAMS @F1@\n"
             . "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1 JAN 1900\n0 TRLR\n",
         );
 
@@ -1119,8 +1116,8 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     {
         return $this->importGedcomTree(
             'marriage-burial',
-            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Burial/\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1870\n" . $events . "\n1 FAMS @F1@\n"
-            . "0 @I2@ INDI\n1 NAME Petra /Burial/\n1 SEX F\n1 BIRT\n2 DATE 1 JAN 1875\n1 FAMS @F1@\n"
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1870\n" . $events . "\n1 FAMS @F1@\n"
+            . "0 @I2@ INDI\n1 NAME Petra /Test/\n1 SEX F\n1 BIRT\n2 DATE 1 JAN 1875\n1 FAMS @F1@\n"
             . "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1 JAN 1900\n0 TRLR\n",
         );
     }
