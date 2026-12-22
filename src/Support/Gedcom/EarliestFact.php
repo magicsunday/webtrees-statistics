@@ -1,0 +1,82 @@
+<?php
+
+/**
+ * This file is part of the package magicsunday/webtrees-statistics.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace MagicSunday\Webtrees\Statistic\Support\Gedcom;
+
+use Fisharebest\Webtrees\Date\AbstractCalendarDate;
+use Fisharebest\Webtrees\Fact;
+use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
+
+/**
+ * The date of the earliest fact among facts that the viewer may see.
+ *
+ * @author  Rico Sonntag <mail@ricosonntag.de>
+ * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
+ * @link    https://github.com/magicsunday/webtrees-statistics/
+ */
+final readonly class EarliestFact
+{
+    /**
+     * Prevent instantiation, this is a static-only utility.
+     */
+    private function __construct()
+    {
+    }
+
+    /**
+     * The lower bound of the fact with the smallest minimum Julian day after
+     * `$floor`, or null when no fact has a usable date after it. The date rules are
+     * those of the host, so a range with an unparsable bound is undated.
+     *
+     * @param iterable<Fact> $facts The facts the viewer may see
+     * @param int            $floor The Julian day the result must lie after
+     *
+     * @return AbstractCalendarDate|null The date in the calendar it was recorded in
+     */
+    public static function date(iterable $facts, int $floor = 0): ?AbstractCalendarDate
+    {
+        $earliest = null;
+
+        foreach ($facts as $fact) {
+            $date = $fact->date();
+
+            if (!$date->isOK()) {
+                continue;
+            }
+
+            $candidate = $date->minimumDate();
+            $day       = $candidate->minimumJulianDay();
+
+            if (($day > $floor) && (($earliest === null) || ($day < $earliest->minimumJulianDay()))) {
+                $earliest = $candidate;
+            }
+        }
+
+        return $earliest;
+    }
+
+    /**
+     * The Gregorian year of the earliest fact, or null when no fact has a usable
+     * date.
+     *
+     * @param iterable<Fact> $facts The facts the viewer may see
+     *
+     * @return int|null The Gregorian year
+     */
+    public static function year(iterable $facts): ?int
+    {
+        $date = self::date($facts);
+
+        return $date instanceof AbstractCalendarDate
+            ? GregorianDate::year($date->format('%@'), $date->year, $date->minimumJulianDay())
+            : null;
+    }
+}

@@ -961,10 +961,10 @@ final readonly class Statistic
 
     /**
      * Divorce rate per MARR-cohort (integer decade start → fraction 0.0-1.0).
-     * Cohorts below an adaptive sample threshold — the larger of 3 and 1 % of
-     * all marriages — are filtered out.
+     * The axis spans the first and last decade meeting the adaptive minimum
+     * sample size. Thin and absent decades within it carry a null rate.
      *
-     * @return array<int, float>
+     * @return array<int, float|null>
      */
     public function getDivorceRateByMarriageCohort(): array
     {

@@ -17,10 +17,12 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
+use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
@@ -61,7 +63,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 {
     private function repository(Tree $tree): MarriageRepository
     {
-        return new MarriageRepository($tree, new DatedEvents($tree));
+        return new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
     }
 
     /**
@@ -622,15 +624,11 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * The marriage-duration distribution rides on the private
-     * `marriageDurationPairs()` accessor, which joins families to four date
-     * aliases (MARR + DIV + 2× DEAT). A ranged BIRT / MARR / DIV / DEAT would
-     * surface the same family more than once and skew the histogram. The
-     * marriage-edge-cases.ged fixture exercises this via F4 whose husband DEAT
-     * is FROM 1945 TO 1947 — two rows in the dates table, two distinct
-     * end-julian-days, two duration histogram entries without the aggregate.
+     * A ranged date has two rows in the date index, so a family with one can
+     * come up more than once in a query. It counts once in the histogram. In
+     * marriage-edge-cases.ged the husband of F4 died FROM 1945 TO 1947.
      *
-     * Post-dedup the histogram totals 4 (one per FAM). All four families
+     * The histogram totals 4 (one per FAM). All four families
      * terminate via DEAT (no DIV in the fixture) so the MARR → earliest-DEAT
      * span is:
      *
@@ -1019,6 +1017,108 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
                 $this->pendingSpouse('I1', 'Paul', 'M', '1930'),
                 $this->pendingSpouse('I1', 'Paul', 'M', '1940'),
             ),
+        );
+    }
+
+    /**
+     * The end events of a husband married in 1900 and the marriages that follow
+     * from them.
+     *
+     * @return iterable<string, array{string, list<array{string, int, MarriageEndReason}>}>
+     */
+    public static function husbandEndEvents(): iterable
+    {
+        $death     = "1 DEAT\n2 DATE 1 JAN 1930";
+        $burial    = "1 BURI\n2 DATE 1 JAN 1935";
+        $cremation = "1 CREM\n2 DATE 1 JAN 1925";
+
+        yield 'a burial alone' => [$burial, [['F1', 35, MarriageEndReason::Death]]];
+        yield 'a cremation alone' => [$cremation, [['F1', 25, MarriageEndReason::Death]]];
+        yield 'a burial listed after an earlier cremation' => [$cremation . "\n" . $burial, [['F1', 35, MarriageEndReason::Death]]];
+        yield 'a death listed after an earlier cremation' => [$cremation . "\n" . $death, [['F1', 30, MarriageEndReason::Death]]];
+        yield 'a death without a date beside a burial' => ["1 DEAT Y\n" . $burial, [['F1', 35, MarriageEndReason::Death]]];
+        yield 'a burial without a date beside a cremation' => ["1 BURI Y\n" . $cremation, [['F1', 25, MarriageEndReason::Death]]];
+        yield 'a death before the wedding beside a burial' => ["1 DEAT\n2 DATE 1 JAN 1890\n" . $burial, []];
+        yield 'a burial before the wedding' => ["1 BURI\n2 DATE 1 JAN 1890", []];
+    }
+
+    /**
+     * A marriage without a dated death ends with the burial, otherwise with the
+     * cremation. The kind of the event decides, not its date or its place in
+     * the record, as on the webtrees page of the person.
+     *
+     * @param string                                      $events   The end events of the husband
+     * @param list<array{string, int, MarriageEndReason}> $expected The marriages as triples
+     */
+    #[Test]
+    #[DataProvider('husbandEndEvents')]
+    public function getMarriageDurationExtremesFallsBackToTheBurialAndTheCremation(string $events, array $expected): void
+    {
+        self::assertSame(
+            $expected,
+            $this->extremeTriples($this->repository($this->coupleWithHusbandEvents($events))->getMarriageDurationExtremes()['shortest'], 'years'),
+        );
+    }
+
+    /**
+     * The wife is read like the husband, down to the last kind of event.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesReadsTheCremationOfTheWife(): void
+    {
+        $tree = $this->importGedcomTree(
+            'marriage-cremation-wife',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 SEX M\n1 FAMS @F1@\n"
+            . "0 @I2@ INDI\n1 NAME Petra /Test/\n1 SEX F\n1 CREM\n2 DATE 1 JAN 1935\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1 JAN 1900\n0 TRLR\n",
+        );
+
+        self::assertSame(
+            [['F1', 35, MarriageEndReason::Death]],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years'),
+        );
+    }
+
+    /**
+     * The date of the death is confidential and the burial is not. The
+     * administrator sees the marriage end with the death, a visitor sees it
+     * end with the burial.
+     */
+    #[Test]
+    public function getMarriageDurationExtremesEndsAtTheBurialWhenTheDeathIsHidden(): void
+    {
+        $tree = $this->coupleWithHusbandEvents(
+            "1 DEAT\n2 DATE 1 JAN 1930\n2 RESN confidential\n1 BURI\n2 DATE 1 JAN 1935",
+        );
+
+        self::assertSame(
+            [['F1', 30, MarriageEndReason::Death]],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years'),
+        );
+
+        Auth::logout();
+
+        self::assertSame(
+            [['F1', 35, MarriageEndReason::Death]],
+            $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years'),
+        );
+    }
+
+    /**
+     * Family F1 with a wedding in 1900 and the given end events of the husband.
+     * No event ends the marriage on the side of the wife.
+     *
+     * @param string $events The end events of the husband as GEDCOM lines
+     *
+     * @return Tree The imported tree
+     */
+    private function coupleWithHusbandEvents(string $events): Tree
+    {
+        return $this->importGedcomTree(
+            'marriage-burial',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1870\n" . $events . "\n1 FAMS @F1@\n"
+            . "0 @I2@ INDI\n1 NAME Petra /Test/\n1 SEX F\n1 BIRT\n2 DATE 1 JAN 1875\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1 JAN 1900\n0 TRLR\n",
         );
     }
 

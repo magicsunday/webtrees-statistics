@@ -1,0 +1,227 @@
+<?php
+
+/**
+ * This file is part of the package magicsunday/webtrees-statistics.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace MagicSunday\Webtrees\Statistic\Repository;
+
+use Fisharebest\Webtrees\Date\AbstractCalendarDate;
+use Fisharebest\Webtrees\Family;
+use Fisharebest\Webtrees\Individual;
+use Fisharebest\Webtrees\Tree;
+use Illuminate\Database\Query\JoinClause;
+use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
+use MagicSunday\Webtrees\Statistic\Model\Marriage\EndedMarriage;
+use MagicSunday\Webtrees\Statistic\Model\Marriage\VisibleMarriage;
+use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
+use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
+
+/**
+ * Reads the marriages that the viewer may see once per request and hands them to
+ * every card that needs them. The host resolves a family together with its members,
+ * so a second walk over the families of a large tree would cost as much as the
+ * first one.
+ *
+ * The container creates one instance per request and hands it to every repository
+ * that receives it. The marriages stay in memory for the rest of the request, the
+ * family records do not, see {@see VisibleFamily::withinScope()}.
+ *
+ * @author  Rico Sonntag <mail@ricosonntag.de>
+ * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
+ * @link    https://github.com/magicsunday/webtrees-statistics/
+ */
+final class VisibleMarriageRepository
+{
+    /**
+     * The marriages, null until they are read.
+     *
+     * @var list<VisibleMarriage>|null
+     */
+    private ?array $marriages = null;
+
+    /**
+     * @param Tree $tree The tree whose marriages to read
+     */
+    public function __construct(
+        private readonly Tree $tree,
+    ) {
+    }
+
+    /**
+     * Every family that the viewer may see with a visible marriage fact that
+     * carries a usable date. The date index holds no privacy check, so it only
+     * narrows the families to read. A date that only a change awaiting approval
+     * adds does not bring a family in.
+     *
+     * @return list<VisibleMarriage>
+     */
+    public function all(): array
+    {
+        if ($this->marriages !== null) {
+            return $this->marriages;
+        }
+
+        $rows = TreeScope::table($this->tree, 'families')
+            ->join('dates AS marr', static function (JoinClause $join): void {
+                DateJoin::on($join, 'marr', 'f_file', 'f_id', 'MARR');
+            })
+            ->distinct()
+            ->select(['families.f_id AS xref'])
+            ->get();
+
+        $xrefs = [];
+
+        foreach ($rows as $row) {
+            $xrefs[] = RowCast::string($row, 'xref');
+        }
+
+        $this->marriages = [];
+
+        foreach (VisibleFamily::collect($this->tree, $xrefs, $this->marriage(...)) as $marriage) {
+            if ($marriage instanceof VisibleMarriage) {
+                $this->marriages[] = $marriage;
+            }
+        }
+
+        return $this->marriages;
+    }
+
+    /**
+     * The marriages with a dated wedding and a dated end.
+     *
+     * @return list<EndedMarriage>
+     */
+    public function ended(): array
+    {
+        $ended = [];
+
+        foreach ($this->all() as $marriage) {
+            if ($marriage->ended instanceof EndedMarriage) {
+                $ended[] = $marriage->ended;
+            }
+        }
+
+        return $ended;
+    }
+
+    /**
+     * The marriage of one visible family, or null when no visible marriage fact
+     * carries a usable date. The earliest one is the wedding. A fact that a pending
+     * change removes does not count. When the whole record awaits deletion, its
+     * facts count for the year and the divorce until the change is approved, and
+     * the marriage has no end.
+     *
+     * @param Family $family The family
+     *
+     * @return VisibleMarriage|null The marriage
+     */
+    private function marriage(Family $family): ?VisibleMarriage
+    {
+        $ignoreDeleted = !$family->isPendingDeletion();
+        $weddings      = $family->facts(['MARR'], false, null, $ignoreDeleted);
+        $year          = EarliestFact::year($weddings);
+
+        if ($year === null) {
+            return null;
+        }
+
+        return new VisibleMarriage(
+            $year,
+            $family->facts(['DIV'], false, null, $ignoreDeleted)->isNotEmpty(),
+            $this->ending($family),
+        );
+    }
+
+    /**
+     * The days of the marriage of one visible family, or null when no visible fact
+     * dates the wedding and an end. The marriage ends at the earliest of these days,
+     * with the divorce winning a tie: the first visible divorce after the wedding,
+     * and for each spouse the day {@see spouseDeathDay()} picks, if it lies after
+     * the wedding. Visible divorces of which none carries a usable date leave the
+     * end unknown.
+     *
+     * @param Family $family The family
+     *
+     * @return EndedMarriage|null The days of the marriage
+     */
+    private function ending(Family $family): ?EndedMarriage
+    {
+        // A fact that waits for deletion is left out, so for a family read here
+        // an editor gets the days of the pending record, not a mix of old and new.
+        $weddingDay = EarliestFact::date($family->facts(['MARR'], false, null, true))?->minimumJulianDay();
+
+        if ($weddingDay === null) {
+            return null;
+        }
+
+        $divorces = $family->facts(['DIV'], false, null, true);
+
+        if ($divorces->isNotEmpty() && (!EarliestFact::date($divorces) instanceof AbstractCalendarDate)) {
+            return null;
+        }
+
+        // The first divorce after the wedding, so a divorce dated before a
+        // visible remarriage of the couple does not hide a later one.
+        $endDay    = EarliestFact::date($divorces, $weddingDay)?->minimumJulianDay();
+        $endReason = MarriageEndReason::Divorce;
+
+        foreach (['HUSB' => $family->husband(), 'WIFE' => $family->wife()] as $tag => $spouse) {
+            $deathDay = $this->spouseDeathDay($family, $tag, $spouse);
+
+            // A day on or before the wedding cannot end the marriage, and does not
+            // make a later event of the same spouse eligible.
+            if (
+                ($deathDay !== null)
+                && ($deathDay > $weddingDay)
+                && (($endDay === null) || ($deathDay < $endDay))
+            ) {
+                $endDay    = $deathDay;
+                $endReason = MarriageEndReason::Death;
+            }
+        }
+
+        return $endDay === null
+            ? null
+            : new EndedMarriage($family->xref(), $weddingDay, $endDay, $endReason);
+    }
+
+    /**
+     * The day of the visible death of a spouse, or null when the viewer may not
+     * see the spouse, the link to the spouse or a date. Without a dated death the
+     * burial counts, otherwise the cremation. Of several events of one kind the
+     * first one listed with a valid date counts. This is the date of death on the
+     * webtrees pages, see {@see Individual::getDeathDate()}.
+     *
+     * @param Family          $family The family of the spouse
+     * @param string          $tag    `HUSB` or `WIFE`
+     * @param Individual|null $spouse The spouse
+     *
+     * @return int|null The julian day of the death, burial or cremation
+     */
+    private function spouseDeathDay(
+        Family $family,
+        string $tag,
+        ?Individual $spouse,
+    ): ?int {
+        if (!$spouse instanceof Individual) {
+            return null;
+        }
+
+        if (!VisibleFamily::showsSpouse($family, $tag, $spouse->xref())) {
+            return null;
+        }
+
+        $death = $spouse->getDeathDate();
+
+        return $death->isOK() ? $death->minimumJulianDay() : null;
+    }
+}

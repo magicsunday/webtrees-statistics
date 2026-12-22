@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
-use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
@@ -37,18 +36,14 @@ use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
-use function array_chunk;
 use function array_column;
 use function array_fill_keys;
 use function array_reverse;
 use function array_slice;
-use function array_values;
 use function count;
 use function in_array;
 use function intdiv;
-use function is_numeric;
 use function min;
 use function strcmp;
 use function usort;
@@ -132,15 +127,6 @@ final class MarriageRepository
     private const int MAX_PLAUSIBLE_MARRIAGE_DURATION = 90;
 
     /**
-     * Per-instance cache for the visible marriage-duration pairs. The
-     * distribution, single records and extremes reuse the materialised list
-     * rather than resolving the same candidate families and facts again.
-     *
-     * @var array<int, array{marrJd: int, endJd: int, xref: string, endReason: MarriageEndReason}>|null
-     */
-    private ?array $marriageDurationPairsCache = null;
-
-    /**
      * Per-instance cache for `spouseAgeAtMarriage`, keyed by the sex argument.
      * Both the youngest- and oldest-spouse records walk the same rows for a
      * given sex; sharing the materialised list halves the SELECTs the Overview
@@ -151,12 +137,14 @@ final class MarriageRepository
     private array $spouseAgeAtMarriageCache = [];
 
     /**
-     * @param Tree        $tree        The tree the statistics are computed for
-     * @param DatedEvents $datedEvents The dated events of the tree, read once per request
+     * @param Tree                      $tree             The tree the statistics are computed for
+     * @param DatedEvents               $datedEvents      The dated events of the tree, read once per request
+     * @param VisibleMarriageRepository $visibleMarriages The marriages the viewer may see, read once per request
      */
     public function __construct(
         private readonly Tree $tree,
         private readonly DatedEvents $datedEvents,
+        private readonly VisibleMarriageRepository $visibleMarriages,
     ) {
     }
 
@@ -214,7 +202,7 @@ final class MarriageRepository
 
     /**
      * Years from the visible wedding to the end selected by
-     * {@see marriageDurationPairs()}, bucketed by DURATION_BUCKET up to
+     * {@see VisibleMarriageRepository::ended()}, bucketed by DURATION_BUCKET up to
      * DURATION_MAX.
      *
      * @return array<string, int>
@@ -223,8 +211,8 @@ final class MarriageRepository
     {
         $buckets = AgeBuckets::init(0, self::DURATION_MAX, self::DURATION_BUCKET);
 
-        foreach ($this->marriageDurationPairs() as $pair) {
-            $years           = CalendarSpan::wholeYears($pair['marrJd'], $pair['endJd']);
+        foreach ($this->visibleMarriages->ended() as $marriage) {
+            $years           = CalendarSpan::wholeYears($marriage->weddingDay, $marriage->endDay);
             $label           = AgeBuckets::label($years, self::DURATION_MAX, self::DURATION_BUCKET);
             $buckets[$label] = ($buckets[$label] ?? 0) + 1;
         }
@@ -235,7 +223,7 @@ final class MarriageRepository
     /**
      * Single longest-marriage record holder, ranked by whole years and then
      * by XREF in byte order. The end follows the visible-fact rule in
-     * {@see marriageDurationPairs()}. Returns null when no positive span
+     * {@see VisibleMarriageRepository::ended()}. Returns null when no positive span
      * qualifies. Spans beyond {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years
      * are skipped.
      */
@@ -244,8 +232,8 @@ final class MarriageRepository
         $bestYears = 0;
         $bestXref  = null;
 
-        foreach ($this->marriageDurationPairs() as $pair) {
-            $years = CalendarSpan::wholeYears($pair['marrJd'], $pair['endJd']);
+        foreach ($this->visibleMarriages->ended() as $marriage) {
+            $years = CalendarSpan::wholeYears($marriage->weddingDay, $marriage->endDay);
 
             // An implausible span is skipped, so the next candidate can still
             // hold the record instead of one data-entry error hiding the card.
@@ -261,9 +249,9 @@ final class MarriageRepository
             // shortestMarriageRecord and makes the pick independent of the
             // $bestYears start value; the $bestYears <= 0 cap below still drops
             // a zero-year-only result.
-            if (($bestXref === null) || ($years > $bestYears) || (($years === $bestYears) && (strcmp($pair['xref'], $bestXref) < 0))) {
+            if (($bestXref === null) || ($years > $bestYears) || (($years === $bestYears) && (strcmp($marriage->xref, $bestXref) < 0))) {
                 $bestYears = $years;
-                $bestXref  = $pair['xref'];
+                $bestXref  = $marriage->xref;
             }
         }
 
@@ -293,8 +281,8 @@ final class MarriageRepository
         $bestDays = null;
         $bestXref = null;
 
-        foreach ($this->marriageDurationPairs() as $pair) {
-            $days = $pair['endJd'] - $pair['marrJd'];
+        foreach ($this->visibleMarriages->ended() as $marriage) {
+            $days = $marriage->endDay - $marriage->weddingDay;
 
             // Strict-less, with a byte-order (strcmp) tie-break on the smaller
             // xref so an equal-duration tie picks a stable, engine-independent
@@ -302,9 +290,9 @@ final class MarriageRepository
             // operand means the `$bestDays === null` seed already fired, which
             // sets $bestDays and $bestXref together, so $bestXref is a string
             // here.
-            if (($bestDays === null) || ($days < $bestDays) || (($days === $bestDays) && (strcmp($pair['xref'], $bestXref) < 0))) {
+            if (($bestDays === null) || ($days < $bestDays) || (($days === $bestDays) && (strcmp($marriage->xref, $bestXref) < 0))) {
                 $bestDays = $days;
-                $bestXref = $pair['xref'];
+                $bestXref = $marriage->xref;
             }
         }
 
@@ -343,19 +331,19 @@ final class MarriageRepository
 
         $candidates = [];
 
-        foreach ($this->marriageDurationPairs() as $pair) {
-            $days  = $pair['endJd'] - $pair['marrJd'];
-            $years = CalendarSpan::wholeYears($pair['marrJd'], $pair['endJd']);
+        foreach ($this->visibleMarriages->ended() as $marriage) {
+            $days  = $marriage->endDay - $marriage->weddingDay;
+            $years = CalendarSpan::wholeYears($marriage->weddingDay, $marriage->endDay);
 
             if ($years > self::MAX_PLAUSIBLE_MARRIAGE_DURATION) {
                 continue;
             }
 
             $candidates[] = [
-                'xref'      => $pair['xref'],
+                'xref'      => $marriage->xref,
                 'days'      => $days,
                 'years'     => $years,
-                'endReason' => $pair['endReason'],
+                'endReason' => $marriage->endReason,
             ];
         }
 
@@ -602,244 +590,6 @@ final class MarriageRepository
         $this->spouseAgeAtMarriageCache[$sex] = $out;
 
         return $out;
-    }
-
-    /**
-     * Every family the viewer may see with a dated wedding and a dated end,
-     * returned as a `{marrJd, endJd, xref, endReason}` row. The accepted dates
-     * decide which families are read, so a date that only a change awaiting
-     * approval adds does not bring a family in. Callers turn it into
-     * years (durationDistribution, longestMarriageRecord) or days
-     * (shortestMarriageRecord). The days come from the facts the viewer may see
-     * in webtrees. Compare the earliest visible divorce after the wedding with
-     * each spouse's first listed visible death with a valid date, if that death
-     * is after the wedding. The earliest candidate ends the marriage, with
-     * divorce winning a tie. A family with a visible
-     * divorce but no usable divorce date is left out, because the end of its
-     * marriage is unknown. Memoised per instance.
-     *
-     * @return array<int, array{marrJd: int, endJd: int, xref: string, endReason: MarriageEndReason}>
-     */
-    private function marriageDurationPairs(): array
-    {
-        if ($this->marriageDurationPairsCache !== null) {
-            return $this->marriageDurationPairsCache;
-        }
-
-        // Ranged MARR / DIV / DEAT dates (BET..AND / FROM..TO) each
-        // produce two `dates` rows, so the four-way JOIN can return
-        // up to 2^4 = 16 rows per FAM if every anchor is ranged.
-        // Grouping by `f_id` keeps one candidate per family. The
-        // aggregated days only decide whether a family has a wedding
-        // and a possible end, the days themselves come from the
-        // visible facts in visibleDurationPair().
-        //
-        // `families.f_id AS xref` carries the full alias because
-        // strict `ONLY_FULL_GROUP_BY` MySQL parsers (e.g. issue #46
-        // on Strato) demand the GROUP BY column and the SELECT
-        // reference name the same qualified identifier; an
-        // unprefixed `f_id` would be rejected even though both
-        // resolve to the same primary-key column.
-        $rows = TreeScope::table($this->tree, 'families')
-            ->join('dates AS marr', static function (JoinClause $join): void {
-                DateJoin::on($join, 'marr', 'f_file', 'f_id', 'MARR');
-            })
-            ->leftJoin('dates AS divr', static function (JoinClause $join): void {
-                DateJoin::on($join, 'divr', 'f_file', 'f_id', 'DIV');
-            })
-            ->leftJoin('dates AS husb_d', static function (JoinClause $join): void {
-                DateJoin::on($join, 'husb_d', 'f_file', 'f_husb', 'DEAT');
-            })
-            ->leftJoin('dates AS wife_d', static function (JoinClause $join): void {
-                DateJoin::on($join, 'wife_d', 'f_file', 'f_wife', 'DEAT');
-            })
-            ->select([
-                'families.f_id AS xref',
-                DateAggregate::min('marr', 'd_julianday1', 'marr_jd'),
-                DateAggregate::min('divr', 'd_julianday1', 'div_jd'),
-                DateAggregate::min('husb_d', 'd_julianday1', 'husb_jd'),
-                DateAggregate::min('wife_d', 'd_julianday1', 'wife_jd'),
-            ])
-            ->groupBy('families.f_id')
-            ->get();
-
-        // The date index carries no privacy check, so it only narrows the
-        // candidates: a family with a wedding and a possible end. The days
-        // themselves come from the facts the viewer may see.
-        $candidates = [];
-
-        foreach ($rows as $row) {
-            $xref = RowCast::string($row, 'xref');
-
-            if (
-                ($xref === '')
-                || (RowCast::int($row, 'marr_jd') <= 0)
-                || ((RowCast::int($row, 'div_jd') <= 0) && (RowCast::int($row, 'husb_jd') <= 0) && (RowCast::int($row, 'wife_jd') <= 0))
-            ) {
-                continue;
-            }
-
-            $candidates[] = $xref;
-        }
-
-        $out = [];
-
-        foreach (array_chunk($candidates, VisibleFamily::CHUNK_SIZE) as $chunk) {
-            $gedcoms = [];
-
-            foreach (TreeScope::table($this->tree, 'families')->whereIn('f_id', $chunk)->select(['f_id', 'f_gedcom'])->get() as $gedcomRow) {
-                $gedcoms[RowCast::string($gedcomRow, 'f_id')] = RowCast::string($gedcomRow, 'f_gedcom');
-            }
-
-            $pairs = VisibleFamily::withinScope(
-                $this->tree,
-                function () use ($chunk, $gedcoms): array {
-                    VisibleFamily::preloadMembers($this->tree, array_values($gedcoms));
-
-                    $visible = [];
-
-                    foreach ($chunk as $xref) {
-                        $pair = $this->visibleDurationPair($xref, $gedcoms[$xref] ?? '');
-
-                        if ($pair !== null) {
-                            $visible[] = $pair;
-                        }
-                    }
-
-                    return $visible;
-                },
-            );
-
-            foreach ($pairs as $pair) {
-                $out[] = $pair;
-            }
-        }
-
-        $this->marriageDurationPairsCache = $out;
-
-        return $out;
-    }
-
-    /**
-     * The duration row of one family as the viewer sees it in webtrees, or null
-     * when the viewer may not see the family or no visible fact dates the
-     * wedding and an end. The wedding is the earliest visible marriage fact.
-     * Visible divorces of which none carries a usable date leave the end
-     * unknown, so the family is left out.
-     *
-     * @param string $xref   The XREF of the family
-     * @param string $gedcom The raw `f_gedcom` text of the family
-     *
-     * @return array{marrJd: int, endJd: int, xref: string, endReason: MarriageEndReason}|null
-     */
-    private function visibleDurationPair(
-        string $xref,
-        string $gedcom,
-    ): ?array {
-        $family = VisibleFamily::find($this->tree, $xref, $gedcom);
-
-        if (!$family instanceof Family) {
-            return null;
-        }
-
-        // A fact that waits for deletion is left out, so for a family read here
-        // an editor gets the days of the pending record, not a mix of old and new.
-        $marrJd = $this->earliestFactDay($family->facts(['MARR'], false, null, true));
-
-        if ($marrJd === null) {
-            return null;
-        }
-
-        $divorces = $family->facts(['DIV'], false, null, true);
-
-        if ($divorces->isNotEmpty() && ($this->earliestFactDay($divorces) === null)) {
-            return null;
-        }
-
-        // The first divorce after the wedding, so a divorce dated before a
-        // visible remarriage of the couple does not hide a later one.
-        $divJd = $this->earliestFactDay($divorces, $marrJd);
-
-        // Compare the earliest visible divorce after the wedding with the first
-        // listed visible death with a valid date of each spouse. A death on
-        // or before the wedding cannot end it, and does not make a later
-        // death of the same spouse eligible.
-        $endJd = $this->earliestAfter($marrJd, [
-            $divJd,
-            $this->spouseDeathDay($family, 'HUSB', $family->husband()),
-            $this->spouseDeathDay($family, 'WIFE', $family->wife()),
-        ]);
-
-        if ($endJd === null) {
-            return null;
-        }
-
-        // A divorce wins only when it is the earliest end, so a spouse who died
-        // before a recorded divorce still classifies as ended by death.
-        $endReason = ($divJd === $endJd) ? MarriageEndReason::Divorce : MarriageEndReason::Death;
-
-        return ['marrJd' => $marrJd, 'endJd' => $endJd, 'xref' => $xref, 'endReason' => $endReason];
-    }
-
-    /**
-     * The day of the visible death of a spouse, or null when the viewer may not
-     * see the spouse, the link to the spouse or a dated death. Of several deaths
-     * the first one listed with a valid date counts, the one the webtrees pages
-     * show as the date of death.
-     *
-     * @param Family          $family The family of the spouse
-     * @param string          $tag    `HUSB` or `WIFE`
-     * @param Individual|null $spouse The spouse
-     *
-     * @return int|null The julian day of the death
-     */
-    private function spouseDeathDay(
-        Family $family,
-        string $tag,
-        ?Individual $spouse,
-    ): ?int {
-        if (!$spouse instanceof Individual) {
-            return null;
-        }
-
-        if (!VisibleFamily::showsSpouse($family, $tag, $spouse->xref())) {
-            return null;
-        }
-
-        foreach ($spouse->facts(['DEAT'], false, null, true) as $death) {
-            if ($death->date()->isOK()) {
-                return $death->date()->minimumJulianDay();
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * The lowest julian day after `$floor` of the dated facts, or null when no
-     * fact carries a usable date after it. A ranged date counts at its lower
-     * bound.
-     *
-     * @param iterable<Fact> $facts The facts the viewer may see
-     * @param int            $floor The day the result must lie after
-     *
-     * @return int|null The julian day
-     */
-    private function earliestFactDay(
-        iterable $facts,
-        int $floor = 0,
-    ): ?int {
-        $earliest = null;
-
-        foreach ($facts as $fact) {
-            $day = $fact->date()->minimumJulianDay();
-
-            if (($day > $floor) && (($earliest === null) || ($day < $earliest))) {
-                $earliest = $day;
-            }
-        }
-
-        return $earliest;
     }
 
     /**
@@ -1130,37 +880,5 @@ final class MarriageRepository
     public function weddingsByCentury(): array
     {
         return EventCenturyTally::countByCentury($this->datedEvents->forFact('MARR'));
-    }
-
-    /**
-     * Earliest Julian-day number strictly greater than $floor from a list of
-     * nullable candidates, or null when none qualify. A $floor of 0 selects the
-     * earliest positive value; the marriage julian-day selects the earliest
-     * terminating event after the wedding.
-     *
-     * @param int         $floor      Exclusive lower bound the candidate must exceed
-     * @param list<mixed> $candidates Nullable, possibly non-numeric julian-day candidates
-     */
-    private function earliestAfter(int $floor, array $candidates): ?int
-    {
-        $earliest = null;
-
-        foreach ($candidates as $candidate) {
-            if (!is_numeric($candidate)) {
-                continue;
-            }
-
-            $value = (int) $candidate;
-
-            if ($value <= $floor) {
-                continue;
-            }
-
-            if (($earliest === null) || ($value < $earliest)) {
-                $earliest = $value;
-            }
-        }
-
-        return $earliest;
     }
 }
