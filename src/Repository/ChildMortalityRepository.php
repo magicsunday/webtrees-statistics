@@ -183,9 +183,9 @@ final class ChildMortalityRepository
         $rows = BirthDeathPairsQuery::for($this->tree, true)
             ->groupBy('individuals.i_id')
             ->select([
-                DateAggregate::min('birth', 'd_type', 'birth_type'),
+                DateAggregate::preferGregorianCalendar('birth', 'birth_type'),
                 DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
-                DateAggregate::min('birth', 'd_year', 'birth_year'),
+                DateAggregate::preferGregorian('birth', 'd_year', 'birth_year'),
                 DateAggregate::min('death', 'd_julianday1', 'death_jd'),
             ])
             ->cursor();

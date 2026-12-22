@@ -897,11 +897,8 @@ final class ChildrenRepository
      * fields are exposed (never the GEDCOM string `d_month`) so the consumer's
      * {@see GregorianDate} conversion stays chronological rather than
      * lexicographic — converting a non-Gregorian first birth to the Gregorian
-     * month it actually fell in. The rare exact same-julian-day cross-calendar
-     * tie (one physical day dual-dated in two calendars whose native months
-     * differ) keeps the documented per-column-`MIN()` limitation: its month may
-     * be read from a different tied row than its type — a low-severity bucket
-     * shift not worth the per-row re-aggregation a SQL tie-break would cost.
+     * month it actually fell in. When that day is dated in two calendars, the
+     * Gregorian date counts.
      *
      * @return Collection<int, object>
      */
@@ -935,10 +932,10 @@ final class ChildrenRepository
             })
             ->groupBy('chil.l_from')
             ->select([
-                DateAggregate::min('birth', 'd_type', 'birth_type'),
-                DateAggregate::min('birth', 'd_year', 'birth_year'),
-                DateAggregate::min('birth', 'd_mon', 'birth_mon'),
-                DateAggregate::min('birth', 'd_day', 'birth_day'),
+                DateAggregate::preferGregorianCalendar('birth', 'birth_type'),
+                DateAggregate::preferGregorian('birth', 'd_year', 'birth_year'),
+                DateAggregate::preferGregorian('birth', 'd_mon', 'birth_mon'),
+                DateAggregate::preferGregorian('birth', 'd_day', 'birth_day'),
                 DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
             ])
             ->get();
