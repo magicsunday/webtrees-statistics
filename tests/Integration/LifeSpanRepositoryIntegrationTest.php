@@ -1012,6 +1012,23 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * One birth recorded as Julian December and Gregorian January belongs in
+     * January of the 1900 period, never in the 1875 period or both periods.
+     */
+    #[Test]
+    public function eventHeatmapByPeriodMonthKeepsASameDayCrossCalendarBirthInOneBucket(): void
+    {
+        $tree   = $this->importFixtureTree('same-day-cross-calendar-birth.ged');
+        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+
+        self::assertSame(['1900'], $result->rows);
+
+        $period = $result->values[0] ?? self::fail('Expected the 1900 period row');
+        PayloadNarrowing::assertValueAt(1, $period, 0, 'January holds the same-day birth.');
+        self::assertSame(1, $this->matrixTotal($result->values));
+    }
+
+    /**
      * A birth that names only a Hebrew year has no month and is left out of the
      * matrix, although the conversion of its julian day would give it one.
      */
@@ -1404,6 +1421,41 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame('no data (n < 5)', $female->tooltips[2] ?? null);
     }
 
+    #[Test]
+    public function lifespanByCenturyUsesRecordedDeathsRatherThanTheWholeBirthCohort(): void
+    {
+        $records = [];
+        $person  = 0;
+
+        foreach ([[1850, 1925, 30], [1980, 2000, 30], [1980, null, 50]] as [$birth, $death, $count]) {
+            for ($index = 0; $index < $count; ++$index, ++$person) {
+                $record = "0 @I{$person}@ INDI\n1 SEX M\n1 BIRT\n2 DATE 1 JAN {$birth}\n";
+
+                if ($death !== null) {
+                    $record .= "1 DEAT\n2 DATE 1 JAN {$death}\n";
+                }
+
+                $records[] = $record;
+            }
+        }
+
+        $tree       = $this->importGedcomTree('lifespan-recorded-deaths', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $repository = $this->repository($tree);
+        $survival   = $repository->survivalFunctionByCentury();
+        $mean       = $repository->averageLifespanBySexAndCentury();
+
+        $older  = PayloadNarrowing::seriesAt($survival, 0);
+        $recent = PayloadNarrowing::seriesAt($survival, 1);
+        $male   = PayloadNarrowing::seriesAt($mean, 0);
+
+        self::assertSame('19th cent.', $older->name);
+        self::assertSame('20th cent.', $recent->name);
+        PayloadNarrowing::assertValueAt(100.0, $older->values, 5, 'All recorded deaths in the older cohort reached age 50.');
+        PayloadNarrowing::assertValueAt(0.0, $recent->values, 5, 'Only the 30 recorded deaths enter the recent denominator.');
+        self::assertSame(['19th cent.', '20th cent.'], $mean->categories);
+        self::assertSame([75.0, 20.0], $male->values);
+    }
+
     /**
      * The five cards that tally the birth and death pairs read them once
      * between them. Every card after the first costs no query, and each card
@@ -1454,5 +1506,27 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame([], $mean->series);
         self::assertSame([], $pyramid->groups);
         self::assertSame([], $pyramid->data);
+    }
+
+    /**
+     * A birth dated 19 DEC 1900 in the Julian and 1 JAN 1901 in the Gregorian
+     * calendar names one day, so the cohort is the one of the Gregorian year.
+     */
+    #[Test]
+    public function averageLifespanReadsADualCalendarBirthFromTheGregorianDate(): void
+    {
+        $people = '';
+
+        for ($number = 1; $number <= 5; ++$number) {
+            $people .= '0 @I' . $number . "@ INDI\n1 NAME A /T/\n1 SEX M\n"
+                . "1 BIRT\n2 DATE @#DJULIAN@ 19 DEC 1900\n1 BIRT\n2 DATE 1 JAN 1901\n"
+                . "1 DEAT\n2 DATE 1 JAN 1951\n";
+        }
+
+        $tree = $this->importGedcomTree('dual-calendar-birth', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
+
+        $payload = $this->repository($tree)->averageLifespanBySexAndCentury();
+
+        self::assertSame([CenturyName::compactLabel(20)], $payload->categories);
     }
 }

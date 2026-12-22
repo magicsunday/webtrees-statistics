@@ -285,12 +285,21 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
-     * The generation-length scan reads parent / child BIRT years through
-     * GedcomScanner, which now negates B.C. years, so a BCE lineage is counted
-     * instead of silently dropped (its short 2-digit years used to fail the
-     * old four-digit-only regex). parenthood-bce.ged seeds five fathers born
-     * ~75 B.C. each with a child 25 years younger (in the 50s B.C.), so every
-     * delta is a clean 25 and the average comes back 25.0 rather than null.
+     * The Hebrew birth of 1 TSH 5661 falls in Gregorian 1900. It is the
+     * child in the 1870 → 1900 pair and the parent in the 1900 → 1928 pair.
+     */
+    #[Test]
+    public function averageGenerationLengthComparesBirthsOnTheSameCalendarScale(): void
+    {
+        $tree    = $this->importFixtureTree('generation-length-mixed-calendars.ged');
+        $average = (new TreeHealthRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->averageGenerationLength();
+
+        self::assertSame(29.0, $average);
+    }
+
+    /**
+     * The dated-event index retains BCE years. The parenthood-bce fixture
+     * gives every father-child pair a difference of 25 years.
      */
     #[Test]
     public function averageGenerationLengthCountsBceLineages(): void

@@ -1182,8 +1182,8 @@ final class LifeSpanRepository
     private function aggregatedPairColumns(): array
     {
         return [
-            DateAggregate::min('birth', 'd_type', 'birth_type'),
-            DateAggregate::min('birth', 'd_year', 'birth_year'),
+            DateAggregate::preferGregorianCalendar('birth', 'birth_type'),
+            DateAggregate::preferGregorian('birth', 'd_year', 'birth_year'),
             DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
             DateAggregate::max('death', 'd_julianday2', 'death_jd'),
         ];

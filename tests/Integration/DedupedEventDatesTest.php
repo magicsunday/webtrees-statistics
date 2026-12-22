@@ -14,9 +14,12 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
+use MagicSunday\Webtrees\Statistic\Support\Database\BirthDeathPairsQuery;
+use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -183,12 +186,9 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
     /**
      * Two same-fact rows that share the minimum `d_julianday1` (e.g. a Gregorian
      * and a Julian birth that map to the same julian day) must not surface the
-     * individual twice — the `GROUP BY d_gid` keeps it exact-once. The collapse
-     * is deterministic (numeric column minima), and the outer fact / date-type /
-     * year filters keep an off-fact, off-calendar or year-less tie row from
-     * joining back and corrupting the surviving values. Each injected poison row
-     * carries a MIN-winning year (below the genuine 1900) so that a dropped
-     * outer filter would visibly lower the surviving `d_year`.
+     * individual twice, so the `GROUP BY d_gid` keeps it exact-once. The
+     * calendar, year, month and day come from the Gregorian rows, and the outer
+     * fact filter keeps an off-fact tie row from joining back.
      */
     #[Test]
     public function collapsesJulianDayTieToOneRow(): void
@@ -210,15 +210,12 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
         // (b) Off-fact (DEAT): the outer d_fact filter must reject it.
         DB::table('dates')->insert($this->dateRow($tree, 'DEAT', '@#DGREGORIAN@', 1, 1));
 
-        // (c) A Hebrew BIRT tie row is no longer rejected by calendar — it joins
-        // I1's collapse. Its native Hebrew year (5661) sits far above the
-        // Gregorian 1900, so the year minimum still surfaces 1900 and the
-        // Gregorian d_type (G < H) wins the type minimum: the cross-calendar tie
-        // stays one coherent row and does not corrupt the survivor.
-        DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DHEBREW@', 1, 5661));
-
-        // (d) Year-less (d_year = 0): the outer d_year<>0 filter must reject it.
-        DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DGREGORIAN@', 1, 0));
+        // (c) A French Republican and a Hebrew BIRT tie row join I1's collapse.
+        // Their years lie below the Gregorian 1900 and the French calendar name
+        // sorts before the Gregorian one, so only the preference for the
+        // Gregorian rows keeps the calendar and the year.
+        DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DFRENCH R@', 1, 108));
+        DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DHEBREW@', 1, 1));
 
         $yearByGid = [];
         $monByGid  = [];
@@ -236,9 +233,170 @@ final class DedupedEventDatesTest extends AbstractIntegrationTestCase
             $this->birthGids($tree),
             'The shared-julian-day tie stays one row per individual.',
         );
-        PayloadNarrowing::assertValueAt(1900, $yearByGid, 'I1', 'No off-fact or year-less tie row corrupts the survivor, and the kept Hebrew tie keeps the lower Gregorian-scale year.');
+        PayloadNarrowing::assertValueAt(1900, $yearByGid, 'I1', 'No tie row of another fact or another calendar corrupts the survivor.');
         PayloadNarrowing::assertValueAt(1, $monByGid, 'I1', 'The numeric month minimum wins the Gregorian tie.');
-        PayloadNarrowing::assertValueAt('@#DGREGORIAN@', $typeByGid, 'I1', 'The Gregorian calendar wins the cross-calendar type minimum (G < H), so a consumer converts I1 by the native Gregorian year, not the Hebrew julian day.');
+        PayloadNarrowing::assertValueAt('@#DGREGORIAN@', $typeByGid, 'I1', 'The Gregorian calendar wins although another name sorts before it.');
+    }
+
+    /**
+     * A tie row without a year stays out of the deduplicated row. A Gregorian one
+     * beside a Julian date would otherwise win the calendar and leave the year
+     * zero.
+     */
+    #[Test]
+    public function aTieRowWithoutAYearDoesNotJoinBack(): void
+    {
+        $tree = $this->importBirths(['@#DJULIAN@ 20 DEC 1899']);
+
+        DB::table('dates')->insert($this->dateRow($tree, 'BIRT', '@#DGREGORIAN@', 1, 0));
+
+        $rows = DedupedEventDates::query($tree, 'BIRT')->get();
+
+        self::assertCount(1, $rows);
+        self::assertSame(['@#DJULIAN@', 1899, 12, 20], $this->calendarYearMonthDay($rows[0], 'd_'));
+    }
+
+    /**
+     * Birth dates of one individual and the date that counts. Of the dates of the
+     * earliest day, the calendar, year, month and day come from the Gregorian
+     * ones when there is one, and among them from the most precise. The Julian
+     * 20 DEC 1899 is the Gregorian 1 JAN 1900.
+     *
+     * @return iterable<string, array{list<string>, array{string, int, int, int}}> The birth dates and the expected calendar, year, month and day
+     */
+    public static function sameDayBirths(): iterable
+    {
+        $julian    = '@#DJULIAN@ 20 DEC 1899';
+        $gregorian = '@#DGREGORIAN@';
+
+        yield 'a Julian date beside a Gregorian one' => [[$julian, '1 JAN 1900'], [$gregorian, 1900, 1, 1]];
+        yield 'the Gregorian date written first' => [['1 JAN 1900', $julian], [$gregorian, 1900, 1, 1]];
+        yield 'three dates, one of them a year alone' => [[$julian, '1900', '1 JAN 1900'], [$gregorian, 1900, 1, 1]];
+        yield 'four dates of rising precision' => [[$julian, '1900', 'JAN 1900', '1 JAN 1900'], [$gregorian, 1900, 1, 1]];
+        yield 'a year alone beside an exact date' => [['1900', '1 JAN 1900'], [$gregorian, 1900, 1, 1]];
+        yield 'a Julian date beside a Gregorian year' => [[$julian, '1900'], [$gregorian, 1900, 0, 0]];
+        yield 'Julian dates alone' => [[$julian, $julian], ['@#DJULIAN@', 1899, 12, 20]];
+        yield 'a Julian year beside an exact Julian date' => [['@#DJULIAN@ 1899', '@#DJULIAN@ 1 JAN 1899'], ['@#DJULIAN@', 1899, 1, 1]];
+        yield 'a Julian year alone' => [['@#DJULIAN@ 1899'], ['@#DJULIAN@', 1899, 0, 0]];
+        yield 'a year before the common era beside an exact date' => [['44 B.C.', '1 JAN 44 B.C.'], ['@#DJULIAN@', -44, 1, 1]];
+        yield 'a French date beside a Gregorian one' => [['@#DFRENCH R@ 11 NIVO 8', '1 JAN 1800'], [$gregorian, 1800, 1, 1]];
+        yield 'a later date does not count' => [['1 JAN 1900', '@#DJULIAN@ 21 DEC 1899'], [$gregorian, 1900, 1, 1]];
+    }
+
+    /**
+     * The helper gives one calendar, year, month and day per individual.
+     *
+     * @param list<string>                 $births   The `DATE` values of the birth facts
+     * @param array{string, int, int, int} $expected The calendar, year, month and day
+     */
+    #[Test]
+    #[DataProvider('sameDayBirths')]
+    public function sameDayBirthDatesGiveOneDate(array $births, array $expected): void
+    {
+        $rows = DedupedEventDates::query($this->importBirths($births), 'BIRT')->get();
+
+        self::assertCount(1, $rows);
+        self::assertSame($expected, $this->calendarYearMonthDay($rows[0], 'd_'));
+    }
+
+    /**
+     * The birth side of the birth to death pairs reads the same values.
+     *
+     * @param list<string>                 $births   The `DATE` values of the birth facts
+     * @param array{string, int, int, int} $expected The calendar, year, month and day
+     */
+    #[Test]
+    #[DataProvider('sameDayBirths')]
+    public function theBirthDeathPairsReadTheSameDate(array $births, array $expected): void
+    {
+        $pairs = BirthDeathPairsQuery::for($this->importBirths($births))
+            ->groupBy('individuals.i_id')
+            ->select([
+                DateAggregate::preferGregorianCalendar('birth', 'birth_type'),
+                DateAggregate::preferGregorian('birth', 'd_year', 'birth_year'),
+                DateAggregate::preferGregorian('birth', 'd_mon', 'birth_mon'),
+                DateAggregate::preferGregorian('birth', 'd_day', 'birth_day'),
+            ])
+            ->get();
+
+        self::assertCount(1, $pairs);
+        self::assertSame($expected, $this->calendarYearMonthDay($pairs[0], 'birth_'));
+    }
+
+    /**
+     * Without a Gregorian row the Julian calendar ranks behind the others. Its
+     * fields count as they are stored, so a Julian calendar beside a Hebrew year
+     * would place the birth in the year 5661 or in a month of the Hebrew year.
+     */
+    #[Test]
+    public function aHebrewAndAJulianDateOfOneDayConvertToTheGregorianDay(): void
+    {
+        $tree = $this->importBirths(['@#DJULIAN@ 11 SEP 1900', '@#DHEBREW@ 1 TSH 5661']);
+        $rows = DedupedEventDates::query($tree, 'BIRT')->get();
+
+        self::assertCount(1, $rows);
+
+        [$calendar, $year, $month, $day] = $this->calendarYearMonthDay($rows[0], 'd_');
+
+        self::assertSame(
+            [1900, 9, 24],
+            GregorianDate::fromEventRow($calendar, $year, $month, $day, RowCast::int($rows[0], 'd_julianday1')),
+        );
+    }
+
+    /**
+     * A date without a month keeps the number zero in the month and day, as the
+     * `dates` columns do, and not a missing value.
+     */
+    #[Test]
+    public function aYearAloneKeepsANumberForTheMissingFields(): void
+    {
+        $row = DedupedEventDates::query($this->importBirths(['@#DJULIAN@ 1899']), 'BIRT')
+            ->whereNotNull('d_mon')
+            ->whereNotNull('d_day')
+            ->get();
+
+        self::assertCount(1, $row);
+    }
+
+    /**
+     * A tree with one individual who holds the given birth dates and died in 1950.
+     *
+     * @param list<string> $births The `DATE` values of the birth facts
+     *
+     * @return Tree
+     */
+    private function importBirths(array $births): Tree
+    {
+        $facts = '';
+
+        foreach ($births as $birth) {
+            $facts .= "1 BIRT\n2 DATE " . $birth . "\n";
+        }
+
+        return $this->importGedcomTree(
+            'same-day-births',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME A /T/\n1 SEX M\n" . $facts
+            . "1 DEAT\n2 DATE 1 JAN 1950\n0 TRLR\n",
+        );
+    }
+
+    /**
+     * The calendar, year, month and day of a representative row.
+     *
+     * @param object $row    The row
+     * @param string $prefix The column prefix
+     *
+     * @return array{string, int, int, int}
+     */
+    private function calendarYearMonthDay(object $row, string $prefix): array
+    {
+        return [
+            RowCast::string($row, $prefix . 'type'),
+            RowCast::int($row, $prefix . 'year'),
+            RowCast::int($row, $prefix . 'mon'),
+            RowCast::int($row, $prefix . 'day'),
+        ];
     }
 
     /**

@@ -50,6 +50,60 @@ final readonly class DateAggregate
     }
 
     /**
+     * The year, month or day of the date rows that a query collapses to one day.
+     * The value comes from the Gregorian rows when there is one, and among the
+     * rows that count from one that states the field, so a year alone does not
+     * hide the month of an exact date. The caller restricts the rows to one
+     * julian day. Without a Gregorian row the value can come from another
+     * calendar than {@see preferGregorianCalendar()} names, which
+     * `GregorianDate` does not read then, because it converts the julian day.
+     *
+     * @param string $alias  The table alias of the `dates` rows
+     * @param string $column The column to collapse, `d_year`, `d_mon` or `d_day`
+     * @param string $as     The name of the result column
+     *
+     * @return Expression<non-falsy-string>
+     */
+    public static function preferGregorian(string $alias, string $column, string $as): Expression
+    {
+        $qualified = DB::connection()->getTablePrefix() . $alias . '.';
+        $value     = $qualified . $column;
+
+        // One aggregate over a sort key. The key ranks a Gregorian row before
+        // another calendar and a stated field before a zero, and carries the
+        // value in its last five digits. The offset keeps a year before the
+        // common era positive inside the key.
+        $key = 'CASE WHEN ' . $qualified . "d_type = '@#DGREGORIAN@' THEN 0 ELSE 200000 END"
+            . ' + CASE WHEN ' . $value . ' = 0 THEN 100000 ELSE 0 END'
+            . ' + ' . $value . ' + 40000';
+
+        return new Expression('(MIN(' . $key . ') % 100000) - 40000 AS ' . $as);
+    }
+
+    /**
+     * The calendar of the date rows that a query collapses to one day. It is
+     * Gregorian when one of them is, so it matches the fields of
+     * {@see preferGregorian()}, and the first name in text order otherwise. That
+     * order puts the Julian calendar, whose fields are read as they are stored,
+     * behind the French, Hebrew, Hijri and Jalali ones, which are converted from
+     * the julian day.
+     *
+     * @param string $alias The table alias of the `dates` rows
+     * @param string $as    The name of the result column
+     *
+     * @return Expression<non-falsy-string>
+     */
+    public static function preferGregorianCalendar(string $alias, string $as): Expression
+    {
+        $calendar = DB::connection()->getTablePrefix() . $alias . '.d_type';
+
+        return new Expression(
+            'CASE WHEN MIN(CASE WHEN ' . $calendar . " = '@#DGREGORIAN@' THEN 0 ELSE 1 END) = 0"
+            . " THEN '@#DGREGORIAN@' ELSE MIN(" . $calendar . ') END AS ' . $as,
+        );
+    }
+
+    /**
      * Build a `MAX(prefix.alias.column) AS as` Expression. Used by the
      * widowhood histogram which picks the upper-bound DEAT julian day to align
      * with webtrees core's `StatisticsData::averageLifespan*`

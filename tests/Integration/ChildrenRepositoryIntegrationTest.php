@@ -270,6 +270,22 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * Julian 20 January and Gregorian 1 February describe one physical day.
+     * The Gregorian whole row puts the twin family in February. A second
+     * family with the same birth date must still contribute separately.
+     */
+    #[Test]
+    public function firstChildrenByMonthPrefersTheGregorianRowOnASameDayTie(): void
+    {
+        $tree   = $this->importFixtureTree('first-children-month-same-day-cross-calendar.ged');
+        $result = $this->repository($tree)->firstChildrenByMonth();
+
+        self::assertSame(0, $result['JAN'] ?? null, 'The Julian month does not leak into the Gregorian row.');
+        self::assertSame(2, $result['FEB'] ?? null, 'Both families count, and each counts once.');
+        self::assertSame(2, array_sum($result));
+    }
+
+    /**
      * The family must be anchored on the month of its earliest-born child, not
      * on the lowest month number across all its children. The Mixed family's
      * first child is born June 1900; two later twins are born March 1905. The

@@ -85,16 +85,10 @@ final readonly class BirthDeathPairsQuery
                     $requireFullDate,
                 );
 
-                // Pin the birth alias to the individual's lower-bound BIRT row,
-                // so a consumer's `MIN(birth.d_year)` / `MIN(birth.d_type)` are
-                // read from ONE coherent row — not column-wise from different
-                // rows — when an individual carries BIRT facts with DISTINCT
-                // julian days in more than one calendar. The residual exact
-                // julian-day cross-calendar tie (e.g. a Gregorian and a Julian
-                // transcription of the same physical day, whose native `d_year`
-                // differ by one) admits both rows and is NOT resolved here; it is
-                // the same documented per-column-MIN limitation as
-                // {@see DedupedEventDates} and is tracked separately.
+                // Pin the birth alias to the lowest julian day of the individual, so
+                // a consumer collapses only dates of that one day. It reads their
+                // calendar, year, month and day through the Gregorian preference
+                // of {@see DateAggregate}.
                 $join->on('birth.d_julianday1', '=', 'birth_rep.min_jd');
             })
             ->join('dates AS death', static function (JoinClause $join) use ($requireFullDate): void {

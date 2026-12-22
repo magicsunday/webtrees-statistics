@@ -39,22 +39,12 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
  * `BET DEC 1880 AND JAN 1881` record into the non-existent month "January
  * 1880", whereas the lower-bound row is correctly "December 1880".
  *
- * The result is guaranteed exact-once per individual: a `GROUP BY d_gid` over
- * the matched lower-bound rows collapses the rare tie where two same-fact rows
- * share the minimum `d_julianday1` (e.g. a Gregorian and a Julian birth event
- * that map to the same julian day) — without it that individual would surface
- * twice and split across two buckets, the very defect this helper exists to
- * remove. For a single-row individual the `GROUP BY` is a no-op. On a genuine
- * cross-calendar tie the surviving `d_year` / `d_mon` / `d_day` are the
- * per-column minima of the tied rows and may therefore be drawn from different
- * rows. The exact-once cardinality holds regardless — the `GROUP BY` emits one
- * row per individual, so every consumer counts each record once. A consumer
- * that reads a single column (century, year, month) is fully correct; a
- * consumer that combines `d_mon` and `d_day` from the same row (the zodiac
- * card) is also correct for the common range case, where the two bounds carry
- * distinct julian days and the join-back matches one whole row, and on the rare
- * tie could at worst place the still-counted-once individual in an adjacent
- * bucket.
+ * The result is guaranteed exact-once per individual, because a `GROUP BY d_gid`
+ * collapses rows that share the minimum `d_julianday1`, for example a Gregorian
+ * and a Julian birth event of the same day. {@see DateAggregate::preferGregorianCalendar()}
+ * and {@see DateAggregate::preferGregorian()} then take calendar, year, month and
+ * day from the Gregorian rows when there is one, each field from a row that
+ * states it.
  *
  * The returned builder reads like a virtual `event_dates` table with columns
  * `d_gid, d_type, d_year, d_mon, d_day, d_julianday1`; a consumer chains its own
@@ -110,10 +100,10 @@ final readonly class DedupedEventDates
             ->groupBy('d.d_gid')
             ->select([
                 'd.d_gid',
-                DateAggregate::min('d', 'd_type', 'd_type'),
-                DateAggregate::min('d', 'd_year', 'd_year'),
-                DateAggregate::min('d', 'd_mon', 'd_mon'),
-                DateAggregate::min('d', 'd_day', 'd_day'),
+                DateAggregate::preferGregorianCalendar('d', 'd_type'),
+                DateAggregate::preferGregorian('d', 'd_year', 'd_year'),
+                DateAggregate::preferGregorian('d', 'd_mon', 'd_mon'),
+                DateAggregate::preferGregorian('d', 'd_day', 'd_day'),
                 DateAggregate::min('d', 'd_julianday1', 'd_julianday1'),
             ]);
 

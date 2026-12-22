@@ -342,4 +342,26 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         self::assertEquals((new ChildMortalityRepository($tree))->summary(), $summary);
         self::assertSame((new ChildMortalityRepository($tree))->byBirthCentury(), $centuries);
     }
+
+    /**
+     * A birth dated 19 DEC 1900 in the Julian and 1 JAN 1901 in the Gregorian
+     * calendar names one day, so the cohort is the one of the Gregorian year.
+     */
+    #[Test]
+    public function byBirthCenturyReadsADualCalendarBirthFromTheGregorianDate(): void
+    {
+        $people = '';
+
+        for ($number = 1; $number <= 5; ++$number) {
+            $people .= '0 @I' . $number . "@ INDI\n1 NAME A /T/\n1 SEX M\n"
+                . "1 BIRT\n2 DATE @#DJULIAN@ 19 DEC 1900\n1 BIRT\n2 DATE 1 JAN 1901\n"
+                . "1 DEAT\n2 DATE 2 JAN 1901\n";
+        }
+
+        $tree = $this->importGedcomTree('dual-calendar-birth', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
+
+        $centuries = array_column((new ChildMortalityRepository($tree))->byBirthCentury(), 'century');
+
+        self::assertSame([20], $centuries);
+    }
 }
