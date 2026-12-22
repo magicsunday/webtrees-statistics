@@ -40,15 +40,6 @@ final class SurnameSpellingsTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * The first spelling in byte order wins a tie even when it is visited last.
-     */
-    #[Test]
-    public function equalCountsPreferTheFirstSpellingInByteOrder(): void
-    {
-        self::assertSame('SMITH', SurnameSpellings::mostFrequent(['smith' => 3, 'Smith' => 3, 'SMITH' => 3]));
-    }
-
-    /**
      * PHP turns a digit-only spelling into an int key. The shown spelling stays a
      * string, and a spelling with leading zeros stays a surname of its own.
      */

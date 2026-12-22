@@ -15,7 +15,6 @@ use Fisharebest\Webtrees\Individual;
 use Normalizer;
 use Transliterator;
 
-use function ksort;
 use function mb_strtolower;
 use function normalizer_normalize;
 use function preg_match;
@@ -24,7 +23,6 @@ use function preg_split;
 use function trim;
 
 use const PREG_SPLIT_NO_EMPTY;
-use const SORT_STRING;
 
 /**
  * Pure helper that owns the single source of truth for "Level-1" given-name
@@ -226,38 +224,5 @@ final readonly class GivenNameNormalizer
         }
 
         return mb_strtolower($normalised, 'UTF-8');
-    }
-
-    /**
-     * Resolve a folded given-name group to its display label: the most frequent
-     * raw spelling, breaking ties alphabetically so the choice is deterministic
-     * across database engines. The caller accumulates each fold key's raw
-     * spellings (keyed by {@see foldKey()}) and passes the per-spelling counts.
-     *
-     * @param array<array-key, int> $rawCounts Raw spelling => occurrences within the group (a
-     *                                         digit-only spelling arrives as an int array key)
-     *
-     * @return string The dominant raw spelling
-     */
-    public static function dominantForm(array $rawCounts): string
-    {
-        // Compare keys as strings (a digit-only spelling is an int array key)
-        // so the alphabetical tie-break is deterministic across PHP versions.
-        ksort($rawCounts, SORT_STRING);
-
-        $label = '';
-        $best  = -1;
-
-        foreach ($rawCounts as $raw => $count) {
-            if ($count > $best) {
-                $best = $count;
-
-                // A digit-only spelling arrives as an int array key; cast so the
-                // declared string return type holds under strict_types.
-                $label = (string) $raw;
-            }
-        }
-
-        return $label;
     }
 }

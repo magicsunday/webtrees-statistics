@@ -171,49 +171,6 @@ final class GivenNameNormalizerTest extends TestCase
     }
 
     /**
-     * `dominantForm()` picks the display label for a folded group: the most
-     * frequent raw spelling wins.
-     */
-    #[Test]
-    public function dominantFormPicksTheMostFrequentRawSpelling(): void
-    {
-        self::assertSame('José', GivenNameNormalizer::dominantForm(['Jose' => 1, 'José' => 2]));
-    }
-
-    /**
-     * Equal-frequency spellings break the tie alphabetically so the label is
-     * deterministic across database engines (uppercase sorts before lowercase,
-     * so "Anna" beats "anna").
-     */
-    #[Test]
-    public function dominantFormBreaksFrequencyTiesAlphabetically(): void
-    {
-        self::assertSame('Anna', GivenNameNormalizer::dominantForm(['anna' => 2, 'Anna' => 2]));
-    }
-
-    /**
-     * A digit-only given-name token (e.g. "2001" from a malformed record)
-     * coerces to an int PHP array key. `dominantForm()` must still return a
-     * string — never an int, which would raise a TypeError under
-     * `strict_types`.
-     */
-    #[Test]
-    public function dominantFormReturnsAStringForADigitOnlySpelling(): void
-    {
-        self::assertSame('2001', GivenNameNormalizer::dominantForm(['2001' => 3]));
-    }
-
-    /**
-     * An empty group resolves to the empty string rather than erroring — the
-     * documented boundary for a degenerate (no-spelling) fold group.
-     */
-    #[Test]
-    public function dominantFormOfAnEmptyGroupIsTheEmptyString(): void
-    {
-        self::assertSame('', GivenNameNormalizer::dominantForm([]));
-    }
-
-    /**
      * Malformed (non-UTF-8) input makes both ICU steps fail; `foldKey()` must
      * fail soft to a plain lowercase mapping and return a string rather than
      * throwing or returning false.

@@ -14,7 +14,6 @@ namespace MagicSunday\Webtrees\Statistic\Support\Gedcom;
 use Fisharebest\Webtrees\I18N;
 
 use function array_keys;
-use function strcmp;
 
 /**
  * Merges the spellings of a surname the way the surname lists of webtrees do:
@@ -53,7 +52,7 @@ final readonly class SurnameSpellings
         $representatives = [];
 
         foreach ($groups as $spellings) {
-            $representative = self::mostFrequent($spellings);
+            $representative = MostFrequentSpelling::of($spellings);
 
             foreach (array_keys($spellings) as $spelling) {
                 $representatives[$spelling] = $representative;
@@ -83,31 +82,5 @@ final readonly class SurnameSpellings
     public static function key(string $spelling): string
     {
         return I18N::strtoupper(I18N::language()->normalize($spelling));
-    }
-
-    /**
-     * The most frequent spelling of one surname, and of equally frequent ones
-     * the first in byte order.
-     *
-     * @param array<array-key, int> $spellings Spelling => number of occurrences, all of one surname
-     */
-    public static function mostFrequent(array $spellings): string
-    {
-        $best      = '';
-        $bestCount = 0;
-
-        foreach ($spellings as $spelling => $count) {
-            $spelling = (string) $spelling;
-
-            if (
-                ($count > $bestCount)
-                || (($count === $bestCount) && (strcmp($spelling, $best) < 0))
-            ) {
-                $best      = $spelling;
-                $bestCount = $count;
-            }
-        }
-
-        return $best;
     }
 }
