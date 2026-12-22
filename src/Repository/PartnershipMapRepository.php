@@ -17,8 +17,9 @@ use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
-use function array_chunk;
-use function array_column;
+use function array_keys;
+use function array_map;
+use function strval;
 
 /**
  * Shared repository that builds the tree-wide partnership-graph adjacency map —
@@ -102,7 +103,7 @@ final class PartnershipMapRepository
                 continue;
             }
 
-            $couples[] = ['family' => RowCast::string($row, 'f_id'), 'husb' => $husb, 'wife' => $wife];
+            $couples[RowCast::string($row, 'f_id')] = [$husb, $wife];
         }
 
         $adjacency = [];
@@ -113,21 +114,25 @@ final class PartnershipMapRepository
         // re-scanning the growing list on every family row.
         $seen = [];
 
-        foreach (array_chunk($couples, VisibleFamily::CHUNK_SIZE) as $chunk) {
-            foreach ($this->visibleCouples($chunk) as [$husb, $wife]) {
-                $adjacency[$husb] ??= [];
+        foreach ($this->visibleCouples($couples) as $couple) {
+            if ($couple === null) {
+                continue;
+            }
 
-                $adjacency[$wife] ??= [];
+            [$husb, $wife] = $couple;
 
-                if (!isset($seen[$husb][$wife])) {
-                    $adjacency[$husb][] = $wife;
-                    $seen[$husb][$wife] = true;
-                }
+            $adjacency[$husb] ??= [];
 
-                if (!isset($seen[$wife][$husb])) {
-                    $adjacency[$wife][] = $husb;
-                    $seen[$wife][$husb] = true;
-                }
+            $adjacency[$wife] ??= [];
+
+            if (!isset($seen[$husb][$wife])) {
+                $adjacency[$husb][] = $wife;
+                $seen[$husb][$wife] = true;
+            }
+
+            if (!isset($seen[$wife][$husb])) {
+                $adjacency[$wife][] = $husb;
+                $seen[$wife][$husb] = true;
             }
         }
 
@@ -137,44 +142,29 @@ final class PartnershipMapRepository
     }
 
     /**
-     * The couples of a chunk that the viewer may see: the family record is shown
-     * and neither link of the couple is restricted. A family the viewer may not
-     * see gives no edge, whether the record carries a restriction or the host
-     * hides it for a private member.
+     * The couples that the viewer may see: the family record is shown and neither
+     * link of the couple is restricted. A family the viewer may not see gives no
+     * couple, whether the record carries a restriction or the host hides it for a
+     * private member.
      *
-     * @param list<array{family: string, husb: string, wife: string}> $couples The couples to check
+     * @param array<array-key, array{string, string}> $couples Husband and wife per family XREF
      *
-     * @return list<array{0: string, 1: string}> Husband and wife of each visible couple
+     * @return list<array{string, string}|null> Husband and wife of each visible family, null when a link is restricted
      */
     private function visibleCouples(array $couples): array
     {
-        $rows = TreeScope::table($this->tree, 'families')
-            ->whereIn('f_id', array_column($couples, 'family'))
-            ->select(['f_id', 'f_gedcom'])
-            ->get();
+        return VisibleFamily::collect(
+            $this->tree,
+            array_map(strval(...), array_keys($couples)),
+            static function (Family $family) use ($couples): ?array {
+                $couple = $couples[$family->xref()] ?? null;
 
-        $gedcoms = [];
+                $isShown = ($couple !== null)
+                    && VisibleFamily::showsSpouse($family, 'HUSB', $couple[0])
+                    && VisibleFamily::showsSpouse($family, 'WIFE', $couple[1]);
 
-        foreach ($rows as $row) {
-            $gedcoms[RowCast::string($row, 'f_id')] = RowCast::string($row, 'f_gedcom');
-        }
-
-        return VisibleFamily::withinScope($this->tree, function () use ($couples, $gedcoms): array {
-            $visible = [];
-
-            foreach ($couples as $couple) {
-                $family = VisibleFamily::find($this->tree, $couple['family'], $gedcoms[$couple['family']] ?? '');
-
-                if (
-                    ($family instanceof Family)
-                    && VisibleFamily::showsSpouse($family, 'HUSB', $couple['husb'])
-                    && VisibleFamily::showsSpouse($family, 'WIFE', $couple['wife'])
-                ) {
-                    $visible[] = [$couple['husb'], $couple['wife']];
-                }
-            }
-
-            return $visible;
-        });
+                return $isShown ? $couple : null;
+            },
+        );
     }
 }

@@ -249,14 +249,12 @@ final class PartnershipReachMedianDateShapesIntegrationTest extends AbstractInte
 
         self::assertIsString($oldGedcom);
 
-        DB::table('change')->insert([
-            'gedcom_id'  => $tree->id(),
-            'xref'       => 'I2',
-            'old_gedcom' => $oldGedcom,
-            'new_gedcom' => $this->recordOf($this->chainGedcom($pendingLines, $outerYears), 'I2'),
-            'status'     => 'pending',
-            'user_id'    => Auth::id(),
-        ]);
+        $this->addPendingChange(
+            $tree,
+            'I2',
+            $oldGedcom,
+            $this->recordOf($this->chainGedcom($pendingLines, $outerYears), 'I2'),
+        );
 
         return $tree;
     }

@@ -482,6 +482,26 @@ abstract class AbstractIntegrationTestCase extends TestCase
     }
 
     /**
+     * Add a change that waits for approval, made by the current user.
+     *
+     * @param Tree   $tree     The tree the record belongs to
+     * @param string $xref     The XREF of the changed record
+     * @param string $accepted The accepted GEDCOM record
+     * @param string $pending  The record after the change, empty for a deletion
+     */
+    final protected function addPendingChange(Tree $tree, string $xref, string $accepted, string $pending): void
+    {
+        DB::table('change')->insert([
+            'gedcom_id'  => $tree->id(),
+            'xref'       => $xref,
+            'old_gedcom' => $accepted,
+            'new_gedcom' => $pending,
+            'status'     => 'pending',
+            'user_id'    => Auth::id(),
+        ]);
+    }
+
+    /**
      * Hide living individuals and continue as an anonymous visitor.
      *
      * @param Tree $tree Tree whose privacy preferences are set

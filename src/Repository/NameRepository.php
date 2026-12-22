@@ -28,6 +28,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameKeys;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameNormalizer;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\MostFrequentSpelling;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\SurnameSpellings;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
@@ -246,7 +247,7 @@ final class NameRepository
         $totals = [];
 
         foreach ($surnames as $surname) {
-            $totals[SurnameSpellings::mostFrequent($surname['spellings'])] = $surname['bearers'];
+            $totals[MostFrequentSpelling::of($surname['spellings'])] = $surname['bearers'];
         }
 
         return $totals;
@@ -367,7 +368,7 @@ final class NameRepository
         // threshold filter runs after the slice, matching the prior order.
         $givenNames = TopNAggregator::rank(
             $fold['counts'],
-            static fn (int|string $key): string => GivenNameNormalizer::dominantForm($fold['rawByFold'][$key] ?? []),
+            static fn (int|string $key): string => MostFrequentSpelling::of($fold['rawByFold'][$key] ?? []),
             $limit,
         );
 

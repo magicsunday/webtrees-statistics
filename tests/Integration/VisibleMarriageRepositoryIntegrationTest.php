@@ -11,10 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
-use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
-use Fisharebest\Webtrees\Factories\CacheFactory;
-use Fisharebest\Webtrees\Registry;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\EndedMarriage;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
@@ -98,15 +95,7 @@ final class VisibleMarriageRepositoryIntegrationTest extends AbstractIntegration
 
         self::assertCount(1, (new VisibleMarriageRepository($tree))->ended(), 'precondition: the marriage has an end');
 
-        DB::table('change')->insert([
-            'gedcom_id'  => $tree->id(),
-            'xref'       => 'F1',
-            'old_gedcom' => $family,
-            'new_gedcom' => '',
-            'status'     => 'pending',
-            'user_id'    => Auth::id(),
-        ]);
-        Registry::cache(new CacheFactory());
+        $this->addPendingChange($tree, 'F1', $family, '');
 
         $marriages = new VisibleMarriageRepository($tree);
 

@@ -20,7 +20,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\DedupedEventDates;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameKeys;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\GivenNameNormalizer;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\MostFrequentSpelling;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
 use function array_keys;
@@ -124,7 +124,7 @@ final class GivenNameTrendsRepository
         $topKeySet = [];
 
         foreach ($topKeys as $key) {
-            $labelByKey[$key] = GivenNameNormalizer::dominantForm($rawByKey[$key] ?? []);
+            $labelByKey[$key] = MostFrequentSpelling::of($rawByKey[$key] ?? []);
             $topKeySet[$key]  = true;
         }
 
@@ -227,7 +227,7 @@ final class GivenNameTrendsRepository
             $lastYear = $perKeyLastYear[$key] ?? 0;
 
             $result[] = [
-                'name'     => GivenNameNormalizer::dominantForm($rawByKey[$key] ?? []),
+                'name'     => MostFrequentSpelling::of($rawByKey[$key] ?? []),
                 'lastYear' => $lastYear,
                 'total'    => $perKeyTotal[$key] ?? 0,
                 'isActive' => ($lastYear >= $threshold),
