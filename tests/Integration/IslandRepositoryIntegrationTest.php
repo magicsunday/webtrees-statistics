@@ -174,8 +174,8 @@ final class IslandRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * The label of an island merges the spellings that webtrees merges. The
-     * first family of `surname-spellings.ged` has a Müller, a Muller and a
+     * In the test's English (en-US) locale, the label of an island merges the
+     * spellings that webtrees merges. The first family of `surname-spellings.ged` has a Müller, a Muller and a
      * Smith, so its island is a Müller island.
      */
     #[Test]
