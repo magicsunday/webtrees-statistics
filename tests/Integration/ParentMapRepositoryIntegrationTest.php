@@ -174,7 +174,8 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
     /**
      * The same birth-only rule applies to the whole tree and the visible map.
      * A mixed-case birth link with one parent wins over an adoption with two;
-     * a missing PEDI stays eligible even beside an explicitly non-birth link.
+     * a missing PEDI stays eligible even beside an explicitly non-birth link. A
+     * family that only an adoption event names is no birth family.
      */
     #[Test]
     public function bothMapsExcludeNonBirthLinksBeforeSelectingAParentPair(): void
@@ -183,6 +184,7 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
             'C1' => "0 @C1@ INDI\n1 NAME One /Child/\n1 FAMC @F1@\n2 PEDI aDoPtEd\n1 FAMC @F2@\n2 PEDI bIrTh\n1 DEAT Y\n",
             'C2' => "0 @C2@ INDI\n1 NAME Two /Child/\n1 FAMC @F1@\n2 PEDI adopted\n1 FAMC @F3@\n2 PEDI sealing\n1 DEAT Y\n",
             'C3' => "0 @C3@ INDI\n1 NAME Three /Child/\n1 FAMC @F1@\n2 PEDI foster\n1 FAMC @F3@\n1 DEAT Y\n",
+            'C4' => "0 @C4@ INDI\n1 NAME Four /Child/\n1 FAMC @F2@\n1 ADOP\n2 FAMC @F1@\n3 ADOP BOTH\n1 DEAT Y\n",
         ];
 
         $gedcom = "0 HEAD\n1 CHAR UTF-8\n" . implode('', $children)
@@ -190,14 +192,14 @@ final class ParentMapRepositoryIntegrationTest extends AbstractIntegrationTestCa
             . "0 @P2@ INDI\n1 NAME Second /Parent/\n1 SEX F\n1 FAMS @F1@\n1 DEAT Y\n"
             . "0 @P3@ INDI\n1 NAME Third /Parent/\n1 SEX F\n1 FAMS @F2@\n1 DEAT Y\n"
             . "0 @P4@ INDI\n1 NAME Fourth /Parent/\n1 SEX M\n1 FAMS @F3@\n1 DEAT Y\n"
-            . "0 @F1@ FAM\n1 HUSB @P1@\n1 WIFE @P2@\n1 CHIL @C1@\n1 CHIL @C2@\n1 CHIL @C3@\n"
-            . "0 @F2@ FAM\n1 WIFE @P3@\n1 CHIL @C1@\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 WIFE @P2@\n1 CHIL @C1@\n1 CHIL @C2@\n1 CHIL @C3@\n1 CHIL @C4@\n"
+            . "0 @F2@ FAM\n1 WIFE @P3@\n1 CHIL @C1@\n1 CHIL @C4@\n"
             . "0 @F3@ FAM\n1 HUSB @P4@\n1 CHIL @C2@\n1 CHIL @C3@\n"
             . "0 TRLR\n";
 
         $tree       = $this->importGedcomTree('birth-parents', $gedcom);
         $repository = new ParentMapRepository($tree, new NonBirthLinks($tree));
-        $expected   = ['C1' => [null, 'P3'], 'C3' => ['P4', null]];
+        $expected   = ['C1' => [null, 'P3'], 'C3' => ['P4', null], 'C4' => [null, 'P3']];
 
         self::assertSame($expected, $repository->build());
         self::assertSame($expected, $repository->buildVisible($children));

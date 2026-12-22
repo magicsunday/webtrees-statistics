@@ -16,12 +16,15 @@ use Fisharebest\Webtrees\Elements\PedigreeLinkageType;
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\Individual;
+use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
 use function array_diff_key;
 use function explode;
 use function preg_match;
+use function preg_match_all;
+use function str_contains;
 use function str_starts_with;
 
 /**
@@ -29,10 +32,12 @@ use function str_starts_with;
  * request.
  *
  * The link table holds the family of a child but neither the pedigree type nor
- * the status of the link, so both are read from the record text. A link names a
- * birth family when its pedigree is birth or missing and its status is not
- * disproven. The container hands one instance to every repository that receives
- * it.
+ * the status of the link, and it holds the family that an event such as an
+ * adoption names as well, so the links are read from the record text. A link
+ * names a birth family when it is a fact of its own, its pedigree is birth or
+ * missing and its status is not disproven. A statement that webtrees hides from
+ * the viewer changes nothing, because a number on a card would give it away. The
+ * container hands one instance to every repository that receives it.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -59,8 +64,9 @@ final class NonBirthLinks
      * The links that name no birth family, as a set of family XREFs per child.
      * PHP stores integer-like XREF keys as integers.
      *
-     * Only the records with a pedigree or a status line are loaded. A child that
-     * names the same family twice keeps it when one of the two links counts.
+     * Only the records with a pedigree, a status or a family below an event are
+     * loaded. A child that names the same family twice keeps it when one of the
+     * two links counts.
      *
      * @return array<array-key, array<array-key, true>>
      */
@@ -69,7 +75,7 @@ final class NonBirthLinks
         if ($this->links === null) {
             $this->links = [];
 
-            foreach (TreeScope::individualGedcomRows($this->tree, ["%\n2 PEDI %", "%\n2 STAT %"]) as $row) {
+            foreach (TreeScope::individualGedcomRows($this->tree, ["%\n2 PEDI %", "%\n2 STAT %", "%\n2 FAMC @%"]) as $row) {
                 $child    = RowCast::string($row, 'xref');
                 $families = $this->nonBirthFamilies($child, RowCast::string($row, 'gedcom'));
 
@@ -125,7 +131,8 @@ final class NonBirthLinks
     }
 
     /**
-     * The families of one child that only links without birth name.
+     * The families that a child names without a birth link, as far as the viewer
+     * may see the statement.
      *
      * @param string $child  The XREF of the child
      * @param string $gedcom The record text of the child
@@ -139,24 +146,63 @@ final class NonBirthLinks
         $nonBirth = [];
 
         foreach (explode("\n1 ", $gedcom) as $text) {
-            if (!str_starts_with($text, 'FAMC ')) {
+            $isLink = str_starts_with($text, 'FAMC ');
+
+            if (!$isLink && !str_contains($text, "\n2 FAMC @")) {
                 continue;
             }
 
-            $fact   = new Fact('1 ' . $text, $record, '');
-            $family = self::family($fact);
+            $fact     = new Fact('1 ' . $text, $record, '');
+            $families = $isLink ? [self::family($fact)] : self::eventFamilies($text);
 
-            if ($family === null) {
-                continue;
-            }
+            foreach ($families as $family) {
+                if ($family === null) {
+                    continue;
+                }
 
-            if (self::isBirth($fact)) {
-                $birth[$family] = true;
-            } else {
-                $nonBirth[$family] = true;
+                if ($isLink && self::isBirth($fact)) {
+                    $birth[$family] = true;
+                } else {
+                    $nonBirth[$family][] = $fact;
+                }
             }
         }
 
-        return array_diff_key($nonBirth, $birth);
+        $stated = array_diff_key($nonBirth, $birth);
+
+        // The checks of the host cost queries, so they run only for a statement
+        // that would change a count.
+        if (
+            ($stated === [])
+            || (Registry::individualFactory()->make($child, $this->tree, $gedcom)?->canShow() !== true)
+        ) {
+            return [];
+        }
+
+        $visible = [];
+
+        foreach ($stated as $family => $facts) {
+            foreach ($facts as $fact) {
+                if ($fact->canShow()) {
+                    $visible[$family] = true;
+                }
+            }
+        }
+
+        return $visible;
+    }
+
+    /**
+     * The families that an event of a child names.
+     *
+     * @param string $text The record text of the event
+     *
+     * @return list<string>
+     */
+    private static function eventFamilies(string $text): array
+    {
+        preg_match_all('/\n2 FAMC @(' . Gedcom::REGEX_XREF . ')@/', $text, $matches);
+
+        return $matches[1];
     }
 }
