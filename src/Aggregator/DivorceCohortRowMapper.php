@@ -22,7 +22,8 @@ use function round;
  * the chart-lib LineChart widget consumes when fed the raw-array payload shape.
  * Each rate is rounded to a whole percentage so the cohort-line reads as `48 %`
  * instead of `47.8312 %` — the cohort sample size rarely supports finer
- * resolution and the chart axis would be unreadable otherwise.
+ * resolution and the chart axis would be unreadable otherwise. Null rates keep
+ * their axis label but break the line and carry no percentage tooltip.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -38,9 +39,9 @@ final readonly class DivorceCohortRowMapper
     }
 
     /**
-     * @param array<int|string, float> $cohortRates Cohort → divorce-rate (0..1)
+     * @param array<int|string, float|null> $cohortRates Cohort → divorce-rate (0..1) or gap
      *
-     * @return array{categories: list<string>, values: list<int>, tooltips: list<string>, tooltipLabels: list<string>}
+     * @return array{categories: list<string>, values: list<int|null>, tooltips: list<string>, tooltipLabels: list<string>}
      */
     public static function toLineSeries(array $cohortRates): array
     {
@@ -51,10 +52,10 @@ final readonly class DivorceCohortRowMapper
 
         foreach ($cohortRates as $cohort => $rate) {
             $decadeStart     = (int) $cohort;
-            $percent         = (int) round($rate * 100);
+            $percent         = $rate === null ? null : (int) round($rate * 100);
             $categories[]    = DecadeName::for($decadeStart);
             $values[]        = $percent;
-            $tooltips[]      = I18N::translate('%s%% divorced', I18N::number($percent));
+            $tooltips[]      = $percent === null ? '' : I18N::translate('%s%% divorced', I18N::number($percent));
             $tooltipLabels[] = DecadeName::longLabel($decadeStart);
         }
 

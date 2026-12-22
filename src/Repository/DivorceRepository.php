@@ -26,11 +26,12 @@ use MagicSunday\Webtrees\Statistic\Support\Database\FamiliesWithFact;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
+use function array_filter;
 use function array_keys;
-use function array_slice;
 use function intdiv;
-use function ksort;
 use function max;
+use function min;
+use function range;
 use function round;
 
 /**
@@ -149,19 +150,12 @@ final readonly class DivorceRepository
      * the viewer may see the family and one of its `DIV` facts, with or without
      * a date, see {@see FamiliesWithFact::ids()}.
      *
-     * Three filters keep the result tight on real trees that span many
-     * centuries:
+     * A decade needs at least max(3, total_marriages / 100) marriages to
+     * anchor the axis or contribute a rate. Thin and absent decades inside
+     * the first and last qualifying decade remain null gaps. A qualifying
+     * decade without a visible divorce has a real rate of zero.
      *
-     *  1. Adaptive sample threshold: cohorts with fewer than
-     *     `max(3, total_marriages / 100)` marriages drop out — at
-     *     that size the rate is dominated by noise.
-     *  2. Leading / trailing cohorts where divorced == 0 drop out
-     *     so the visible range starts at the first cohort with a
-     *     divorce and ends at the last.
-     *  3. Inner cohorts with divorced == 0 stay so a quiet decade
-     *     between two active ones is visible as a gap.
-     *
-     * @return array<int, float>
+     * @return array<int, float|null>
      */
     public function divorceRateByMarriageCohort(): array
     {
@@ -245,8 +239,6 @@ final readonly class DivorceRepository
             }
         }
 
-        ksort($perCohort);
-
         // Adaptive sample threshold: 1% of total marriages, floored at 3.
         $totalMarriages = 0;
 
@@ -256,47 +248,23 @@ final readonly class DivorceRepository
 
         $threshold = max(3, intdiv($totalMarriages, 100));
 
-        // Identify the cohort window — first / last cohort that BOTH
-        // passes the sample threshold AND saw at least one divorce.
-        // Everything between those two anchors stays in the window,
-        // INCLUDING cohorts that didn't pass the threshold and
-        // cohorts with rate == 0. That preserves the gap-visibility
-        // user intent (a quiet decade between two active ones is
-        // informative, dropping it would lie about the timeline).
-        $keys        = array_keys($perCohort);
-        $firstAnchor = null;
-        $lastAnchor  = null;
+        $qualifying = array_keys(array_filter(
+            $perCohort,
+            static fn (array $tally): bool => $tally['total'] >= $threshold,
+        ));
 
-        foreach ($keys as $index => $key) {
-            $tally = $perCohort[$key] ?? ['total' => 1, 'divorced' => 0];
-
-            if ($tally['total'] < $threshold) {
-                continue;
-            }
-
-            if ($tally['divorced'] === 0) {
-                continue;
-            }
-
-            $firstAnchor ??= $index;
-            $lastAnchor = $index;
-        }
-
-        if (($firstAnchor === null) || ($lastAnchor === null)) {
+        if ($qualifying === []) {
             return [];
         }
 
-        $window = array_slice(
-            $perCohort,
-            $firstAnchor,
-            ($lastAnchor - $firstAnchor) + 1,
-            true,
-        );
-
         $rates = [];
 
-        foreach ($window as $cohort => $cohortTally) {
-            $rates[$cohort] = round($cohortTally['divorced'] / $cohortTally['total'], 4);
+        foreach (range(min($qualifying), max($qualifying), 10) as $cohort) {
+            $tally = $perCohort[$cohort] ?? null;
+
+            $rates[$cohort] = (($tally !== null) && ($tally['total'] >= $threshold))
+                ? round($tally['divorced'] / $tally['total'], 4)
+                : null;
         }
 
         return $rates;

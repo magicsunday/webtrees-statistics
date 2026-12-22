@@ -81,6 +81,22 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * The 1860s meet the minimum with no recorded divorces. They start the
+     * axis, followed by thin and empty decades before the qualifying 1890s.
+     * The two thin decades outside that range do not extend it.
+     */
+    #[Test]
+    public function divorceRateByMarriageCohortKeepsOnlyInternalGaps(): void
+    {
+        $tree = $this->importFixtureTree('divorce-cohort-gaps.ged');
+
+        self::assertSame(
+            [1860 => 0.0, 1870 => null, 1880 => null, 1890 => 0.6667],
+            $this->repository($tree)->divorceRateByMarriageCohort(),
+        );
+    }
+
+    /**
      * Divorces-by-century groups the three DIVs into the expected centuries
      * (one in 20th, two in 21st).
      */
@@ -237,8 +253,8 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
      * A divorce counts only when the viewer may see it. In
      * `divorce-undated-restricted.ged` the divorces of F1 (`1 DIV Y`), F2 (a
      * place only) and F4 (dated) carry `RESN confidential`, F3 has none. The
-     * administrator sees three divorces of four marriages, a visitor none, so
-     * the cohort has no divorce left to show.
+     * administrator sees three divorces of four marriages, a visitor none.
+     * The decade still meets the threshold and its visible rate is zero.
      */
     #[Test]
     public function divorceRateByMarriageCohortCountsOnlyTheDivorcesTheViewerMaySee(): void
@@ -254,7 +270,7 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertTrue($family->canShow(), 'precondition: the visitor sees the family');
         self::assertTrue($family->facts(['DIV'])->isEmpty(), 'precondition: the visitor does not see its divorce');
 
-        self::assertSame([], $this->repository($tree)->divorceRateByMarriageCohort());
+        self::assertSame([1890 => 0.0], $this->repository($tree)->divorceRateByMarriageCohort());
     }
 
     /**

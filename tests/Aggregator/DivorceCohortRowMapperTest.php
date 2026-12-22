@@ -45,14 +45,14 @@ final class DivorceCohortRowMapperTest extends TestCase
     #[Test]
     public function rateBecomesAWholePercentagePerDecade(): void
     {
-        $series = DivorceCohortRowMapper::toLineSeries(['1880' => 0.478, 1900 => 0.0, 1920 => 0.995]);
+        $series = DivorceCohortRowMapper::toLineSeries(['1880' => 0.478, 1890 => null, 1900 => 0.0, 1920 => 0.995]);
 
         self::assertSame(
             [
-                'categories'    => ['1880s', '1900s', '1920s'],
-                'values'        => [48, 0, 100],
-                'tooltips'      => ['48% divorced', '0% divorced', '100% divorced'],
-                'tooltipLabels' => ['Period: 1880–1889', 'Period: 1900–1909', 'Period: 1920–1929'],
+                'categories'    => ['1880s', '1890s', '1900s', '1920s'],
+                'values'        => [48, null, 0, 100],
+                'tooltips'      => ['48% divorced', '', '0% divorced', '100% divorced'],
+                'tooltipLabels' => ['Period: 1880–1889', 'Period: 1890–1899', 'Period: 1900–1909', 'Period: 1920–1929'],
             ],
             $series
         );
