@@ -31,6 +31,7 @@ use MagicSunday\Webtrees\Statistic\Model\Record\IndividualCountRecord;
 use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
@@ -137,8 +138,9 @@ final class MarriageRepository
 
     /**
      * Age-at-marriage distribution for one sex, bucketed into 5-year bands plus
-     * a 60+ overflow. The age runs from the first day of the birth to the last day
-     * of the wedding that the dates name, the highest age they allow.
+     * a 60+ overflow. The age runs from the first day of the birth, see
+     * {@see EarliestFact::date()}, to the last day that the dates of the wedding
+     * name.
      *
      * @param string $sex 'M' for husbands, 'F' for wives
      *
@@ -449,7 +451,8 @@ final class MarriageRepository
      * in the largest number of families that the viewer may see, on a tie the one
      * with the smaller XREF. The accepted links decide who is checked and in which
      * order, and the search ends when no further person has enough of them. A link
-     * that only a pending change adds does not bring a person in or move them up.
+     * that only a pending change adds counts for a person who is checked, but it
+     * neither brings a person in nor changes the order.
      *
      * @return IndividualCountRecord|null The person and the number of families, null
      *                                    when nobody belongs to more than one
@@ -539,8 +542,9 @@ final class MarriageRepository
 
     /**
      * The age of each visible partner of one sex at the wedding, for the youngest
-     * and the oldest record. The age runs between the first days that the dates
-     * name, so an imprecise wedding does not invent an extreme. The distribution
+     * and the oldest record. The age runs between the first days of both dates, see
+     * {@see EarliestFact::date()}, so an imprecise wedding does not invent an
+     * extreme. The distribution
      * {@see ageAtMarriageDistribution()} takes the last day of the wedding instead,
      * so the two must not be merged.
      *
@@ -576,7 +580,8 @@ final class MarriageRepository
      * birth-year gap is binned into seven shared 5-year magnitude bands; each
      * band carries the count of couples where the husband is the older partner
      * (`left`) and where the wife is (`right`), so the two sides read against
-     * the same band labels. An imprecise birth counts with its lower bound.
+     * the same band labels. An imprecise birth counts with its lower bound, see
+     * {@see EarliestFact::date()}.
      *
      * @return array<string, array{left: int, right: int}> Band label → `{left: husband-older, right: wife-older}` counts
      */

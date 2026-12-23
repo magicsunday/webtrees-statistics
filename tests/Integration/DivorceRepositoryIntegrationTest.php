@@ -706,6 +706,39 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * Of two recorded divorces the earlier one counts, in either order.
+     *
+     * @param string $first  The date of the divorce listed first
+     * @param string $second The date of the divorce listed second
+     */
+    #[Test]
+    #[DataProvider('recordedDivorceOrderProvider')]
+    public function theCardsCountTheEarliestDivorce(string $first, string $second): void
+    {
+        $tree = $this->importGedcomTree(
+            'two-divorces',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1800\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 DIV\n2 DATE " . $first . "\n1 DIV\n2 DATE " . $second . "\n0 TRLR\n",
+        );
+
+        $repository = $this->repository($tree);
+
+        self::assertSame([19 => 1], $repository->divorcesByCentury());
+        self::assertSame(['MAY' => 1], $repository->divorcesByMonth());
+        self::assertSame(1, $repository->ageAtDivorceDistribution('M')['30–39'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function recordedDivorceOrderProvider(): iterable
+    {
+        yield 'later divorce listed first' => ['10 MAR 1901', '10 MAY 1835'];
+        yield 'later divorce listed second' => ['10 MAY 1835', '10 MAR 1901'];
+    }
+
+    /**
      * Import one couple that divorced in September 1845 and has no recorded wedding.
      *
      * @param string $husband The event lines of the husband

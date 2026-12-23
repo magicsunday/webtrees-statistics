@@ -16,6 +16,7 @@ use MagicSunday\Webtrees\Statistic\Aggregator\EventMonthTally;
 use MagicSunday\Webtrees\Statistic\Enum\Sex;
 use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
 
 use function array_filter;
 use function array_keys;
@@ -77,7 +78,7 @@ final readonly class DivorceRepository
     /**
      * Age-at-divorce histogram for one sex (10-year bands up to 80+), from the
      * earliest birth to the earliest divorce that the viewer may see. An imprecise
-     * date counts with its lower bound.
+     * date counts with its lower bound, see {@see EarliestFact::date()}.
      *
      * @param string $sex 'M' for husband, 'F' for wife
      *

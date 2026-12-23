@@ -99,22 +99,16 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * The age-at-marriage histogram counts each husband once even when the MARR
-     * is a range date, and bins on the upper-bound (maximum-possible) age — the
-     * idiom core's statsMarrAgeQuery used. Husbands are born 1 JAN 1874/1875/1885.
-     *  - F1 `MARR BET 1900 AND 1904` (born 1874): upper bound (31.12.1904) → age
-     *    30 (30–34); the lower bound (01.01.1900) would be age 26 (25–29), so a
-     *    raw per-row count splits F1 across both bands.
-     *  - F2 `MARR 1910` (precise, born 1885) → age 25 (25–29).
-     *  - F3 `MARR BET 1898 AND 1903` (born 1875): upper bound (31.12.1903) → age
-     *    28 (25–29); the lower bound (01.01.1898) would be age 23 (20–24), so a
-     *    raw count splits F3 too.
-     *  - F4 `BIRT BET 1875 AND 1879`, `MARR 1905`: a ranged BIRT counts with
-     *    its lower bound → age 30 (30–34); a raw
-     *    count would split him between 30–34 (born 1875) and 25–29 (born 1879).
-     * Deduplicated, F1 and F4 land once each in 30–34 and F3 once in 25–29;
-     * 20–24 stays empty and the grand total is four husbands, not the seven
-     * MARR×BIRT row pairs a raw count would tally.
+     * The age-at-marriage histogram counts each husband once and takes the last day
+     * of an imprecise wedding and the first day of an imprecise birth.
+     *  - F1 `MARR BET 1900 AND 1904`, born 1874: age 30 (30–34). The first day of the
+     *    wedding would give 26 (25–29).
+     *  - F2 `MARR 1910`, born 1885: age 25 (25–29).
+     *  - F3 `MARR BET 1898 AND 1903`, born 1875: age 28 (25–29). The first day of the
+     *    wedding would give 23 (20–24).
+     *  - F4 `BIRT BET 1875 AND 1879`, `MARR 1905`: age 30 (30–34). The last day of the
+     *    birth would give 26 (25–29).
+     * F1 and F4 land in 30–34, F2 and F3 in 25–29, and 20–24 stays empty.
      */
     #[Test]
     public function ageAtMarriageDistributionCountsRangedMarriagesOnce(): void
@@ -125,7 +119,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         PayloadNarrowing::assertValueAt(2, $result, '25–29', 'Precise F2 and upper-bound F3 each count once');
         PayloadNarrowing::assertValueAt(2, $result, '30–34', 'F1 (ranged MARR) and F4 (ranged BIRT) bin on their extreme bound, once each');
         PayloadNarrowing::assertValueAt(0, $result, '20–24', 'No husband is split onto a lower range bound');
-        self::assertSame(4, array_sum($result), 'Four husbands, not seven MARR×BIRT row pairs');
+        self::assertSame(4, array_sum($result), 'Four husbands, each counted once');
     }
 
     /**
@@ -1172,6 +1166,91 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(1, array_sum($repository->ageAtMarriageDistribution('F')));
         self::assertNull($repository->oldestSpouseAtMarriageRecord('M'));
         self::assertNotNull($repository->oldestSpouseAtMarriageRecord('F'));
+    }
+
+    /**
+     * Of two recorded weddings the earlier one counts for the century, the month and
+     * the records, and the later one for the age distribution, in either order.
+     *
+     * @param string $first  The date of the wedding listed first
+     * @param string $second The date of the wedding listed second
+     */
+    #[Test]
+    #[DataProvider('recordedWeddingOrderProvider')]
+    public function theCardsPickTheirWeddingByDate(string $first, string $second): void
+    {
+        $repository = $this->repository($this->couple(
+            "1 BIRT\n2 DATE 1 JAN 1800\n",
+            '',
+            "1 MARR\n2 DATE " . $first . "\n1 MARR\n2 DATE " . $second . "\n",
+        ));
+
+        self::assertSame([19 => 1], $repository->weddingsByCentury());
+        self::assertSame(['MAY' => 1], $repository->weddingsByMonth());
+        self::assertSame(27, $repository->youngestSpouseAtMarriageRecord('M')?->ageYears);
+        self::assertSame(1, $repository->ageAtMarriageDistribution('M')['60+'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function recordedWeddingOrderProvider(): iterable
+    {
+        yield 'later wedding listed first' => ['10 MAR 1901', '10 MAY 1827'];
+        yield 'later wedding listed second' => ['10 MAY 1827', '10 MAR 1901'];
+    }
+
+    /**
+     * A range written in reverse order starts with the date written first, as in
+     * webtrees. The husband counts as born in 1880 and the wedding falls into 1901,
+     * while the smaller dates would give 1870 and 1899.
+     */
+    #[Test]
+    public function aRangeInReverseOrderStartsWithTheDateWrittenFirst(): void
+    {
+        $repository = $this->repository($this->couple(
+            "1 BIRT\n2 DATE BET 1880 AND 1870\n",
+            '',
+            "1 MARR\n2 DATE BET 1901 AND 1899\n",
+        ));
+
+        self::assertSame([20 => 1], $repository->weddingsByCentury());
+        self::assertSame(21, $repository->youngestSpouseAtMarriageRecord('M')?->ageYears);
+        self::assertSame(1, $repository->ageAtMarriageDistribution('M')['20–24'] ?? null);
+    }
+
+    /**
+     * Of two partners with the same birth date neither is older, so the couple is
+     * missing from both sides.
+     */
+    #[Test]
+    public function ageGapDistributionLeavesOutPartnersBornOnTheSameDay(): void
+    {
+        $tree = $this->couple("1 BIRT\n2 DATE 1800\n", "1 BIRT\n2 DATE 1800\n");
+
+        self::assertSame(0, $this->ageGapTotal($this->repository($tree)->ageGapDistribution()));
+    }
+
+    /**
+     * A death and the next wedding dated with the same year alone share their last
+     * day, so the wedding still follows the death.
+     */
+    #[Test]
+    public function remarriageIntervalCountsAWeddingInTheYearOfTheDeath(): void
+    {
+        $tree = $this->importGedcomTree(
+            'remarriage-same-year',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @W1@ INDI\n1 NAME Vera /Test/\n1 SEX F\n1 DEAT\n2 DATE 1830\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 MARR\n2 DATE 1820\n"
+            . "0 @F2@ FAM\n1 HUSB @H1@\n1 MARR\n2 DATE 1830\n0 TRLR\n",
+        );
+
+        $result = $this->repository($tree)->remarriageIntervalDistribution();
+
+        self::assertSame(1, $result['<6'] ?? null);
+        self::assertSame(1, array_sum($result));
     }
 
     /**

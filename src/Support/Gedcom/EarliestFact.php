@@ -36,7 +36,8 @@ final readonly class EarliestFact
     /**
      * The lower bound of the fact with the smallest minimum Julian day after
      * `$floor`, or null when no fact has a usable date after it. The date rules are
-     * those of the host, so a range with an unparsable bound is undated. Of several
+     * those of the host, so a range with an unparsable bound is undated and the lower
+     * bound of a range written in reverse order is the date written first. Of several
      * dates on that day {@see GregorianDate::replaces()} picks one.
      *
      * @param iterable<Fact> $facts The facts the viewer may see
