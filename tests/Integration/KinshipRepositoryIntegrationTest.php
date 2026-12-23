@@ -153,6 +153,94 @@ final class KinshipRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * An uncle marries his niece. Their child reaches the grandparents of the niece
+     * once through the uncle and once more, a generation earlier, through the niece.
+     */
+    #[Test]
+    public function anAncestorInTwoGenerationsCountsOnce(): void
+    {
+        $lines = [
+            '0 HEAD',
+            '1 CHAR UTF-8',
+            '0 @G@ INDI',
+            '1 FAMS @F1@',
+            '0 @H@ INDI',
+            '1 FAMS @F1@',
+            '0 @U@ INDI',
+            '1 FAMC @F1@',
+            '1 FAMS @F3@',
+            '0 @S@ INDI',
+            '1 FAMC @F1@',
+            '1 FAMS @F2@',
+            '0 @N@ INDI',
+            '1 FAMC @F2@',
+            '1 FAMS @F3@',
+            '0 @C@ INDI',
+            '1 FAMC @F3@',
+            '0 @F1@ FAM',
+            '1 HUSB @G@',
+            '1 WIFE @H@',
+            '1 CHIL @U@',
+            '1 CHIL @S@',
+            '0 @F2@ FAM',
+            '1 HUSB @S@',
+            '1 CHIL @N@',
+            '0 @F3@ FAM',
+            '1 HUSB @U@',
+            '1 WIFE @N@',
+            '1 CHIL @C@',
+            '0 TRLR',
+        ];
+
+        $repository   = $this->repository($this->importGedcomTree('kinship-uncle-niece', implode("\n", $lines) . "\n"));
+        $distribution = $repository->ancestorCountDistribution();
+
+        // The child has five known ancestors and the niece has three.
+        self::assertSame(2, $distribution['3–5'] ?? null);
+        self::assertSame(0, $distribution['6–8'] ?? null);
+
+        // Shares: child 1/4 + 3/16 + 2/32, niece 1/8 + 2/16, uncle and brother 1/4 each,
+        // together 1.25 for six individuals.
+        self::assertSame(0.2083, $repository->averagePedigreeCompleteness());
+    }
+
+    /**
+     * The youngest of a line of six people has five recorded ancestors, the walk ends
+     * after four generations.
+     */
+    #[Test]
+    public function theWalkEndsAfterFourGenerations(): void
+    {
+        $lines = ['0 HEAD', '1 CHAR UTF-8'];
+
+        for ($person = 1; $person <= 6; ++$person) {
+            $lines[] = '0 @P' . $person . '@ INDI';
+
+            if ($person > 1) {
+                $lines[] = '1 FAMC @F' . ($person - 1) . '@';
+            }
+
+            if ($person < 6) {
+                $lines[] = '1 FAMS @F' . $person . '@';
+            }
+        }
+
+        for ($family = 1; $family < 6; ++$family) {
+            $lines[] = '0 @F' . $family . '@ FAM';
+            $lines[] = '1 HUSB @P' . $family . '@';
+            $lines[] = '1 CHIL @P' . ($family + 1) . '@';
+        }
+
+        $lines[] = '0 TRLR';
+
+        $repository = $this->repository($this->importGedcomTree('kinship-line', implode("\n", $lines) . "\n"));
+
+        // Shares per generation 1/8, 1/16, 1/32 and 1/64, reached by five, four, three and
+        // two people, together 1.0 for six individuals.
+        self::assertSame(0.1667, $repository->averagePedigreeCompleteness());
+    }
+
+    /**
      * A tree without individuals has a completeness of zero and empty bars.
      */
     #[Test]
