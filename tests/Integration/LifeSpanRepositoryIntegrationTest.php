@@ -1523,7 +1523,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         for ($number = 1; $number <= 5; ++$number) {
             $people .= '0 @I' . $number . "@ INDI\n1 NAME A /T/\n1 SEX M\n"
-                . "1 BIRT\n2 DATE @#DJULIAN@ 19 DEC 1900\n1 BIRT\n2 DATE 1 JAN 1901\n"
+                . self::eventInBothCalendars('BIRT', 1901, true)
                 . "1 DEAT\n2 DATE 1 JAN 1951\n";
         }
 

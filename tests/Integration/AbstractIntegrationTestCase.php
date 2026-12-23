@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use Aura\Router\RouterContainer;
+use DOMDocument;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Contracts\UserInterface;
 use Fisharebest\Webtrees\DB;
@@ -44,6 +45,8 @@ use function basename;
 use function file_get_contents;
 use function getenv;
 use function http_build_query;
+use function libxml_clear_errors;
+use function libxml_use_internal_errors;
 use function preg_split;
 use function realpath;
 use function view;
@@ -516,6 +519,30 @@ abstract class AbstractIntegrationTestCase extends TestCase
         $gregorian = "1 {$tag}\n2 DATE 1 JAN {$year}\n" . $details;
 
         return $julianFirst ? ($julian . $gregorian) : ($gregorian . $julian);
+    }
+
+    /**
+     * Parse rendered markup into a document. The parser does not know the elements
+     * of HTML5, so its messages are dropped, and the error handling of libxml is
+     * the one of the caller afterwards.
+     *
+     * @param string $html The rendered markup, encoded as UTF-8
+     *
+     * @return DOMDocument The parsed document
+     */
+    final protected static function parseHtml(string $html): DOMDocument
+    {
+        $document = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+
+        try {
+            $document->loadHTML('<?xml encoding="UTF-8">' . $html);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+
+        return $document;
     }
 
     /**

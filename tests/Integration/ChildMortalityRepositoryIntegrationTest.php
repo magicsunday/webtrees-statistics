@@ -354,7 +354,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
 
         for ($number = 1; $number <= 5; ++$number) {
             $people .= '0 @I' . $number . "@ INDI\n1 NAME A /T/\n1 SEX M\n"
-                . "1 BIRT\n2 DATE @#DJULIAN@ 19 DEC 1900\n1 BIRT\n2 DATE 1 JAN 1901\n"
+                . self::eventInBothCalendars('BIRT', 1901, true)
                 . "1 DEAT\n2 DATE 2 JAN 1901\n";
         }
 
@@ -363,5 +363,27 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         $centuries = array_column((new ChildMortalityRepository($tree))->byBirthCentury(), 'century');
 
         self::assertSame([20], $centuries);
+    }
+
+    /**
+     * A century needs five children. One with four is left out.
+     */
+    #[Test]
+    public function byBirthCenturyLeavesOutACenturyOneChildBelowTheFloor(): void
+    {
+        $people = '';
+
+        foreach ([1750 => 4, 1850 => 5] as $year => $children) {
+            for ($number = 1; $number <= $children; ++$number) {
+                $people .= "0 @I{$year}{$number}@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n1 DEAT\n2 DATE 2 MAR {$year}\n";
+            }
+        }
+
+        $tree = $this->importGedcomTree('child-mortality-floor', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
+
+        self::assertSame(
+            [19],
+            array_column((new ChildMortalityRepository($tree))->byBirthCentury(), 'century'),
+        );
     }
 }

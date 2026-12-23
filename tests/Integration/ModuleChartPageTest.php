@@ -29,8 +29,6 @@ use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNorm
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
 
-use function libxml_clear_errors;
-use function libxml_use_internal_errors;
 use function realpath;
 use function trim;
 
@@ -96,8 +94,7 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Render the chart page and parse its markup into a document, keeping the
-     * libxml error handling of the caller untouched.
+     * Render the chart page and parse its markup into a document.
      *
      * @param Module $module The module whose chart action renders the page
      *
@@ -105,15 +102,7 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
      */
     private function renderChartDocument(Module $module): DOMDocument
     {
-        $html     = $this->renderChartPage($module);
-        $document = new DOMDocument();
-
-        $previousErrorHandling = libxml_use_internal_errors(true);
-        $document->loadHTML($html);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previousErrorHandling);
-
-        return $document;
+        return self::parseHtml($this->renderChartPage($module));
     }
 
     /**

@@ -34,6 +34,9 @@ use function str_replace;
 final class GedcomScannerTest extends TestCase
 {
     /**
+     * Record bodies with the event tags to look for and whether one of these events
+     * carries a date line.
+     *
      * @return iterable<string, array{0: string, 1: list<string>, 2: bool}>
      */
     public static function datedEventSamples(): iterable

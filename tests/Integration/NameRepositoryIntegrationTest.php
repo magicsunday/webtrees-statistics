@@ -312,6 +312,27 @@ final class NameRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A century needs ten pairs of one sex. With nine the card has nothing to show.
+     */
+    #[Test]
+    public function sameSexNamePassdownByCenturyIsEmptyBelowTheFloor(): void
+    {
+        $records = [];
+
+        for ($pair = 0; $pair < 9; ++$pair) {
+            $records[] = "0 @P{$pair}@ INDI\n1 NAME Johann /Last/\n1 SEX M\n1 FAMS @F{$pair}@\n";
+            $records[] = "0 @C{$pair}@ INDI\n1 NAME Johann /Last/\n1 SEX M\n1 BIRT\n2 DATE 1890\n1 FAMC @F{$pair}@\n";
+            $records[] = "0 @F{$pair}@ FAM\n1 HUSB @P{$pair}@\n1 CHIL @C{$pair}@\n";
+        }
+
+        $tree   = $this->importGedcomTree('passdown-below-floor', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $result = $this->repository($tree)->sameSexNamePassdownByCentury();
+
+        self::assertSame([], $result->categories);
+        self::assertSame([], $result->series);
+    }
+
+    /**
      * The passdown query deduplicates the two-row range encoding of a child's
      * birth. A son born `BET 1890 AND 1910` is stored as two `dates` rows, an
      * 1890 lower bound (19th century) and a 1910 upper bound (20th century).

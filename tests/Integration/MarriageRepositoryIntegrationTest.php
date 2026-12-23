@@ -696,8 +696,8 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      * one implausible 101-year span (F9). With the default top-3, the shortest
      * list is F10/F1/F2 ascending by days, the longest list is F5/F6/F7
      * descending by years (F9 is rejected by the 90-year plausibility cap). The
-     * end reason is the earliest terminating event — DIV wins only when it
-     * predates both spouse deaths (F1/F3/F7); F10 carries a DIV but the earlier
+     * end reason is the earliest terminating event. A divorce wins when it is not
+     * later than either spouse death (F1/F3/F7). F10 carries a DIV but the earlier
      * spouse death makes it a death.
      */
     #[Test]

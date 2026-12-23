@@ -368,8 +368,8 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * A decade whose marriages are all hidden from the viewer is not on the
-     * axis, neither as a rate nor as a gap at its end. The marriages of the
+     * A decade at the end of the axis whose marriages are all hidden from the
+     * viewer is left off, it shows neither a rate nor a gap. The marriages of the
      * 2010s are hidden as whole families, those of the 2020s as facts.
      */
     #[Test]
@@ -476,6 +476,10 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * The dates of the weddings and the divorces of a family with the rate they
+     * give. A divorce counts unless it is certainly earlier than every wedding, for
+     * each way to write a date on either side.
+     *
      * @return iterable<string, array{0: list<string>, 1: list<string>, 2: float}>
      */
     public static function divorcesNextToWeddings(): iterable
@@ -492,6 +496,9 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         yield 'after an earlier year' => [['1925'], ['AFT 1910'], 1.0];
         yield 'from an earlier year on' => [['1925'], ['FROM 1910'], 1.0];
         yield 'about an earlier year' => [['1925'], ['ABT 1924'], 1.0];
+        yield 'estimated in an earlier year' => [['1925'], ['EST 1924'], 1.0];
+        yield 'calculated for an earlier year' => [['1925'], ['CAL 1924'], 1.0];
+        yield 'interpreted as an earlier year' => [['1925'], ['INT 1924 (autumn)'], 1.0];
         yield 'range up to the year of the wedding' => [['1 JUN 1925'], ['BET 1908 AND 1925'], 1.0];
         yield 'wedding range from the year of the divorce on' => [['BET 1920 AND 1929'], ['1 JUN 1920'], 1.0];
         yield 'range with an unreadable end' => [['1925'], ['BET 1908 AND 32 FOO'], 1.0];
@@ -602,8 +609,9 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * More divorced families than one chunk holds are all counted, and the
-     * lookup leaves none of their records in the cache of the request.
+     * More divorced families than one chunk holds are all counted, also when their
+     * XREFs are plain numbers, and the lookup leaves none of their records in the
+     * cache of the request, neither of the first chunk nor of the last one.
      */
     #[Test]
     public function divorceRateByMarriageCohortCountsTheDivorcesOfEveryChunk(): void
@@ -611,9 +619,9 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
 
         foreach (range(1, VisibleFamily::CHUNK_SIZE + 1) as $number) {
-            $gedcom .= "0 @H{$number}@ INDI\n1 NAME H /Test/\n1 FAMS @F{$number}@\n1 DEAT Y\n"
-                . "0 @W{$number}@ INDI\n1 NAME W /Test/\n1 FAMS @F{$number}@\n1 DEAT Y\n"
-                . "0 @F{$number}@ FAM\n1 HUSB @H{$number}@\n1 WIFE @W{$number}@\n1 MARR\n2 DATE 1895\n1 DIV Y\n";
+            $gedcom .= "0 @H{$number}@ INDI\n1 NAME H /Test/\n1 FAMS @{$number}@\n1 DEAT Y\n"
+                . "0 @W{$number}@ INDI\n1 NAME W /Test/\n1 FAMS @{$number}@\n1 DEAT Y\n"
+                . "0 @{$number}@ FAM\n1 HUSB @H{$number}@\n1 WIFE @W{$number}@\n1 MARR\n2 DATE 1895\n1 DIV Y\n";
         }
 
         $tree = $this->importGedcomTree('divorce-chunks', $gedcom . "0 TRLR\n");
@@ -621,13 +629,17 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame([1890 => 1.0], $this->repository($tree)->divorceRateByMarriageCohort());
 
-        DB::connection()->flushQueryLog();
-        DB::connection()->enableQueryLog();
-        Registry::familyFactory()->make('F1', $tree);
+        // The families are read in the byte order of their XREFs or by number, so
+        // each of them is probed.
+        foreach (range(1, VisibleFamily::CHUNK_SIZE + 1) as $number) {
+            DB::connection()->flushQueryLog();
+            DB::connection()->enableQueryLog();
+            Registry::familyFactory()->make((string) $number, $tree);
 
-        self::assertNotSame([], DB::connection()->getQueryLog(), 'the family is not in the cache of the request');
+            self::assertNotSame([], DB::connection()->getQueryLog(), "the family {$number} is not in the cache of the request");
 
-        DB::connection()->disableQueryLog();
+            DB::connection()->disableQueryLog();
+        }
     }
 
     /**

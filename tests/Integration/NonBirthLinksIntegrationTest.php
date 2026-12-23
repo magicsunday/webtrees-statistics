@@ -67,9 +67,9 @@ final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Reported is a link of the child that states another pedigree than birth or
-     * a disproven status, and a family that only another event than the birth
-     * names, each only for the family it names.
+     * A link counts as no birth link when it states another pedigree than birth or
+     * a disproven status. So does a family that is named by an event other than the
+     * birth alone. Each statement concerns only the family it names.
      *
      * @param string                                 $facts    The level-1 facts of the child
      * @param array<string, array<int|string, true>> $expected The links that do not count
