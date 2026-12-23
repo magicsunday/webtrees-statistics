@@ -411,6 +411,23 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
+     * A member whose stored record has a line that the host rejects takes the own
+     * family out of the count, the other families still count.
+     */
+    #[Test]
+    public function aMalformedMemberRecordTakesOutItsFamilyAlone(): void
+    {
+        $tree = $this->importGedcomTree('sibling-deaths-malformed-member', self::families([2, 2, 3], '', ''));
+
+        DB::table('individuals')
+            ->where('i_file', '=', $tree->id())
+            ->where('i_id', '=', 'C21')
+            ->update(['i_gedcom' => "0 @C21@ INDI\n1 9FOO x\n1 FAMC @F2@"]);
+
+        self::assertSame([[1850, 4, 2]], $this->clusters($tree));
+    }
+
+    /**
      * A tree with more dated deaths than one block of records holds.
      */
     #[Test]

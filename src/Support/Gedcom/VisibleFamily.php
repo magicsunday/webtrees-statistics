@@ -150,13 +150,18 @@ final readonly class VisibleFamily
         );
 
         foreach ($rows as $row) {
-            $mapper($row);
+            try {
+                $mapper($row);
+            } catch (InvalidArgumentException) {
+                // The host builds the members with the family, so find() leaves it out.
+                continue;
+            }
         }
     }
 
     /**
      * The family of a row, or null when the viewer may not see the record or the
-     * host rejects its text.
+     * host rejects its text or the one of a member.
      *
      * @param Tree   $tree   The tree the family belongs to
      * @param string $xref   The XREF of the family
