@@ -43,9 +43,9 @@ use function strval;
 
 /**
  * Reads the families that the viewer may see once per request and hands their
- * dates to every marriage and divorce card. The host resolves a family together with its members,
- * so a second walk over the families of a large tree would cost as much as the
- * first one.
+ * dates to every marriage and divorce card. The host resolves a family together
+ * with its members, so a second walk over the families of a large tree would cost
+ * as much as the first one.
  *
  * The container creates one instance per request and hands it to every repository
  * that receives it. The dates stay in memory for the rest of the request. The
@@ -193,44 +193,60 @@ final class VisibleMarriageRepository
         $awaitsDeletion = $family->isPendingDeletion();
         $weddings       = $family->facts(['MARR'], ignore_deleted: !$awaitsDeletion);
         $divorces       = $family->facts(['DIV'], ignore_deleted: !$awaitsDeletion);
+        $husband        = $this->visibleSpouse($family, 'HUSB', $family->husband());
+        $wife           = $this->visibleSpouse($family, 'WIFE', $family->wife());
 
         return new VisibleCouple(
-            $this->partner($family, 'HUSB', $family->husband()),
-            $this->partner($family, 'WIFE', $family->wife()),
+            $this->partner($husband),
+            $this->partner($wife),
             $this->firstDate($family, $weddings),
             $this->lastDay($weddings),
             $this->firstDate($family, $divorces),
-            $this->marriage($family, $weddings, $divorces),
+            $this->marriage(
+                $family,
+                $weddings,
+                $divorces,
+                [$husband, $wife],
+            ),
         );
     }
 
     /**
-     * One partner of a visible family, or null when the family names none or the
-     * viewer may not see the link to the person.
+     * One spouse of a visible family, or null when the family names none or the
+     * viewer may not see the person or the link to the person.
      *
      * @param Family          $family The family
      * @param string          $tag    `HUSB` or `WIFE`
-     * @param Individual|null $spouse The person
+     * @param Individual|null $spouse The person whom the host names on that side
      *
-     * @return VisiblePartner|null The days of the person that the viewer may see
+     * @return Individual|null The person
      */
-    private function partner(
+    private function visibleSpouse(
         Family $family,
         string $tag,
         ?Individual $spouse,
-    ): ?VisiblePartner {
-        if (
-            (!$spouse instanceof Individual)
-            || !VisibleFamily::showsSpouse($family, $tag, $spouse->xref())
-        ) {
-            return null;
-        }
+    ): ?Individual {
+        return ($spouse instanceof Individual) && VisibleFamily::showsSpouse($family, $tag, $spouse->xref())
+            ? $spouse
+            : null;
+    }
 
-        return new VisiblePartner(
-            $spouse->xref(),
-            EarliestFact::date($spouse->facts(['BIRT'], ignore_deleted: true))?->minimumJulianDay(),
-            $this->lastDay($spouse->facts(['DEAT'], ignore_deleted: true)),
-        );
+    /**
+     * The days of a spouse that the viewer may see.
+     *
+     * @param Individual|null $spouse The visible spouse
+     *
+     * @return VisiblePartner|null The days, or null without a visible spouse
+     */
+    private function partner(?Individual $spouse): ?VisiblePartner
+    {
+        return $spouse instanceof Individual
+            ? new VisiblePartner(
+                $spouse->xref(),
+                EarliestFact::date($spouse->facts(['BIRT'], ignore_deleted: true))?->minimumJulianDay(),
+                $this->lastDay($spouse->facts(['DEAT'], ignore_deleted: true)),
+            )
+            : null;
     }
 
     /**
@@ -301,6 +317,7 @@ final class VisibleMarriageRepository
      * @param Family                $family           The family
      * @param Collection<int, Fact> $weddings         The visible weddings
      * @param Collection<int, Fact> $recordedDivorces The visible divorces
+     * @param list<Individual|null> $spouses          The visible spouses
      *
      * @return VisibleMarriage|null The marriage
      */
@@ -308,6 +325,7 @@ final class VisibleMarriageRepository
         Family $family,
         Collection $weddings,
         Collection $recordedDivorces,
+        array $spouses,
     ): ?VisibleMarriage {
         $year       = EarliestFact::year($weddings);
         $weddingDay = EarliestFact::date($weddings)?->minimumJulianDay();
@@ -333,7 +351,14 @@ final class VisibleMarriageRepository
         return new VisibleMarriage(
             $year,
             $divorced,
-            ($family->isPendingDeletion() || $endIsUnknown) ? null : $this->ending($family, $weddingDay, $divorceDay),
+            ($family->isPendingDeletion() || $endIsUnknown)
+                ? null
+                : $this->ending(
+                    $family,
+                    $spouses,
+                    $weddingDay,
+                    $divorceDay,
+                ),
         );
     }
 
@@ -400,22 +425,24 @@ final class VisibleMarriageRepository
      * wedding or with the death of a spouse after it, whichever is earlier, see
      * {@see spouseDeathDay()}. The divorce wins a tie.
      *
-     * @param Family   $family     The family
-     * @param int      $weddingDay The julian day of the wedding
-     * @param int|null $divorceDay The julian day of the first divorce that counts and dates after the wedding
+     * @param Family                $family     The family
+     * @param list<Individual|null> $spouses    The visible spouses
+     * @param int                   $weddingDay The julian day of the wedding
+     * @param int|null              $divorceDay The julian day of the first divorce that counts and dates after the wedding
      *
      * @return EndedMarriage|null The days of the marriage
      */
     private function ending(
         Family $family,
+        array $spouses,
         int $weddingDay,
         ?int $divorceDay,
     ): ?EndedMarriage {
         $endDay    = $divorceDay;
         $endReason = MarriageEndReason::Divorce;
 
-        foreach (['HUSB' => $family->husband(), 'WIFE' => $family->wife()] as $tag => $spouse) {
-            $deathDay = $this->spouseDeathDay($family, $tag, $spouse);
+        foreach ($spouses as $spouse) {
+            $deathDay = $this->spouseDeathDay($spouse);
 
             // A day on or before the wedding cannot end the marriage, and does not
             // make a later event of the same spouse eligible.
@@ -435,33 +462,20 @@ final class VisibleMarriageRepository
     }
 
     /**
-     * The day of the visible death of a spouse, or null when the viewer may not
-     * see the spouse, the link to the spouse or a date. Without a dated death the
-     * burial counts, otherwise the cremation. Of several events of one kind the
-     * first one listed with a valid date counts. This is the date of death on the
-     * webtrees pages, see {@see Individual::getDeathDate()}.
+     * The day of the visible death of a spouse, or null without a visible spouse or
+     * date. Without a dated death the burial counts, otherwise the cremation. Of
+     * several events of one kind the first one listed with a valid date counts. This
+     * is the date of death on the webtrees pages, see
+     * {@see Individual::getDeathDate()}.
      *
-     * @param Family          $family The family of the spouse
-     * @param string          $tag    `HUSB` or `WIFE`
-     * @param Individual|null $spouse The spouse
+     * @param Individual|null $spouse The visible spouse
      *
      * @return int|null The julian day of the death, burial or cremation
      */
-    private function spouseDeathDay(
-        Family $family,
-        string $tag,
-        ?Individual $spouse,
-    ): ?int {
-        if (!$spouse instanceof Individual) {
-            return null;
-        }
+    private function spouseDeathDay(?Individual $spouse): ?int
+    {
+        $death = $spouse?->getDeathDate();
 
-        if (!VisibleFamily::showsSpouse($family, $tag, $spouse->xref())) {
-            return null;
-        }
-
-        $death = $spouse->getDeathDate();
-
-        return $death->isOK() ? $death->minimumJulianDay() : null;
+        return ($death instanceof Date) && $death->isOK() ? $death->minimumJulianDay() : null;
     }
 }
