@@ -487,8 +487,14 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         yield 'earlier range' => [['1925'], ['BET 1908 AND 1910'], 0.0];
         yield 'earlier period' => [['1925'], ['FROM 1908 TO 1910'], 0.0];
         yield 'before an earlier year' => [['1925'], ['BEF 1910'], 0.0];
+        yield 'before the year of the wedding' => [['1925'], ['BEF 1925'], 0.0];
+        yield 'before the day after the wedding' => [['31 DEC 1925'], ['BEF 1926'], 1.0];
+        yield 'up to the year of the wedding' => [['1 JUN 1925'], ['TO 1925'], 1.0];
         yield 'up to an earlier year' => [['1925'], ['TO 1910'], 0.0];
         yield 'wedding after a later year' => [['AFT 1925'], ['1910'], 0.0];
+        yield 'wedding after the year of the divorce' => [['AFT 1925'], ['1925'], 0.0];
+        yield 'wedding after the day before the divorce' => [['AFT 1924'], ['1 JAN 1925'], 1.0];
+        yield 'wedding from the year of the divorce on' => [['FROM 1925'], ['1 JUN 1925'], 1.0];
         yield 'wedding from a later year on' => [['FROM 1925'], ['1910'], 0.0];
         yield 'wedding in a later range' => [['BET 1925 AND 1926'], ['1910'], 0.0];
         yield 'within the year of the wedding' => [['1925'], ['15 JUN 1925'], 1.0];

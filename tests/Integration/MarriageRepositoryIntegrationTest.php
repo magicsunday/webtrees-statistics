@@ -876,7 +876,8 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      * 1 JAN 1900 except F4 (1960) and F12 (1910).
      *  - F1 has a visible undated divorce, a confidential one in 1910 and a
      *    visible dated divorce in 1920. An undated visible divorce does not
-     *    exclude the marriage when another visible divorce has a date.
+     *    exclude the marriage when another visible divorce is dated after the
+     *    wedding.
      *  - F2 has a visible undated divorce and a confidential one in 1905.
      *  - F3 ends at the confidential death of the husband in 1930, the wife died
      *    in 1940.

@@ -84,6 +84,68 @@ final class VisibleMarriageRepositoryIntegrationTest extends AbstractIntegration
     }
 
     /**
+     * A marriage that counts as divorced ends with the first of the divorces that
+     * count and date after the wedding, or with an earlier death. Without such a
+     * divorce its end is unknown, and the death does not end it. A divorce that is
+     * certainly earlier than the wedding neither counts nor ends the marriage. The
+     * husband dies in 1950 in every case.
+     *
+     * @param list<string>           $divorces The dates of the divorces, an empty one for a divorce without a date
+     * @param bool                   $divorced Whether the marriage counts as divorced
+     * @param MarriageEndReason|null $reason   What ends the marriage, null for an unknown end
+     * @param string                 $wedding  The date of the wedding
+     */
+    #[Test]
+    #[DataProvider('divorcesNextToADeath')]
+    public function theDivorceDatesDecideWhatEndsTheMarriage(
+        array $divorces,
+        bool $divorced,
+        ?MarriageEndReason $reason,
+        string $wedding = '1925',
+    ): void {
+        $events = '';
+
+        foreach ($divorces as $date) {
+            $events .= "1 DIV\n" . ($date === '' ? '' : "2 DATE {$date}\n");
+        }
+
+        $marriages = (new VisibleMarriageRepository($this->importGedcomTree(
+            'marriage-open-order',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 DEAT\n2 DATE 1950\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 DATE {$wedding}\n{$events}0 TRLR\n",
+        )))->all();
+
+        self::assertCount(1, $marriages);
+        self::assertSame($divorced, $marriages[0]->divorced);
+        self::assertSame($reason, $marriages[0]->ended?->endReason);
+    }
+
+    /**
+     * The dates of the divorces of a couple with the result and the date of the
+     * wedding when it is not 1925.
+     *
+     * @return iterable<string, array{0: list<string>, 1: bool, 2: MarriageEndReason|null, 3?: string}>
+     */
+    public static function divorcesNextToADeath(): iterable
+    {
+        yield 'no divorce' => [[], false, MarriageEndReason::Death];
+        yield 'before the year of the wedding' => [['BEF 1925'], false, MarriageEndReason::Death];
+        yield 'the year of the wedding' => [['1925'], true, null];
+        yield 'after an earlier year' => [['AFT 1910'], true, null];
+        yield 'no date' => [[''], true, null];
+        yield 'an earlier year' => [['1910'], false, MarriageEndReason::Death];
+        yield 'an earlier year and no date' => [['1910', ''], true, null];
+        yield 'the year of the wedding and a later one' => [['1925', '1930'], true, MarriageEndReason::Divorce];
+        yield 'a day in the year of the wedding' => [['15 JUN 1925'], true, MarriageEndReason::Divorce];
+        yield 'before a later year' => [['BEF 1930'], true, MarriageEndReason::Divorce];
+        yield 'the year of the death' => [['1950'], true, MarriageEndReason::Divorce];
+        yield 'a day in the year before the wedding' => [['15 JUN 1925'], false, MarriageEndReason::Death, 'AFT 1925'];
+        yield 'a day in the year before the wedding and a year after the death' => [['15 JUN 1925', '1960'], true, MarriageEndReason::Death, 'AFT 1925'];
+        yield 'a day in the year before the wedding and no date' => [['15 JUN 1925', ''], true, null, 'AFT 1925'];
+        yield 'a later year and no date' => [['1930', ''], true, MarriageEndReason::Divorce];
+    }
+
+    /**
      * A family whose whole record awaits deletion keeps its wedding until the
      * change is approved, but its marriage has no end.
      */
