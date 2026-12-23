@@ -18,7 +18,6 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\DivorceRepository;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -50,7 +49,7 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
      */
     private function repository(Tree $tree): DivorceRepository
     {
-        return new DivorceRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
+        return new DivorceRepository(new VisibleMarriageRepository($tree));
     }
 
     /**
@@ -669,5 +668,52 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         $tree = $this->importGedcomTree('divorce-both-calendars', $gedcom . "0 TRLR\n");
 
         self::assertSame([1910 => 0.0], $this->repository($tree)->divorceRateByMarriageCohort());
+    }
+
+    /**
+     * A divorce counts without a date of the wedding and without the birth of the
+     * husband.
+     */
+    #[Test]
+    public function aDivorceWithoutADatedWeddingCounts(): void
+    {
+        $repository = $this->repository($this->divorcedCouple('', "1 BIRT\n2 DATE 1806\n"));
+
+        self::assertSame([19 => 1], $repository->divorcesByCentury());
+        self::assertSame(['SEP' => 1], $repository->divorcesByMonth());
+        self::assertSame(0, array_sum($repository->ageAtDivorceDistribution('M')));
+        self::assertSame(1, $repository->ageAtDivorceDistribution('F')['30–39'] ?? null);
+    }
+
+    /**
+     * A divorce dated before the birth of a partner is a wrong date and gives no
+     * age.
+     */
+    #[Test]
+    public function aDivorceBeforeTheBirthGivesNoAge(): void
+    {
+        $repository = $this->repository($this->divorcedCouple("1 BIRT\n2 DATE 1860\n", "1 BIRT\n2 DATE 1806\n"));
+
+        self::assertSame(0, array_sum($repository->ageAtDivorceDistribution('M')));
+        self::assertSame(1, array_sum($repository->ageAtDivorceDistribution('F')));
+    }
+
+    /**
+     * Import one couple that divorced in September 1845 and has no recorded wedding.
+     *
+     * @param string $husband The event lines of the husband
+     * @param string $wife    The event lines of the wife
+     *
+     * @return Tree The imported tree
+     */
+    private function divorcedCouple(string $husband, string $wife): Tree
+    {
+        return $this->importGedcomTree(
+            'divorce-without-wedding',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n" . $husband . "1 FAMS @F1@\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n" . $wife . "1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 DIV\n2 DATE SEP 1845\n0 TRLR\n",
+        );
     }
 }

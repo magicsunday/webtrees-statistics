@@ -62,9 +62,7 @@ final class DateAggregateTest extends TestCase
     }
 
     /**
-     * `DateAggregate::max()` renders `MAX(prefix_alias.column) AS as`. Used by
-     * widowhoodYearsDistribution to pick the upper-bound DEAT julian day in
-     * line with webtrees core's maximum-possible-lifespan convention.
+     * `DateAggregate::max()` renders `MAX(prefix_alias.column) AS as`.
      */
     #[Test]
     public function maxRendersPrefixedMaxExpression(): void

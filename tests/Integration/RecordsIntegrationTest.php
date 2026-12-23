@@ -149,12 +149,12 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->importFixtureTree('records.ged');
 
-        $longest = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->longestMarriageRecord();
+        $longest = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->longestMarriageRecord();
         self::assertNotNull($longest);
         self::assertSame('F1', $longest->family->xref());
         self::assertSame(55, $longest->durationYears);
 
-        $shortest = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->shortestMarriageRecord();
+        $shortest = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->shortestMarriageRecord();
         self::assertNotNull($shortest);
         self::assertSame('F3', $shortest->family->xref());
         self::assertSame(95, $shortest->durationDays);
@@ -170,7 +170,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function longestMarriageFallsBackPastAnImplausibleSpan(): void
     {
         $tree   = $this->importFixtureTree('record-implausible-marriage-duration.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->longestMarriageRecord();
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->longestMarriageRecord();
 
         self::assertNotNull($record);
         self::assertSame('F1', $record->family->xref());
@@ -187,7 +187,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function marriageDurationRecordsBreakTieByLowestXref(): void
     {
         $tree = $this->importFixtureTree('record-tie-marriage-duration.ged');
-        $repo = new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
+        $repo = new MarriageRepository($tree, new VisibleMarriageRepository($tree));
 
         $longest = $repo->longestMarriageRecord();
         self::assertNotNull($longest);
@@ -295,7 +295,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function mostSpousesPicksThePolygamist(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->mostSpousesRecord();
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->mostSpousesRecord();
 
         self::assertNotNull($record);
         self::assertSame('I18', $record->individual->xref());
@@ -313,7 +313,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function mostSpousesRecordBreaksTieByLowestXref(): void
     {
         $tree   = $this->importFixtureTree('record-tie-spouses-children.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->mostSpousesRecord();
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->mostSpousesRecord();
 
         self::assertNotNull($record);
         self::assertSame('M1', $record->individual->xref());
@@ -346,7 +346,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function youngestHusbandAtMarriagePicksTheTwentyFiveYearOld(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->youngestSpouseAtMarriageRecord('M');
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->youngestSpouseAtMarriageRecord('M');
 
         self::assertNotNull($record);
         self::assertSame('I3', $record->individual->xref());
@@ -362,7 +362,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestHusbandAtMarriagePicksTheThirtyYearOld(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->oldestSpouseAtMarriageRecord('M');
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->oldestSpouseAtMarriageRecord('M');
 
         self::assertNotNull($record);
         self::assertSame('I5', $record->individual->xref());
@@ -376,7 +376,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function youngestWifeAtMarriagePicksTheTwentyYearOld(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->youngestSpouseAtMarriageRecord('F');
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->youngestSpouseAtMarriageRecord('F');
 
         self::assertNotNull($record);
         self::assertSame('I4', $record->individual->xref());
@@ -390,7 +390,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestWifeAtMarriagePicksTheTwentyFiveYearOld(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->oldestSpouseAtMarriageRecord('F');
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->oldestSpouseAtMarriageRecord('F');
 
         self::assertNotNull($record);
         self::assertSame('I6', $record->individual->xref());
@@ -410,7 +410,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestHusbandRecordIgnoresRangedMarriageUpperBound(): void
     {
         $tree   = $this->importFixtureTree('spouse-record-ranged-marriage.ged');
-        $record = (new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree)))->oldestSpouseAtMarriageRecord('M');
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->oldestSpouseAtMarriageRecord('M');
 
         self::assertNotNull($record);
         self::assertSame('I1', $record->individual->xref(), 'The ranged marriage must not invent a 60-year-old husband');

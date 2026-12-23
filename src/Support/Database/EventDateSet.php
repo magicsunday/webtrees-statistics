@@ -51,6 +51,34 @@ final readonly class EventDateSet
     }
 
     /**
+     * Collect single dates into a set.
+     *
+     * @param iterable<EventDate> $dates The dates, one per record
+     *
+     * @return self The set
+     */
+    public static function fromDates(iterable $dates): self
+    {
+        $ids        = [];
+        $types      = [];
+        $years      = [];
+        $months     = [];
+        $days       = [];
+        $julianDays = [];
+
+        foreach ($dates as $date) {
+            $ids[]        = $date->id;
+            $types[]      = $date->type;
+            $years[]      = $date->year;
+            $months[]     = $date->month;
+            $days[]       = $date->day;
+            $julianDays[] = $date->julianDay;
+        }
+
+        return new self($ids, $types, $years, $months, $days, $julianDays);
+    }
+
+    /**
      * The dates one after the other, as a short-lived object each, so the lists
      * stay the only thing that a large tree keeps in memory.
      *

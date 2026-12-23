@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Fisharebest\Webtrees\Date;
+use Fisharebest\Webtrees\Date\AbstractCalendarDate;
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Individual;
@@ -20,25 +21,34 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\EndedMarriage;
+use MagicSunday\Webtrees\Statistic\Model\Marriage\VisibleCouple;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\VisibleMarriage;
+use MagicSunday\Webtrees\Statistic\Model\Marriage\VisiblePartner;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
+use MagicSunday\Webtrees\Statistic\Support\Database\EventDate;
+use MagicSunday\Webtrees\Statistic\Support\Database\EventDateSet;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
+use function array_column;
+use function array_filter;
+use function array_keys;
+use function array_map;
 use function in_array;
 use function max;
 use function min;
+use function strval;
 
 /**
- * Reads the marriages that the viewer may see once per request and hands them to
- * every card that needs them. The host resolves a family together with its members,
+ * Reads the families that the viewer may see once per request and hands their
+ * dates to every marriage and divorce card. The host resolves a family together with its members,
  * so a second walk over the families of a large tree would cost as much as the
  * first one.
  *
  * The container creates one instance per request and hands it to every repository
- * that receives it. The marriages stay in memory for the rest of the request. The
+ * that receives it. The dates stay in memory for the rest of the request. The
  * family records stay only for a viewer to whom relationship privacy applies, see
  * {@see VisibleFamily::withinScope()}.
  *
@@ -49,11 +59,11 @@ use function min;
 final class VisibleMarriageRepository
 {
     /**
-     * The marriages, null until they are read.
+     * The couples, null until they are read.
      *
-     * @var list<VisibleMarriage>|null
+     * @var list<VisibleCouple>|null
      */
-    private ?array $marriages = null;
+    private ?array $couples = null;
 
     /**
      * @param Tree $tree The tree whose marriages to read
@@ -64,34 +74,52 @@ final class VisibleMarriageRepository
     }
 
     /**
-     * Every family that the viewer may see with a visible marriage fact that
-     * carries a usable date. The date index holds no privacy check, so it only
-     * narrows the families to read. A date that only a change awaiting approval
-     * adds does not bring a family in.
+     * Every family that the viewer may see and that can hold a date for one of the
+     * cards, which is a wedding, a divorce, the births of both partners or the
+     * deaths of both partners. A date that the viewer may not see is missing from
+     * the couple. The date index holds no privacy check, so it only narrows the
+     * families to read. A date that only a change awaiting approval adds does not
+     * bring a family in.
+     *
+     * @return list<VisibleCouple>
+     */
+    public function couples(): array
+    {
+        return $this->couples ??= VisibleFamily::collect($this->tree, $this->candidates(), $this->couple(...));
+    }
+
+    /**
+     * Every marriage that the viewer may see with a usable date of the wedding.
      *
      * @return list<VisibleMarriage>
      */
     public function all(): array
     {
-        if ($this->marriages !== null) {
-            return $this->marriages;
+        $marriages = [];
+
+        foreach ($this->couples() as $couple) {
+            if ($couple->marriage instanceof VisibleMarriage) {
+                $marriages[] = $couple->marriage;
+            }
         }
 
-        $rows = TreeScope::table($this->tree, 'families')
-            ->join('dates AS marr', static function (JoinClause $join): void {
-                DateJoin::on($join, 'marr', 'f_file', 'f_id', 'MARR');
-            })
-            ->distinct()
-            ->select(['families.f_id AS xref'])
-            ->get();
+        return $marriages;
+    }
 
-        $xrefs = [];
+    /**
+     * The earliest visible wedding of each family.
+     */
+    public function weddings(): EventDateSet
+    {
+        return EventDateSet::fromDates(array_filter(array_column($this->couples(), 'wedding')));
+    }
 
-        foreach ($rows as $row) {
-            $xrefs[] = RowCast::string($row, 'xref');
-        }
-
-        return $this->marriages = VisibleFamily::collect($this->tree, $xrefs, $this->marriage(...));
+    /**
+     * The earliest visible divorce of each family.
+     */
+    public function divorces(): EventDateSet
+    {
+        return EventDateSet::fromDates(array_filter(array_column($this->couples(), 'divorce')));
     }
 
     /**
@@ -113,22 +141,176 @@ final class VisibleMarriageRepository
     }
 
     /**
-     * The marriage of one visible family, or null when no visible marriage fact
-     * carries a usable date. The earliest one is the wedding. A fact that a pending
-     * change removes does not count. When the whole record awaits deletion, its
-     * facts count for the year and the divorce until the change is approved, and
-     * the marriage has no end.
+     * The XREFs of the families that {@see couples()} has to read.
+     *
+     * @return list<string>
+     */
+    private function candidates(): array
+    {
+        $queries = [
+            TreeScope::table($this->tree, 'families')
+                ->join('dates AS event', static function (JoinClause $join): void {
+                    $join
+                        ->on('event.d_file', '=', 'f_file')
+                        ->on('event.d_gid', '=', 'f_id')
+                        ->whereIn('event.d_fact', ['MARR', 'DIV'])
+                        ->where('event.d_julianday1', '<>', 0);
+                }),
+        ];
+
+        foreach (['BIRT', 'DEAT'] as $fact) {
+            $queries[] = TreeScope::table($this->tree, 'families')
+                ->join('dates AS husband', static function (JoinClause $join) use ($fact): void {
+                    DateJoin::on($join, 'husband', 'f_file', 'f_husb', $fact);
+                })
+                ->join('dates AS wife', static function (JoinClause $join) use ($fact): void {
+                    DateJoin::on($join, 'wife', 'f_file', 'f_wife', $fact);
+                });
+        }
+
+        $xrefs = [];
+
+        foreach ($queries as $query) {
+            foreach ($query->distinct()->select(['families.f_id AS xref'])->get() as $row) {
+                $xrefs[RowCast::string($row, 'xref')] = true;
+            }
+        }
+
+        return array_map(strval(...), array_keys($xrefs));
+    }
+
+    /**
+     * The dates of one visible family. A fact that a pending change removes does
+     * not count. When the whole record awaits deletion, its facts count until the
+     * change is approved.
      *
      * @param Family $family The family
      *
-     * @return VisibleMarriage|null The marriage
+     * @return VisibleCouple The dates that the viewer may see
      */
-    private function marriage(Family $family): ?VisibleMarriage
+    private function couple(Family $family): VisibleCouple
     {
         $awaitsDeletion = $family->isPendingDeletion();
         $weddings       = $family->facts(['MARR'], ignore_deleted: !$awaitsDeletion);
-        $year           = EarliestFact::year($weddings);
-        $weddingDay     = EarliestFact::date($weddings)?->minimumJulianDay();
+        $divorces       = $family->facts(['DIV'], ignore_deleted: !$awaitsDeletion);
+
+        return new VisibleCouple(
+            $this->partner($family, 'HUSB', $family->husband()),
+            $this->partner($family, 'WIFE', $family->wife()),
+            $this->firstDate($family, $weddings),
+            $this->lastDay($weddings),
+            $this->firstDate($family, $divorces),
+            $this->marriage($family, $weddings, $divorces),
+        );
+    }
+
+    /**
+     * One partner of a visible family, or null when the family names none or the
+     * viewer may not see the link to the person.
+     *
+     * @param Family          $family The family
+     * @param string          $tag    `HUSB` or `WIFE`
+     * @param Individual|null $spouse The person
+     *
+     * @return VisiblePartner|null The days of the person that the viewer may see
+     */
+    private function partner(
+        Family $family,
+        string $tag,
+        ?Individual $spouse,
+    ): ?VisiblePartner {
+        if (
+            (!$spouse instanceof Individual)
+            || !VisibleFamily::showsSpouse($family, $tag, $spouse->xref())
+        ) {
+            return null;
+        }
+
+        return new VisiblePartner(
+            $spouse->xref(),
+            EarliestFact::date($spouse->facts(['BIRT'], ignore_deleted: true))?->minimumJulianDay(),
+            $this->lastDay($spouse->facts(['DEAT'], ignore_deleted: true)),
+        );
+    }
+
+    /**
+     * The earliest date of the facts of a family.
+     *
+     * @param Family                $family The family
+     * @param Collection<int, Fact> $facts  The facts that the viewer may see
+     *
+     * @return EventDate|null The lower bound of the date
+     */
+    private function firstDate(Family $family, Collection $facts): ?EventDate
+    {
+        $date = EarliestFact::date($facts);
+
+        return $date instanceof AbstractCalendarDate
+            ? new EventDate(
+                $family->xref(),
+                $date->format('%@'),
+                $date->year,
+                $date->month,
+                $date->day,
+                $date->minimumJulianDay(),
+            )
+            : null;
+    }
+
+    /**
+     * The last day that the dates of the facts name.
+     *
+     * @param Collection<int, Fact> $facts The facts that the viewer may see
+     *
+     * @return int|null The Julian day
+     */
+    private function lastDay(Collection $facts): ?int
+    {
+        $lastDay = null;
+
+        foreach ($facts as $fact) {
+            if ($fact->date()->isOK()) {
+                $lastDay = max($lastDay ?? 0, $this->endOf($fact->date()));
+            }
+        }
+
+        return $lastDay;
+    }
+
+    /**
+     * The last day that a date names. The host takes the bounds of a range in the
+     * order they are written, so the later one is picked here.
+     *
+     * @param Date $date The date
+     *
+     * @return int The Julian day
+     */
+    private function endOf(Date $date): int
+    {
+        return max(
+            $date->minimumDate()->maximumJulianDay(),
+            $date->maximumDate()->maximumJulianDay(),
+        );
+    }
+
+    /**
+     * The course of the marriage of one visible family, or null when no visible
+     * marriage fact carries a usable date. The earliest one is the wedding. A
+     * family that awaits deletion has no end.
+     *
+     * @param Family                $family           The family
+     * @param Collection<int, Fact> $weddings         The visible weddings
+     * @param Collection<int, Fact> $recordedDivorces The visible divorces
+     *
+     * @return VisibleMarriage|null The marriage
+     */
+    private function marriage(
+        Family $family,
+        Collection $weddings,
+        Collection $recordedDivorces,
+    ): ?VisibleMarriage {
+        $year       = EarliestFact::year($weddings);
+        $weddingDay = EarliestFact::date($weddings)?->minimumJulianDay();
 
         if (
             ($year === null)
@@ -137,11 +319,7 @@ final class VisibleMarriageRepository
             return null;
         }
 
-        $divorces = $this->countingDivorces(
-            $weddings,
-            $family->facts(['DIV'], ignore_deleted: !$awaitsDeletion),
-        );
-
+        $divorces = $this->countingDivorces($weddings, $recordedDivorces);
         $divorced = $divorces->isNotEmpty();
 
         // A divorce that counts but does not date after the wedding day, such as
@@ -155,7 +333,7 @@ final class VisibleMarriageRepository
         return new VisibleMarriage(
             $year,
             $divorced,
-            ($awaitsDeletion || $endIsUnknown) ? null : $this->ending($family, $weddingDay, $divorceDay),
+            ($family->isPendingDeletion() || $endIsUnknown) ? null : $this->ending($family, $weddingDay, $divorceDay),
         );
     }
 
@@ -204,10 +382,7 @@ final class VisibleMarriageRepository
 
         $end = $first->qual1 === 'BEF'
             ? $first->minimumJulianDay() - 1
-            : max(
-                $first->minimumDate()->maximumJulianDay(),
-                $first->maximumDate()->maximumJulianDay(),
-            );
+            : $this->endOf($first);
 
         $start = $second->qual1 === 'AFT'
             ? $second->maximumJulianDay() + 1

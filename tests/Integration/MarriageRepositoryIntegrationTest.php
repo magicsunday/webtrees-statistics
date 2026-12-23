@@ -18,7 +18,6 @@ use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
@@ -34,8 +33,6 @@ use function count;
 use function implode;
 use function max;
 use function str_contains;
-use function strpos;
-use function substr;
 
 /**
  * End-to-end test of {@see MarriageRepository} against a curated fixture
@@ -70,7 +67,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      */
     private function repository(Tree $tree): MarriageRepository
     {
-        return new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
+        return new MarriageRepository($tree, new VisibleMarriageRepository($tree));
     }
 
     /**
@@ -350,59 +347,6 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             array_sum($result),
             'Divorce-remarriage, never-remarried widow, and remarriage-before-death add nothing',
         );
-    }
-
-    /**
-     * Regression guard for GH-126: the marriage-collapse query underlying
-     * {@see MarriageRepository::remarriageIntervalDistribution()} selects the
-     * non-aggregated `f_husb` / `f_wife` spouse columns alongside a `MAX()`
-     * aggregate, so both spouse columns must appear in the GROUP BY clause.
-     * SQLite tolerates a bare non-aggregated column, but MySQL and MariaDB
-     * reject it under `ONLY_FULL_GROUP_BY` (default since MySQL 5.7 / MariaDB
-     * 10.5) — which crashed the Family tab in production. The query itself
-     * still runs on SQLite, so the guard inspects the compiled SQL to fail
-     * here too rather than only on a live MySQL instance.
-     */
-    #[Test]
-    public function remarriageIntervalQueryGroupsBySelectedSpouseColumns(): void
-    {
-        $tree = $this->importFixtureTree('remarriage-interval.ged');
-
-        DB::connection()->enableQueryLog();
-
-        try {
-            $this->repository($tree)->remarriageIntervalDistribution();
-        } finally {
-            $queries = DB::connection()->getQueryLog();
-            DB::connection()->disableQueryLog();
-        }
-
-        $spouseQuery = '';
-
-        foreach ($queries as $query) {
-            $sql = $query['query'];
-
-            if (str_contains($sql, 'f_husb') && str_contains($sql, 'group by')) {
-                $spouseQuery = $sql;
-
-                break;
-            }
-        }
-
-        self::assertNotSame('', $spouseQuery, 'Marriage-collapse query selecting f_husb not found in the query log');
-
-        // Slice from the GROUP BY keyword onward so the spouse columns in the
-        // SELECT list cannot satisfy the assertions — without the offset guard
-        // a missing `group by` token would fold the whole statement back in and
-        // turn this regression check into a tautology.
-        $groupByPosition = strpos($spouseQuery, 'group by');
-
-        self::assertNotFalse($groupByPosition, 'Compiled SQL has no GROUP BY clause');
-
-        $groupBy = substr($spouseQuery, $groupByPosition);
-
-        self::assertStringContainsString('f_husb', $groupBy, 'f_husb must appear in GROUP BY for ONLY_FULL_GROUP_BY compliance');
-        self::assertStringContainsString('f_wife', $groupBy, 'f_wife must appear in GROUP BY for ONLY_FULL_GROUP_BY compliance');
     }
 
     /**
@@ -1167,5 +1111,134 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $this->addPendingChange($tree, $xref, $accepted, $pending);
 
         return $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years');
+    }
+
+    /**
+     * Import one couple without further records.
+     *
+     * @param string $husband The event lines of the husband
+     * @param string $wife    The event lines of the wife
+     * @param string $family  The event lines of the family
+     *
+     * @return Tree The imported tree
+     */
+    private function couple(
+        string $husband,
+        string $wife,
+        string $family = '',
+    ): Tree {
+        return $this->importGedcomTree(
+            'single-couple',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n" . $husband . "1 FAMS @F1@\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n" . $wife . "1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n" . $family . "0 TRLR\n",
+        );
+    }
+
+    /**
+     * The widowhood needs no wedding and no births. Of two recorded deaths of the
+     * husband the later one counts, also when it is listed first, so the wife
+     * outlived him by two years and not by twelve.
+     */
+    #[Test]
+    public function widowhoodYearsDistributionTakesTheLastRecordedDeath(): void
+    {
+        $tree = $this->couple(
+            "1 DEAT\n2 DATE 1 JAN 1860\n1 DEAT\n2 DATE 1 JAN 1850\n",
+            "1 DEAT\n2 DATE 1 JAN 1862\n",
+        );
+
+        $result = $this->repository($tree)->widowhoodYearsDistribution();
+
+        self::assertSame(1, $result['0–4'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
+     * A death without a date gives no widowhood.
+     */
+    #[Test]
+    public function widowhoodYearsDistributionLeavesOutAnUndatedDeath(): void
+    {
+        $tree = $this->couple(
+            "1 BIRT\n2 DATE 1800\n1 DEAT Y\n",
+            "1 BIRT\n2 DATE 1806\n1 DEAT\n2 DATE 1862\n",
+        );
+
+        self::assertSame(0, array_sum($this->repository($tree)->widowhoodYearsDistribution()));
+    }
+
+    /**
+     * A wedding dated before the birth of the husband is a wrong date, so it gives
+     * no age and no record.
+     */
+    #[Test]
+    public function aWeddingBeforeTheBirthGivesNoAge(): void
+    {
+        $tree       = $this->couple("1 BIRT\n2 DATE 1850\n", "1 BIRT\n2 DATE 1800\n", "1 MARR\n2 DATE 1830\n");
+        $repository = $this->repository($tree);
+
+        self::assertSame(0, array_sum($repository->ageAtMarriageDistribution('M')));
+        self::assertSame(1, array_sum($repository->ageAtMarriageDistribution('F')));
+        self::assertNull($repository->oldestSpouseAtMarriageRecord('M'));
+        self::assertNotNull($repository->oldestSpouseAtMarriageRecord('F'));
+    }
+
+    /**
+     * The marriages of a person are paired in the order of their dates, whatever
+     * the order of the records, and an imprecise wedding counts with its last day.
+     * The first wife died in January 1830 and the second wedding took place by
+     * December.
+     */
+    #[Test]
+    public function remarriageIntervalPairsTheMarriagesByDate(): void
+    {
+        $tree = $this->importGedcomTree(
+            'remarriage-order',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n1 FAMS @F1@\n"
+            . "0 @W2@ INDI\n1 NAME Vera /Test/\n1 SEX F\n1 DEAT\n2 DATE 1 JAN 1830\n1 FAMS @F2@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 MARR\n2 DATE BET 10 JAN 1830 AND 10 DEC 1830\n"
+            . "0 @F2@ FAM\n1 HUSB @H1@\n1 WIFE @W2@\n1 MARR\n2 DATE 1 JAN 1820\n0 TRLR\n",
+        );
+
+        $result = $this->repository($tree)->remarriageIntervalDistribution();
+
+        self::assertSame(1, $result['6–11'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
+     * A birth, a death or a family link that a pending change replaces or removes
+     * does not count for a viewer who sees the pending record. The husband is 20 and
+     * not 30 at the wedding, the wife died five years before him and not twenty, and
+     * he keeps one of his two families.
+     */
+    #[Test]
+    public function aFactThatAPendingChangeRemovesDoesNotCount(): void
+    {
+        $person   = "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n";
+        $accepted = $person . "1 BIRT\n2 DATE 1 JAN 1800\n1 DEAT\n2 DATE 1 JAN 1870\n1 FAMS @F1@\n1 FAMS @F2@";
+        $pending  = $person . "1 BIRT\n2 DATE 1 JAN 1810\n1 DEAT\n2 DATE 1 JAN 1855\n1 FAMS @F1@";
+
+        $tree = $this->importGedcomTree(
+            'marriage-pending-person',
+            "0 HEAD\n1 CHAR UTF-8\n" . $accepted . "\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n1 DEAT\n2 DATE 1 JAN 1850\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 MARR\n2 DATE 10 MAR 1830\n"
+            . "0 @F2@ FAM\n1 HUSB @H1@\n0 TRLR\n",
+        );
+
+        self::assertSame(2, $this->repository($tree)->mostSpousesRecord()?->count, 'precondition: two families before the change');
+
+        $this->addPendingChange($tree, 'H1', $accepted, $pending);
+
+        $repository = $this->repository($tree);
+
+        self::assertSame(1, $repository->ageAtMarriageDistribution('M')['20–24'] ?? null);
+        self::assertSame(1, $repository->widowhoodYearsDistribution()['5–9'] ?? null);
+        self::assertNull($repository->mostSpousesRecord());
     }
 }

@@ -15,8 +15,8 @@ use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
+use Generator;
 use Illuminate\Database\Query\Expression;
-use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Aggregator\EventCenturyTally;
 use MagicSunday\Webtrees\Statistic\Aggregator\EventMonthTally;
 use MagicSunday\Webtrees\Statistic\Aggregator\IndividualAgeRecordResolver;
@@ -30,13 +30,12 @@ use MagicSunday\Webtrees\Statistic\Model\Record\IndividualAgeRecord;
 use MagicSunday\Webtrees\Statistic\Model\Record\IndividualCountRecord;
 use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
-use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
-use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
+use function array_chunk;
 use function array_column;
 use function array_fill_keys;
 use function array_reverse;
@@ -127,30 +126,19 @@ final class MarriageRepository
     private const int MAX_PLAUSIBLE_MARRIAGE_DURATION = 90;
 
     /**
-     * Per-instance cache for `spouseAgeAtMarriage`, keyed by the sex argument.
-     * Both the youngest- and oldest-spouse records walk the same rows for a
-     * given sex; sharing the materialised list halves the SELECTs the Overview
-     * tab triggers.
-     *
-     * @var array<string, array<int, array{years: int, xref: string}>>
-     */
-    private array $spouseAgeAtMarriageCache = [];
-
-    /**
      * @param Tree                      $tree             The tree the statistics are computed for
-     * @param DatedEvents               $datedEvents      The dated events of the tree, read once per request
      * @param VisibleMarriageRepository $visibleMarriages The marriages the viewer may see, read once per request
      */
     public function __construct(
         private readonly Tree $tree,
-        private readonly DatedEvents $datedEvents,
         private readonly VisibleMarriageRepository $visibleMarriages,
     ) {
     }
 
     /**
      * Age-at-marriage distribution for one sex, bucketed into 5-year bands plus
-     * a 60+ overflow.
+     * a 60+ overflow. The age runs from the first day of the birth to the last day
+     * of the wedding that the dates name, the highest age they allow.
      *
      * @param string $sex 'M' for husbands, 'F' for wives
      *
@@ -158,40 +146,22 @@ final class MarriageRepository
      */
     public function ageAtMarriageDistribution(string $sex): array
     {
-        $spouseColumn = Sex::from($sex)->spouseColumn();
-
-        // Ranged MARR / spouse BIRT dates produce two `dates` rows per anchor,
-        // so a FAM with a ranged MARR or ranged spouse BIRT would surface once
-        // per range bound. Grouping by `families.f_id` and collapsing the MARR
-        // onto its upper-bound julian day (MAX(d_julianday2), the maximum-
-        // possible age idiom core's statsMarrAgeQuery used) and the BIRT onto
-        // its lower-bound julian day (MIN(d_julianday1)) yields one age per
-        // family.
-        $rows = TreeScope::table($this->tree, 'families')
-            ->join('dates AS married', static function (JoinClause $join): void {
-                DateJoin::on($join, 'married', 'f_file', 'f_id', 'MARR');
-            })
-            ->join('dates AS birth', static function (JoinClause $join) use ($spouseColumn): void {
-                DateJoin::on($join, 'birth', 'f_file', $spouseColumn, 'BIRT', DateJoin::JD_GREATER_THAN_ZERO);
-            })
-            ->select([
-                DateAggregate::max('married', 'd_julianday2', 'marr_jd'),
-                DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
-            ])
-            ->groupBy('families.f_id')
-            ->get();
-
+        $side    = Sex::from($sex);
         $buckets = AgeBuckets::init(0, self::AGE_AT_MARRIAGE_MAX, self::AGE_AT_MARRIAGE_BUCKET);
 
-        foreach ($rows as $row) {
-            $marrJd  = RowCast::int($row, 'marr_jd');
-            $birthJd = RowCast::int($row, 'birth_jd');
+        foreach ($this->visibleMarriages->couples() as $couple) {
+            $birthDay   = $couple->partner($side)?->birthDay;
+            $weddingDay = $couple->lastWeddingDay;
 
-            if ($marrJd <= $birthJd) {
+            if (
+                ($birthDay === null)
+                || ($weddingDay === null)
+                || ($weddingDay <= $birthDay)
+            ) {
                 continue;
             }
 
-            $years = CalendarSpan::wholeYears($birthJd, $marrJd);
+            $years = CalendarSpan::wholeYears($birthDay, $weddingDay);
             $label = AgeBuckets::label($years, self::AGE_AT_MARRIAGE_MAX, self::AGE_AT_MARRIAGE_BUCKET);
 
             $buckets[$label] = ($buckets[$label] ?? 0) + 1;
@@ -475,115 +445,121 @@ final class MarriageRepository
     }
 
     /**
-     * Most marriages per individual: the person who participated in the largest
-     * number of FAM records (as husband or wife). Recorded via the `link` table
-     * — one FAMS link per marriage.
+     * Most marriages per individual: the person who takes part as husband or wife
+     * in the largest number of families that the viewer may see. The links of the
+     * tree bound that number from above, so the people are checked in the order of
+     * their links until no further one can have more.
      */
     public function mostSpousesRecord(): ?IndividualCountRecord
     {
-        $row = TreeScope::table($this->tree, 'link')
+        $rows = TreeScope::table($this->tree, 'link')
             ->where('l_type', '=', 'FAMS')
             ->groupBy('l_from')
+            ->havingRaw('COUNT(*) > 1')
             ->orderByRaw('COUNT(*) DESC')
             // Deterministic tie-break: on an equal marriage count keep the
             // smaller xref so the single record holder is stable across runs
             // and engines, not row-order-dependent.
             ->orderBy('l_from')
             ->select(['l_from AS xref', new Expression('COUNT(*) AS marriage_count')])
-            ->first();
+            ->get()
+            ->all();
 
-        if ($row === null) {
-            return null;
+        $holder = null;
+        $most   = 1;
+
+        foreach (array_chunk($rows, VisibleFamily::CHUNK_SIZE) as $chunk) {
+            [$holder, $most] = VisibleFamily::withinScope(
+                $this->tree,
+                function () use ($chunk, $holder, $most): array {
+                    foreach ($chunk as $row) {
+                        if (RowCast::int($row, 'marriage_count') <= $most) {
+                            break;
+                        }
+
+                        $xref  = RowCast::string($row, 'xref');
+                        $count = $this->visibleFamilyCount($xref);
+
+                        if ($count > $most) {
+                            $holder = $xref;
+                            $most   = $count;
+                        }
+                    }
+
+                    return [$holder, $most];
+                },
+            );
         }
 
-        $xref  = RowCast::string($row, 'xref');
-        $count = RowCast::int($row, 'marriage_count');
+        $individual = $holder === null
+            ? null
+            : Registry::individualFactory()->make($holder, $this->tree);
 
-        if (($xref === '') || ($count < 2)) {
-            return null;
-        }
-
-        $individual = Registry::individualFactory()->make($xref, $this->tree);
-
-        if (!$individual instanceof Individual) {
-            return null;
-        }
-
-        return new IndividualCountRecord(individual: $individual, count: $count);
+        return $individual instanceof Individual
+            ? new IndividualCountRecord(individual: $individual, count: $most)
+            : null;
     }
 
     /**
-     * Per-spouse age at marriage, one row per family, carrying the husband or
-     * wife xref so the youngest / oldest-spouse records can resolve the
-     * individual. Ranged dates are collapsed onto their lower-bound julian day
-     * (MIN(d_julianday1)) so a single spouse never surfaces twice. This is
-     * deliberately the lower bound, unlike {@see ageAtMarriageDistribution()}
-     * which collapses the marriage onto its upper bound (MAX(d_julianday2), the
-     * maximum-possible-age idiom): the record path reports the conservative
-     * extreme, so the two must not be merged. Result is memoised per `$sex` so
-     * the Overview tab's young/old extreme pair shares a single SELECT per sex.
+     * The number of families that a person belongs to as a spouse, as far as the
+     * viewer may see the person, the family and the link between them.
+     *
+     * @param string $xref The XREF of the person
+     *
+     * @return int The number of families
+     */
+    private function visibleFamilyCount(string $xref): int
+    {
+        $families = [];
+
+        foreach (Registry::individualFactory()->make($xref, $this->tree)?->facts(['FAMS'], ignore_deleted: true) ?? [] as $fact) {
+            $family = $fact->target();
+
+            if (
+                ($family instanceof Family)
+                && $family->canShow()
+                && VisibleFamily::showsLink($family, 'HUSB', $xref)
+                && VisibleFamily::showsLink($family, 'WIFE', $xref)
+            ) {
+                $families[$family->xref()] = true;
+            }
+        }
+
+        return count($families);
+    }
+
+    /**
+     * The age of each visible partner of one sex at the wedding, for the youngest
+     * and the oldest record. The age runs between the first days that the dates
+     * name, so an imprecise wedding does not invent an extreme. The distribution
+     * {@see ageAtMarriageDistribution()} takes the last day of the wedding instead,
+     * so the two must not be merged.
      *
      * @param string $sex 'M' or 'F'
      *
-     * @return array<int, array{years: int, xref: string}>
+     * @return Generator<int, array{years: int, xref: string}>
      */
-    private function spouseAgeAtMarriage(string $sex): array
+    private function spouseAgeAtMarriage(string $sex): Generator
     {
-        if (isset($this->spouseAgeAtMarriageCache[$sex])) {
-            return $this->spouseAgeAtMarriageCache[$sex];
+        $side = Sex::from($sex);
+
+        foreach ($this->visibleMarriages->couples() as $couple) {
+            $partner    = $couple->partner($side);
+            $weddingDay = $couple->wedding?->julianDay;
+
+            if (
+                ($partner?->birthDay === null)
+                || ($weddingDay === null)
+                || ($weddingDay <= $partner->birthDay)
+            ) {
+                continue;
+            }
+
+            yield [
+                'years' => CalendarSpan::wholeYears($partner->birthDay, $weddingDay),
+                'xref'  => $partner->xref,
+            ];
         }
-
-        $spouseColumn = Sex::from($sex)->spouseColumn();
-
-        $rows = TreeScope::table($this->tree, 'families', 'fam')
-            ->join('dates AS marr', static function (JoinClause $join): void {
-                DateJoin::on($join, 'marr', 'fam.f_file', 'fam.f_id', 'MARR', DateJoin::JD_GREATER_THAN_ZERO);
-            })
-            ->join('dates AS birth', static function (JoinClause $join) use ($spouseColumn): void {
-                DateJoin::on($join, 'birth', 'fam.f_file', 'fam.' . $spouseColumn, 'BIRT', DateJoin::JD_GREATER_THAN_ZERO);
-            })
-            // Ranged MARR / spouse BIRT dates produce two `dates` rows per
-            // anchor, so a FAM with a ranged date would surface once per range
-            // bound and invent a phantom extreme. Group by the family and
-            // collapse both anchors onto their lower-bound julian day
-            // (MIN(d_julianday1)) so each spouse contributes one age.
-            ->groupBy('fam.f_id', 'fam.' . $spouseColumn)
-            ->select([
-                'fam.' . $spouseColumn . ' AS xref',
-                DateAggregate::min('marr', 'd_julianday1', 'marr_jd'),
-                DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
-            ])
-            ->get();
-
-        $out = [];
-
-        foreach ($rows as $row) {
-            $marrJd  = RowCast::int($row, 'marr_jd');
-            $birthJd = RowCast::int($row, 'birth_jd');
-            $xref    = RowCast::string($row, 'xref');
-
-            if ($xref === '') {
-                continue;
-            }
-
-            if ($marrJd <= 0) {
-                continue;
-            }
-
-            if ($birthJd <= 0) {
-                continue;
-            }
-
-            if ($marrJd <= $birthJd) {
-                continue;
-            }
-
-            $out[] = ['years' => CalendarSpan::wholeYears($birthJd, $marrJd), 'xref' => $xref];
-        }
-
-        $this->spouseAgeAtMarriageCache[$sex] = $out;
-
-        return $out;
     }
 
     /**
@@ -591,33 +567,12 @@ final class MarriageRepository
      * birth-year gap is binned into seven shared 5-year magnitude bands; each
      * band carries the count of couples where the husband is the older partner
      * (`left`) and where the wife is (`right`), so the two sides read against
-     * the same band labels.
+     * the same band labels. An imprecise birth counts with its lower bound.
      *
      * @return array<string, array{left: int, right: int}> Band label → `{left: husband-older, right: wife-older}` counts
      */
     public function ageGapDistribution(): array
     {
-        // Webtrees writes TWO rows into the `dates` table for every
-        // BET..AND / FROM..TO date — one per range bound — so a JOIN
-        // without grouping would surface the same FAM twice per
-        // ranged BIRT. Grouping by `f_id` and aggregating each
-        // spouse's BIRT with `MIN(d_julianday1)` collapses ranged
-        // rows into the lower-bound julian day, yielding one entry
-        // per family.
-        $rows = TreeScope::table($this->tree, 'families')
-            ->join('dates AS hb', static function (JoinClause $join): void {
-                DateJoin::on($join, 'hb', 'f_file', 'f_husb', 'BIRT');
-            })
-            ->join('dates AS wb', static function (JoinClause $join): void {
-                DateJoin::on($join, 'wb', 'f_file', 'f_wife', 'BIRT');
-            })
-            ->select([
-                DateAggregate::min('hb', 'd_julianday1', 'hb_jd'),
-                DateAggregate::min('wb', 'd_julianday1', 'wb_jd'),
-            ])
-            ->groupBy('families.f_id')
-            ->get();
-
         $bands = self::AGE_GAP_BANDS;
         $dist  = [];
 
@@ -625,28 +580,27 @@ final class MarriageRepository
             $dist[$band] = ['left' => 0, 'right' => 0];
         }
 
-        foreach ($rows as $row) {
-            $hbJd = RowCast::int($row, 'hb_jd');
-            $wbJd = RowCast::int($row, 'wb_jd');
+        foreach ($this->visibleMarriages->couples() as $couple) {
+            $husbandBirth = $couple->husband?->birthDay;
+            $wifeBirth    = $couple->wife?->birthDay;
 
-            if ($hbJd <= 0) {
-                continue;
-            }
-
-            if ($wbJd <= 0) {
+            if (
+                ($husbandBirth === null)
+                || ($wifeBirth === null)
+            ) {
                 continue;
             }
 
             // Husband born first (smaller julian day) → husband older; the sign
             // of the raw day difference settles couples less than a year apart,
             // and an exact same-day tie is neither partner older and drops out.
-            $diff = $hbJd - $wbJd;
+            $diff = $husbandBirth - $wifeBirth;
 
             if ($diff === 0) {
                 continue;
             }
 
-            $years = CalendarSpan::wholeYears($hbJd, $wbJd);
+            $years = CalendarSpan::wholeYears($husbandBirth, $wifeBirth);
             $rank  = max(0, min(count($bands) - 1, intdiv($years, self::AGE_GAP_BUCKET)));
             $band  = $bands[$rank];
 
@@ -661,13 +615,12 @@ final class MarriageRepository
     }
 
     /**
-     * Widowhood / widower-interval histogram: for every FAM where both spouses
-     * carry a recorded DEAT date, computes the number of full years the
+     * Widowhood / widower-interval histogram: for every family where the viewer
+     * sees a dated death of both spouses, computes the number of full years the
      * survivor outlived the first-deceased partner and groups the results into
      * 5-year bands up to a 50+ overflow. Couples where both spouses died on the
-     * same julian day land in the 0–4 band; rows where neither spouse outlived
-     * the other (impossible by construction once both DEAT exist) are still
-     * tolerated and skipped silently.
+     * same julian day land in the 0–4 band. An imprecise death counts with its
+     * upper bound.
      *
      * The repository keeps the result in `[bucketLabel => count]` shape so the
      * consumer mirrors the existing duration / age-gap histograms instead of
@@ -677,38 +630,16 @@ final class MarriageRepository
      */
     public function widowhoodYearsDistribution(): array
     {
-        // Ranged DEAT dates (BET..AND / FROM..TO) produce two `dates`
-        // rows per spouse — without grouping by `f_id` a single
-        // FAM with one ranged DEAT would surface twice with different
-        // widowhood values. Aggregating each DEAT with the upper-
-        // bound `MAX(d_julianday2)` matches the webtrees-core
-        // "maximum-possible-lifespan" idiom and keeps the histogram
-        // bucket at one entry per family.
-        $rows = TreeScope::table($this->tree, 'families')
-            ->join('dates AS husb_d', static function (JoinClause $join): void {
-                DateJoin::on($join, 'husb_d', 'f_file', 'f_husb', 'DEAT');
-            })
-            ->join('dates AS wife_d', static function (JoinClause $join): void {
-                DateJoin::on($join, 'wife_d', 'f_file', 'f_wife', 'DEAT');
-            })
-            ->select([
-                DateAggregate::max('husb_d', 'd_julianday2', 'husb_jd'),
-                DateAggregate::max('wife_d', 'd_julianday2', 'wife_jd'),
-            ])
-            ->groupBy('families.f_id')
-            ->get();
-
         $buckets = AgeBuckets::init(0, self::WIDOWHOOD_MAX, self::WIDOWHOOD_BUCKET);
 
-        foreach ($rows as $row) {
-            $husbJd = RowCast::int($row, 'husb_jd');
-            $wifeJd = RowCast::int($row, 'wife_jd');
+        foreach ($this->visibleMarriages->couples() as $couple) {
+            $husbandDeath = $couple->husband?->lastDeathDay;
+            $wifeDeath    = $couple->wife?->lastDeathDay;
 
-            if ($husbJd <= 0) {
-                continue;
-            }
-
-            if ($wifeJd <= 0) {
+            if (
+                ($husbandDeath === null)
+                || ($wifeDeath === null)
+            ) {
                 continue;
             }
 
@@ -716,7 +647,7 @@ final class MarriageRepository
             // outlived the other — the histogram is about the gap between the
             // two deaths, not the sex of the survivor — so the endpoint order
             // is immaterial.
-            $years = CalendarSpan::wholeYears($husbJd, $wifeJd);
+            $years = CalendarSpan::wholeYears($husbandDeath, $wifeDeath);
 
             $label           = AgeBuckets::label($years, self::WIDOWHOOD_MAX, self::WIDOWHOOD_BUCKET);
             $buckets[$label] = ($buckets[$label] ?? 0) + 1;
@@ -732,96 +663,55 @@ final class MarriageRepository
      * long. A person's marriages are ordered by date; for each marriage after
      * the first, when the previous spouse had already died the gap is bucketed.
      * Unions that ended in divorce (the previous spouse is still alive at the
-     * next marriage) and widows who never remarried contribute nothing.
+     * next marriage) and widows who never remarried contribute nothing. Only the
+     * weddings and deaths that the viewer may see count.
      *
      * @return array<string, int>
      */
     public function remarriageIntervalDistribution(): array
     {
-        $marriageRows = TreeScope::table($this->tree, 'families')
-            ->join('dates AS marr', static function (JoinClause $join): void {
-                DateJoin::on($join, 'marr', 'families.f_file', 'families.f_id', 'MARR', DateJoin::JD_GREATER_THAN_ZERO);
-            })
-            ->select([
-                'families.f_husb AS husb',
-                'families.f_wife AS wife',
-                DateAggregate::max('marr', 'd_julianday2', 'marr_jd'),
-            ])
-            // `f_husb` / `f_wife` are non-aggregated, so they must join `f_id`
-            // in the GROUP BY: MySQL / MariaDB reject a bare selected column
-            // under `ONLY_FULL_GROUP_BY`. Both are functionally determined by
-            // the unique `f_id`, so the grouping unit stays one row per family.
-            ->groupBy('families.f_id', 'families.f_husb', 'families.f_wife')
-            ->get();
-
-        $deathByXref = [];
-
-        $deathRows = TreeScope::table($this->tree, 'individuals')
-            ->join('dates AS deat', static function (JoinClause $join): void {
-                DateJoin::on($join, 'deat', 'individuals.i_file', 'individuals.i_id', 'DEAT', DateJoin::JD_GREATER_THAN_ZERO);
-            })
-            ->select([
-                'individuals.i_id AS xref',
-                DateAggregate::max('deat', 'd_julianday2', 'deat_jd'),
-            ])
-            ->groupBy('individuals.i_id')
-            ->get();
-
-        foreach ($deathRows as $row) {
-            $deathByXref[RowCast::string($row, 'xref')] = RowCast::int($row, 'deat_jd');
-        }
-
         // Group each person's marriages so consecutive ones can be paired.
         $marriagesByPerson = [];
 
-        foreach ($marriageRows as $row) {
-            $marriageJd = RowCast::int($row, 'marr_jd');
+        foreach ($this->visibleMarriages->couples() as $couple) {
+            $husband    = $couple->husband;
+            $wife       = $couple->wife;
+            $weddingDay = $couple->lastWeddingDay;
 
-            if ($marriageJd <= 0) {
+            if (
+                ($husband === null)
+                || ($wife === null)
+                || ($weddingDay === null)
+            ) {
                 continue;
             }
 
-            $husband = RowCast::string($row, 'husb');
-            $wife    = RowCast::string($row, 'wife');
-
-            if ($husband === '') {
-                continue;
-            }
-
-            if ($wife === '') {
-                continue;
-            }
-
-            $marriagesByPerson[$husband][] = ['jd' => $marriageJd, 'spouse' => $wife];
-            $marriagesByPerson[$wife][]    = ['jd' => $marriageJd, 'spouse' => $husband];
+            $marriagesByPerson[$husband->xref][] = [$weddingDay, $wife->lastDeathDay];
+            $marriagesByPerson[$wife->xref][]    = [$weddingDay, $husband->lastDeathDay];
         }
 
         $buckets = array_fill_keys(self::REMARRIAGE_INTERVAL_BANDS, 0);
 
         foreach ($marriagesByPerson as $marriages) {
-            if (count($marriages) < 2) {
-                continue;
-            }
+            usort($marriages, static fn (array $first, array $second): int => $first[0] <=> $second[0]);
 
-            usort($marriages, static fn (array $a, array $b): int => $a['jd'] <=> $b['jd']);
+            $previousSpouseDeath = null;
 
-            for ($i = 1, $count = count($marriages); $i < $count; ++$i) {
-                $previousMarriage    = $marriages[$i - 1] ?? ['jd' => 1, 'spouse' => '?'];
-                $currentMarriage     = $marriages[$i] ?? ['jd' => 1, 'spouse' => '?'];
-                $previousSpouseDeath = $deathByXref[$previousMarriage['spouse']] ?? 0;
+            foreach ($marriages as [$weddingDay, $spouseDeath]) {
+                $death               = $previousSpouseDeath;
+                $previousSpouseDeath = $spouseDeath;
 
                 // Skip unless the previous spouse died on or before this
                 // marriage — a still-living previous spouse means the earlier
                 // union ended in divorce, not widowhood.
-                if ($previousSpouseDeath <= 0) {
+                if (
+                    ($death === null)
+                    || ($death > $weddingDay)
+                ) {
                     continue;
                 }
 
-                if ($previousSpouseDeath > $currentMarriage['jd']) {
-                    continue;
-                }
-
-                $months = CalendarSpan::wholeMonths($previousSpouseDeath, $currentMarriage['jd']);
+                $months = CalendarSpan::wholeMonths($death, $weddingDay);
 
                 $band           = $this->remarriageIntervalBand($months);
                 $buckets[$band] = ($buckets[$band] ?? 0) + 1;
@@ -850,8 +740,8 @@ final class MarriageRepository
     }
 
     /**
-     * Weddings grouped by GEDCOM month abbreviation. Every recorded marriage
-     * with a recorded month counts, also a later marriage of a person who
+     * Weddings grouped by GEDCOM month abbreviation. Every family that the viewer
+     * may see counts with the month of its earliest visible wedding, also a later marriage of a person who
      * married before. A marriage without a month is not counted, so the total
      * can be lower than that of {@see weddingsByCentury()}. Months without a
      * wedding are absent from the map.
@@ -860,19 +750,18 @@ final class MarriageRepository
      */
     public function weddingsByMonth(): array
     {
-        return EventMonthTally::countByMonth($this->datedEvents->forFact('MARR'));
+        return EventMonthTally::countByMonth($this->visibleMarriages->weddings());
     }
 
     /**
      * Weddings grouped by century, keyed by the signed 1-based century number
      * (negative for BCE). Output shape is `[century => count]`. Counts each
-     * family once even when its MARR is a range date (which webtrees stores as
-     * two `dates` rows).
+     * family that the viewer may see once, with its earliest visible wedding.
      *
      * @return array<int, int>
      */
     public function weddingsByCentury(): array
     {
-        return EventCenturyTally::countByCentury($this->datedEvents->forFact('MARR'));
+        return EventCenturyTally::countByCentury($this->visibleMarriages->weddings());
     }
 }
