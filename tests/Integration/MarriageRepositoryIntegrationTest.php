@@ -18,7 +18,6 @@ use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
@@ -33,9 +32,8 @@ use function array_values;
 use function count;
 use function implode;
 use function max;
+use function range;
 use function str_contains;
-use function strpos;
-use function substr;
 
 /**
  * End-to-end test of {@see MarriageRepository} against a curated fixture
@@ -70,7 +68,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      */
     private function repository(Tree $tree): MarriageRepository
     {
-        return new MarriageRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
+        return new MarriageRepository($tree, new VisibleMarriageRepository($tree));
     }
 
     /**
@@ -102,22 +100,16 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * The age-at-marriage histogram counts each husband once even when the MARR
-     * is a range date, and bins on the upper-bound (maximum-possible) age — the
-     * idiom core's statsMarrAgeQuery used. Husbands are born 1 JAN 1874/1875/1885.
-     *  - F1 `MARR BET 1900 AND 1904` (born 1874): upper bound (31.12.1904) → age
-     *    30 (30–34); the lower bound (01.01.1900) would be age 26 (25–29), so a
-     *    raw per-row count splits F1 across both bands.
-     *  - F2 `MARR 1910` (precise, born 1885) → age 25 (25–29).
-     *  - F3 `MARR BET 1898 AND 1903` (born 1875): upper bound (31.12.1903) → age
-     *    28 (25–29); the lower bound (01.01.1898) would be age 23 (20–24), so a
-     *    raw count splits F3 too.
-     *  - F4 `BIRT BET 1875 AND 1879`, `MARR 1905`: a ranged BIRT collapses onto
-     *    its lower bound via `MIN(birth julian-day)` → age 30 (30–34); a raw
-     *    count would split him between 30–34 (born 1875) and 25–29 (born 1879).
-     * Deduplicated, F1 and F4 land once each in 30–34 and F3 once in 25–29;
-     * 20–24 stays empty and the grand total is four husbands, not the seven
-     * MARR×BIRT row pairs a raw count would tally.
+     * The age-at-marriage histogram counts each husband once and takes the last day
+     * of an imprecise wedding and the first day of an imprecise birth.
+     *  - F1 `MARR BET 1900 AND 1904`, born 1874: age 30 (30–34). The first day of the
+     *    wedding would give 26 (25–29).
+     *  - F2 `MARR 1 JAN 1910`, born 1885: age 25 (25–29).
+     *  - F3 `MARR BET 1898 AND 1903`, born 1875: age 28 (25–29). The first day of the
+     *    wedding would give 23 (20–24).
+     *  - F4 `BIRT BET 1875 AND 1879`, `MARR 1 JAN 1905`: age 30 (30–34). The last
+     *    day of the birth would give 25 (25–29).
+     * F1 and F4 land in 30–34, F2 and F3 in 25–29, and 20–24 stays empty.
      */
     #[Test]
     public function ageAtMarriageDistributionCountsRangedMarriagesOnce(): void
@@ -128,7 +120,7 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         PayloadNarrowing::assertValueAt(2, $result, '25–29', 'Precise F2 and upper-bound F3 each count once');
         PayloadNarrowing::assertValueAt(2, $result, '30–34', 'F1 (ranged MARR) and F4 (ranged BIRT) bin on their extreme bound, once each');
         PayloadNarrowing::assertValueAt(0, $result, '20–24', 'No husband is split onto a lower range bound');
-        self::assertSame(4, array_sum($result), 'Four husbands, not seven MARR×BIRT row pairs');
+        self::assertSame(4, array_sum($result), 'Four husbands, each counted once');
     }
 
     /**
@@ -353,59 +345,6 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * Regression guard for GH-126: the marriage-collapse query underlying
-     * {@see MarriageRepository::remarriageIntervalDistribution()} selects the
-     * non-aggregated `f_husb` / `f_wife` spouse columns alongside a `MAX()`
-     * aggregate, so both spouse columns must appear in the GROUP BY clause.
-     * SQLite tolerates a bare non-aggregated column, but MySQL and MariaDB
-     * reject it under `ONLY_FULL_GROUP_BY` (default since MySQL 5.7 / MariaDB
-     * 10.5) — which crashed the Family tab in production. The query itself
-     * still runs on SQLite, so the guard inspects the compiled SQL to fail
-     * here too rather than only on a live MySQL instance.
-     */
-    #[Test]
-    public function remarriageIntervalQueryGroupsBySelectedSpouseColumns(): void
-    {
-        $tree = $this->importFixtureTree('remarriage-interval.ged');
-
-        DB::connection()->enableQueryLog();
-
-        try {
-            $this->repository($tree)->remarriageIntervalDistribution();
-        } finally {
-            $queries = DB::connection()->getQueryLog();
-            DB::connection()->disableQueryLog();
-        }
-
-        $spouseQuery = '';
-
-        foreach ($queries as $query) {
-            $sql = $query['query'];
-
-            if (str_contains($sql, 'f_husb') && str_contains($sql, 'group by')) {
-                $spouseQuery = $sql;
-
-                break;
-            }
-        }
-
-        self::assertNotSame('', $spouseQuery, 'Marriage-collapse query selecting f_husb not found in the query log');
-
-        // Slice from the GROUP BY keyword onward so the spouse columns in the
-        // SELECT list cannot satisfy the assertions — without the offset guard
-        // a missing `group by` token would fold the whole statement back in and
-        // turn this regression check into a tautology.
-        $groupByPosition = strpos($spouseQuery, 'group by');
-
-        self::assertNotFalse($groupByPosition, 'Compiled SQL has no GROUP BY clause');
-
-        $groupBy = substr($spouseQuery, $groupByPosition);
-
-        self::assertStringContainsString('f_husb', $groupBy, 'f_husb must appear in GROUP BY for ONLY_FULL_GROUP_BY compliance');
-        self::assertStringContainsString('f_wife', $groupBy, 'f_wife must appear in GROUP BY for ONLY_FULL_GROUP_BY compliance');
-    }
-
-    /**
      * The histogram always returns the full 11-band scaffold (0–4, 5–9, ...,
      * 45–49, 50+) so the BarChart consumer renders a continuous axis even on a
      * tree with zero qualifying couples. The empty-marriages fixture carries
@@ -552,26 +491,16 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * Webtrees writes TWO rows into the `dates` table for every BET..AND /
-     * FROM..TO date range. The age-gap query joins `families` to two `dates`
-     * aliases (`hb` for husband BIRT, `wb` for wife BIRT); without `GROUP BY
-     * families.f_id` a single ranged BIRT row would surface as two entries in
-     * the histogram, both contributing slightly different gaps from the same
-     * family.
+     * A couple with a ranged birth counts once, with the lower bound of the range.
      *
      * Fixture `marriage-edge-cases.ged` carries four families:
      *
      * * F1 — both spouses full-date BIRT (~3 year gap),
      * * F2 — both spouses full-date BIRT (~5 year gap),
      * * F3 — husband `BET 1870 AND 1873` BIRT, wife full-date BIRT
-     *        (~2 year gap once the BET..AND is aggregated to its
-     *        lower bound),
+     *        (~2 year gap from the lower bound of the range),
      * * F4 — both spouses full-date BIRT (~1 year gap; the FROM..TO
      *        DEAT on the husband is irrelevant to this histogram).
-     *
-     * Post-dedup the histogram carries exactly four entries. Without the GROUP
-     * BY F3 would surface twice (one row per BIRT range bound), pushing the sum
-     * to 5.
      */
     #[Test]
     public function ageGapDistributionDedupsRangedBirthRows(): void
@@ -582,28 +511,18 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(
             4,
             $this->ageGapTotal($result),
-            'F1 + F2 + F3 + F4 = 4 entries; without dedup F3 would contribute 2 (one per BET..AND bound) and the sum would climb to 5',
+            'every family counts once, F3 with its ranged birth as well',
         );
 
-        // Bucket-specific lock so a future MIN -> MAX flip on
-        // `hb.d_julianday1` would surface: with MIN (lower bound) every
-        // husband anchors a couple of years older than his wife → the four
-        // land husband-older (left) in the nearest "0–4" band. A MIN -> MAX
-        // swap on F3 BIRT would flip its sign toward wife-older and move it to
-        // the right, surfacing here.
-        self::assertSame(4, array_sum(array_column($result, 'left')), 'F1..F4 all husband-older, post-MIN-aggregate');
+        // With the lower bound of the ranged birth of F3 every husband is the
+        // older partner. The upper bound would move F3 to the wife-older side.
+        self::assertSame(4, array_sum(array_column($result, 'left')), 'F1..F4 all husband-older');
         self::assertSame(0, array_sum(array_column($result, 'right')), 'no family flips to wife-older');
     }
 
     /**
-     * Same doubling pathology on the DEAT side: a FROM..TO / BET..AND DEAT
-     * produces two rows in the `dates` table, and the widowhood query joins
-     * twice on `dates` (husband DEAT, wife DEAT). The fixture's F4 carries
-     * husband DEAT `FROM 1945 TO 1947` plus a full-date wife DEAT — without
-     * `GROUP BY families.f_id` F4 would yield two entries with different
-     * widowhood years (one per husband-DEAT bound). All four families have both
-     * DEAT dates, so the post-dedup histogram totals four; without dedup it
-     * totals five.
+     * A couple with a ranged death counts once, with the upper bound of the range.
+     * The husband of F4 died `FROM 1945 TO 1947`, his wife has a full-date DEAT.
      */
     #[Test]
     public function widowhoodYearsDistributionDedupsRangedDeathRows(): void
@@ -614,20 +533,16 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(
             4,
             array_sum($result),
-            'F1 + F2 + F3 + F4 = 4 entries; without dedup F4 would contribute 2 (one per FROM..TO DEAT bound) and the sum would climb to 5',
+            'every family counts once, F4 with its ranged death as well',
         );
 
-        // Bucket-specific lock for the MAX(d_julianday2) aggregate.
         // F1 husb=1920 / wife=1915 → widowhood ~4y → "0–4".
         // F3 husb=1935 / wife=1942 → widowhood ~6y → "5–9".
-        // F4 husb FROM 1945 TO 1947 / wife 1955 → with MAX(d_julianday2)
-        // the husband-DEAT anchor lands at 31.12.1947 → widowhood ~7y
-        // → "5–9". A MAX -> MIN swap would slide F4's husband DEAT to
-        // 01.01.1945, pushing the widowhood to ~10y → "10–14" and
-        // shifting the assertions below.
+        // The death of the husband of F4 counts with its last day, 31.12.1947,
+        // which gives "5–9". The first day of the range would give "10–14".
         self::assertSame(1, $result['0–4'] ?? 0, 'F1 widowhood ~4 years');
-        self::assertSame(2, $result['5–9'] ?? 0, 'F3 + F4 widowhood lands in 5-9 with MAX(d_julianday2); a swap to MIN(d_julianday1) would peel F4 off into the 10-14 bucket');
-        self::assertSame(1, $result['10–14'] ?? 0, 'F2 widowhood ~10 years; a MAX -> MIN swap on F4 would inflate this bucket to 2');
+        self::assertSame(2, $result['5–9'] ?? 0, 'F3 widowhood ~6 years, F4 ~7 years');
+        self::assertSame(1, $result['10–14'] ?? 0, 'F2 widowhood ~10 years');
     }
 
     /**
@@ -1167,5 +1082,497 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $this->addPendingChange($tree, $xref, $accepted, $pending);
 
         return $this->extremeTriples($this->repository($tree)->getMarriageDurationExtremes()['shortest'], 'years');
+    }
+
+    /**
+     * Import one couple without further records.
+     *
+     * @param string $husband The event lines of the husband
+     * @param string $wife    The event lines of the wife
+     * @param string $family  The event lines of the family
+     *
+     * @return Tree The imported tree
+     */
+    private function couple(
+        string $husband,
+        string $wife,
+        string $family = '',
+    ): Tree {
+        return $this->importGedcomTree(
+            'single-couple',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n" . $husband . "1 FAMS @F1@\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n" . $wife . "1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n" . $family . "0 TRLR\n",
+        );
+    }
+
+    /**
+     * The widowhood needs no wedding and no births. Of two recorded deaths of the
+     * husband the later one counts in either order, so the wife outlived him by two
+     * years and not by twelve.
+     *
+     * @param string $first  The date of the death listed first
+     * @param string $second The date of the death listed second
+     */
+    #[Test]
+    #[DataProvider('recordedDeathOrderProvider')]
+    public function widowhoodYearsDistributionTakesTheLastRecordedDeath(string $first, string $second): void
+    {
+        $tree = $this->couple(
+            "1 DEAT\n2 DATE " . $first . "\n1 DEAT\n2 DATE " . $second . "\n",
+            "1 DEAT\n2 DATE 1 JAN 1862\n",
+        );
+
+        $result = $this->repository($tree)->widowhoodYearsDistribution();
+
+        self::assertSame(1, $result['0–4'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function recordedDeathOrderProvider(): iterable
+    {
+        yield 'later death listed first' => ['1 JAN 1860', '1 JAN 1850'];
+        yield 'later death listed second' => ['1 JAN 1850', '1 JAN 1860'];
+    }
+
+    /**
+     * Two deaths before the first Julian day keep the years between them.
+     */
+    #[Test]
+    public function widowhoodYearsDistributionCountsDeathsBeforeTheFirstJulianDay(): void
+    {
+        $tree = $this->couple(
+            "1 DEAT\n2 DATE 5000 B.C.\n",
+            "1 DEAT\n2 DATE 4980 B.C.\n",
+        );
+
+        $result = $this->repository($tree)->widowhoodYearsDistribution();
+
+        self::assertSame(1, $result['20–24'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
+     * A death without a date gives no widowhood.
+     */
+    #[Test]
+    public function widowhoodYearsDistributionLeavesOutAnUndatedDeath(): void
+    {
+        $tree = $this->couple(
+            "1 BIRT\n2 DATE 1800\n1 DEAT Y\n",
+            "1 BIRT\n2 DATE 1806\n1 DEAT\n2 DATE 1862\n",
+        );
+
+        self::assertSame(0, array_sum($this->repository($tree)->widowhoodYearsDistribution()));
+    }
+
+    /**
+     * A wedding dated before the birth of the husband is a wrong date, so it gives
+     * no age and no record.
+     */
+    #[Test]
+    public function aWeddingBeforeTheBirthGivesNoAge(): void
+    {
+        $tree       = $this->couple("1 BIRT\n2 DATE 1850\n", "1 BIRT\n2 DATE 1800\n", "1 MARR\n2 DATE 1830\n");
+        $repository = $this->repository($tree);
+
+        self::assertSame(0, array_sum($repository->ageAtMarriageDistribution('M')));
+        self::assertSame(1, array_sum($repository->ageAtMarriageDistribution('F')));
+        self::assertNull($repository->oldestSpouseAtMarriageRecord('M'));
+        self::assertNotNull($repository->oldestSpouseAtMarriageRecord('F'));
+    }
+
+    /**
+     * Of two recorded weddings the earlier one counts for the century, the month and
+     * the records, and the later one for the age distribution, in either order.
+     *
+     * @param string $first  The date of the wedding listed first
+     * @param string $second The date of the wedding listed second
+     */
+    #[Test]
+    #[DataProvider('recordedWeddingOrderProvider')]
+    public function theCardsPickTheirWeddingByDate(string $first, string $second): void
+    {
+        $repository = $this->repository($this->couple(
+            "1 BIRT\n2 DATE 1 JAN 1800\n",
+            '',
+            "1 MARR\n2 DATE " . $first . "\n1 MARR\n2 DATE " . $second . "\n",
+        ));
+
+        self::assertSame([19 => 1], $repository->weddingsByCentury());
+        self::assertSame(['MAY' => 1], $repository->weddingsByMonth());
+        self::assertSame(27, $repository->youngestSpouseAtMarriageRecord('M')?->ageYears);
+        self::assertSame(1, $repository->ageAtMarriageDistribution('M')['60+'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function recordedWeddingOrderProvider(): iterable
+    {
+        yield 'later wedding listed first' => ['10 MAR 1901', '10 MAY 1827'];
+        yield 'later wedding listed second' => ['10 MAY 1827', '10 MAR 1901'];
+    }
+
+    /**
+     * A year alone does not hide the month of another wedding date that starts on
+     * the same day.
+     *
+     * @param string $first  The date of the wedding listed first
+     * @param string $second The date of the wedding listed second
+     */
+    #[Test]
+    #[DataProvider('sameFirstDayProvider')]
+    public function weddingsByMonthTakesTheDateThatStatesTheMonth(string $first, string $second): void
+    {
+        $tree = $this->couple('', '', "1 MARR\n2 DATE " . $first . "\n1 MARR\n2 DATE " . $second . "\n");
+
+        self::assertSame(['JAN' => 1], $this->repository($tree)->weddingsByMonth());
+    }
+
+    /**
+     * The dates start on the same day, and one of them states its month.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function sameFirstDayProvider(): iterable
+    {
+        yield 'year before the exact date' => ['1901', '1 JAN 1901'];
+        yield 'exact date before the year' => ['1 JAN 1901', '1901'];
+        yield 'year before the month' => ['1901', 'JAN 1901'];
+        yield 'range before the exact date' => ['BET 1901 AND 1905', '1 JAN 1901'];
+    }
+
+    /**
+     * A wedding dated with the year alone counts with its first day for the records.
+     * The husband turned 30 in July of that year.
+     */
+    #[Test]
+    public function theSpouseRecordTakesTheFirstDayOfAYearAlone(): void
+    {
+        $tree = $this->couple("1 BIRT\n2 DATE 1 JUL 1800\n", '', "1 MARR\n2 DATE 1830\n");
+
+        self::assertSame(29, $this->repository($tree)->youngestSpouseAtMarriageRecord('M')?->ageYears);
+    }
+
+    /**
+     * Of two recorded births the earlier one counts, in either order.
+     *
+     * @param string $first  The date of the birth listed first
+     * @param string $second The date of the birth listed second
+     */
+    #[Test]
+    #[DataProvider('recordedBirthOrderProvider')]
+    public function theAgeCountsFromTheEarliestBirth(string $first, string $second): void
+    {
+        $tree = $this->couple(
+            "1 BIRT\n2 DATE " . $first . "\n1 BIRT\n2 DATE " . $second . "\n",
+            '',
+            "1 MARR\n2 DATE 10 MAR 1830\n",
+        );
+
+        self::assertSame(30, $this->repository($tree)->youngestSpouseAtMarriageRecord('M')?->ageYears);
+    }
+
+    /**
+     * The person has two recorded births ten years apart.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function recordedBirthOrderProvider(): iterable
+    {
+        yield 'later birth listed first' => ['1 JAN 1810', '1 JAN 1800'];
+        yield 'later birth listed second' => ['1 JAN 1800', '1 JAN 1810'];
+    }
+
+    /**
+     * A range written in reverse order starts with the date written first, as in
+     * webtrees. The husband counts as born in 1880 and the wedding falls into 1901,
+     * while the smaller dates would give 1870 and 1899.
+     */
+    #[Test]
+    public function aRangeInReverseOrderStartsWithTheDateWrittenFirst(): void
+    {
+        $repository = $this->repository($this->couple(
+            "1 BIRT\n2 DATE BET 1880 AND 1870\n",
+            '',
+            "1 MARR\n2 DATE BET 1901 AND 1899\n",
+        ));
+
+        self::assertSame([20 => 1], $repository->weddingsByCentury());
+        self::assertSame(21, $repository->youngestSpouseAtMarriageRecord('M')?->ageYears);
+        self::assertSame(1, $repository->ageAtMarriageDistribution('M')['20–24'] ?? null);
+    }
+
+    /**
+     * Of two partners with the same birth date neither is older, so the couple is
+     * missing from both sides.
+     */
+    #[Test]
+    public function ageGapDistributionLeavesOutPartnersBornOnTheSameDay(): void
+    {
+        $tree = $this->couple("1 BIRT\n2 DATE 1800\n", "1 BIRT\n2 DATE 1800\n");
+
+        self::assertSame(0, $this->ageGapTotal($this->repository($tree)->ageGapDistribution()));
+    }
+
+    /**
+     * A death and the next wedding dated with the same year alone share their last
+     * day, so the wedding still follows the death.
+     */
+    #[Test]
+    public function remarriageIntervalCountsAWeddingInTheYearOfTheDeath(): void
+    {
+        $tree = $this->importGedcomTree(
+            'remarriage-same-year',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @W1@ INDI\n1 NAME Vera /Test/\n1 SEX F\n1 DEAT\n2 DATE 1830\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 MARR\n2 DATE 1820\n"
+            . "0 @F2@ FAM\n1 HUSB @H1@\n1 MARR\n2 DATE 1830\n0 TRLR\n",
+        );
+
+        $result = $this->repository($tree)->remarriageIntervalDistribution();
+
+        self::assertSame(1, $result['<6'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
+     * The marriages of a person are paired in the order of their dates, whatever
+     * the order of the records, and an imprecise wedding counts with its last day.
+     * The first wife died in January 1830 and the second wedding took place by
+     * December.
+     */
+    #[Test]
+    public function remarriageIntervalPairsTheMarriagesByDate(): void
+    {
+        $tree = $this->importGedcomTree(
+            'remarriage-order',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n1 FAMS @F1@\n"
+            . "0 @W2@ INDI\n1 NAME Vera /Test/\n1 SEX F\n1 DEAT\n2 DATE 1 JAN 1830\n1 FAMS @F2@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 MARR\n2 DATE BET 10 JAN 1830 AND 10 DEC 1830\n"
+            . "0 @F2@ FAM\n1 HUSB @H1@\n1 WIFE @W2@\n1 MARR\n2 DATE 1 JAN 1820\n0 TRLR\n",
+        );
+
+        $result = $this->repository($tree)->remarriageIntervalDistribution();
+
+        self::assertSame(1, $result['6–11'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
+     * A birth, a death or a family link that a pending change replaces or removes
+     * does not count for a viewer who sees the pending record. The husband is 20 and
+     * not 30 at the wedding, the wife died five years before him and not twenty, and
+     * he keeps one of his two families.
+     */
+    #[Test]
+    public function aFactThatAPendingChangeRemovesDoesNotCount(): void
+    {
+        $person   = "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n";
+        $accepted = $person . "1 BIRT\n2 DATE 1 JAN 1800\n1 DEAT\n2 DATE 1 JAN 1870\n1 FAMS @F1@\n1 FAMS @F2@";
+        $pending  = $person . "1 BIRT\n2 DATE 1 JAN 1810\n1 DEAT\n2 DATE 1 JAN 1855\n1 FAMS @F1@";
+
+        $tree = $this->importGedcomTree(
+            'marriage-pending-person',
+            "0 HEAD\n1 CHAR UTF-8\n" . $accepted . "\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n1 DEAT\n2 DATE 1 JAN 1850\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 MARR\n2 DATE 10 MAR 1830\n"
+            . "0 @F2@ FAM\n1 HUSB @H1@\n0 TRLR\n",
+        );
+
+        self::assertSame(2, $this->repository($tree)->mostSpousesRecord()?->count, 'precondition: two families before the change');
+
+        $this->addPendingChange($tree, 'H1', $accepted, $pending);
+
+        $repository = $this->repository($tree);
+
+        self::assertSame(1, $repository->ageAtMarriageDistribution('M')['20–24'] ?? null);
+        self::assertSame(1, $repository->widowhoodYearsDistribution()['5–9'] ?? null);
+        self::assertNull($repository->mostSpousesRecord());
+    }
+
+    /**
+     * A family that only a change awaiting approval adds counts for the record of most
+     * marriages. The accepted families alone decide who is checked and in which order.
+     *
+     * @param array{int, int}              $first    Accepted and added families of the person H1
+     * @param array{int, int}              $second   Accepted and added families of the person H2
+     * @param array{string|null, int|null} $expected The person with the record and the families
+     */
+    #[Test]
+    #[DataProvider('addedFamilyProvider')]
+    public function mostSpousesRecordCountsAFamilyThatAPendingChangeAdds(
+        array $first,
+        array $second,
+        array $expected,
+    ): void {
+        $gedcom  = "0 HEAD\n1 CHAR UTF-8\n";
+        $changes = [];
+
+        foreach (['H1' => $first, 'H2' => $second] as $xref => [$accepted, $added]) {
+            $record = "0 @{$xref}@ INDI\n1 NAME Hans /Test/\n1 SEX M";
+            $before = $record;
+
+            foreach (range(1, $accepted + $added) as $number) {
+                $gedcom .= "0 @{$xref}F{$number}@ FAM\n1 HUSB @{$xref}@\n";
+                $record .= "\n1 FAMS @{$xref}F{$number}@";
+
+                if ($number === $accepted) {
+                    $before = $record;
+                }
+            }
+
+            $gedcom .= $before . "\n";
+
+            if ($added > 0) {
+                $changes[$xref] = [$before, $record];
+            }
+        }
+
+        $tree = $this->importGedcomTree('most-spouses-pending', $gedcom . "0 TRLR\n");
+
+        foreach ($changes as $xref => [$before, $after]) {
+            $this->addPendingChange($tree, $xref, $before, $after);
+        }
+
+        $record = $this->repository($tree)->mostSpousesRecord();
+
+        self::assertSame($expected, [$record?->individual->xref(), $record?->count]);
+    }
+
+    /**
+     * The accepted and the added families of two people.
+     *
+     * @return iterable<string, array{array{int, int}, array{int, int}, array{string|null, int|null}}>
+     */
+    public static function addedFamilyProvider(): iterable
+    {
+        yield 'an added family counts' => [[2, 1], [2, 0], ['H1', 3]];
+        yield 'added families alone bring nobody in' => [[1, 0], [1, 3], [null, null]];
+        yield 'added families do not change the order' => [[2, 2], [3, 0], ['H2', 3]];
+    }
+
+    /**
+     * A widow counts like a widower. Her second wedding took place four months after
+     * the death of her first husband.
+     */
+    #[Test]
+    public function remarriageIntervalCountsAWidow(): void
+    {
+        $tree = $this->importGedcomTree(
+            'remarriage-widow',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 DEAT\n2 DATE 1 JAN 1830\n1 FAMS @F1@\n"
+            . "0 @H2@ INDI\n1 NAME Karl /Test/\n1 SEX M\n1 FAMS @F2@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 MARR\n2 DATE 1 JAN 1820\n"
+            . "0 @F2@ FAM\n1 HUSB @H2@\n1 WIFE @W1@\n1 MARR\n2 DATE 10 MAY 1830\n0 TRLR\n",
+        );
+
+        $result = $this->repository($tree)->remarriageIntervalDistribution();
+
+        self::assertSame(1, $result['<6'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
+     * A wedding with a partner whose record the tree does not hold stays in the
+     * sequence of the known partner. The interval runs to that wedding, and the
+     * marriages before and after it do not pair, whichever side the person stands on.
+     *
+     * @param string $personTag  The tag that names the person in the families
+     * @param string $partnerTag The tag that names the partners
+     */
+    #[Test]
+    #[DataProvider('spouseSideProvider')]
+    public function remarriageIntervalKeepsAWeddingWithAMissingPartner(string $personTag, string $partnerTag): void
+    {
+        $result = $this->repository($this->threeMarriages($personTag, $partnerTag, '@X9@', ''))
+            ->remarriageIntervalDistribution();
+
+        self::assertSame(1, $result['12–23'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
+     * The same holds for a visitor who may not see the link to the partner.
+     *
+     * @param string $personTag  The tag that names the person in the families
+     * @param string $partnerTag The tag that names the partners
+     */
+    #[Test]
+    #[DataProvider('spouseSideProvider')]
+    public function remarriageIntervalKeepsAWeddingWithAHiddenPartner(string $personTag, string $partnerTag): void
+    {
+        $tree = $this->threeMarriages($personTag, $partnerTag, '@P2@', "2 RESN confidential\n");
+
+        Auth::logout();
+
+        $result = $this->repository($tree)->remarriageIntervalDistribution();
+
+        self::assertSame(1, $result['12–23'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function spouseSideProvider(): iterable
+    {
+        yield 'widower' => ['HUSB', 'WIFE'];
+        yield 'widow' => ['WIFE', 'HUSB'];
+    }
+
+    /**
+     * Import a person who married in 1890, 1901 and 1910 and whose first partner died
+     * in 1900.
+     *
+     * @param string $personTag     The tag that names the person in the families
+     * @param string $partnerTag    The tag that names the partners
+     * @param string $secondPartner The pointer to the partner of the second wedding
+     * @param string $restriction   The restriction line of that pointer
+     *
+     * @return Tree The imported tree
+     */
+    private function threeMarriages(
+        string $personTag,
+        string $partnerTag,
+        string $secondPartner,
+        string $restriction,
+    ): Tree {
+        $person = "\n1 " . $personTag . " @P0@\n1 " . $partnerTag . ' ';
+
+        return $this->importGedcomTree(
+            'three-marriages',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @P0@ INDI\n1 NAME Kim /Test/\n1 DEAT Y\n1 FAMS @F1@\n1 FAMS @F2@\n1 FAMS @F3@\n"
+            . "0 @P1@ INDI\n1 NAME Alex /Test/\n1 DEAT\n2 DATE 1 JAN 1900\n1 FAMS @F1@\n"
+            . "0 @P2@ INDI\n1 NAME Robin /Test/\n1 DEAT Y\n1 FAMS @F2@\n"
+            . "0 @P3@ INDI\n1 NAME Toni /Test/\n1 DEAT Y\n1 FAMS @F3@\n"
+            . '0 @F1@ FAM' . $person . "@P1@\n1 MARR\n2 DATE 1 JAN 1890\n"
+            . '0 @F2@ FAM' . $person . $secondPartner . "\n" . $restriction . "1 MARR\n2 DATE 1 JAN 1901\n"
+            . '0 @F3@ FAM' . $person . "@P3@\n1 MARR\n2 DATE 1 JAN 1910\n0 TRLR\n",
+        );
+    }
+
+    /**
+     * A wedding in another calendar counts in the century and the month of the
+     * converted date. 10 Vendémiaire XII was a day in October 1803.
+     */
+    #[Test]
+    public function weddingsOfAnotherCalendarAreConverted(): void
+    {
+        $repository = $this->repository($this->couple('', '', "1 MARR\n2 DATE @#DFRENCH R@ 10 VEND 12\n"));
+
+        self::assertSame([19 => 1], $repository->weddingsByCentury());
+        self::assertSame(['OCT' => 1], $repository->weddingsByMonth());
     }
 }

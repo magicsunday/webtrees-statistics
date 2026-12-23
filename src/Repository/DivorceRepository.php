@@ -11,18 +11,12 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
-use Fisharebest\Webtrees\Tree;
-use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Aggregator\EventCenturyTally;
 use MagicSunday\Webtrees\Statistic\Aggregator\EventMonthTally;
 use MagicSunday\Webtrees\Statistic\Enum\Sex;
 use MagicSunday\Webtrees\Statistic\Support\Calc\AgeBuckets;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
-use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
-use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
-use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
 
 use function array_filter;
 use function array_keys;
@@ -34,8 +28,8 @@ use function range;
 use function round;
 
 /**
- * Divorce-related aggregations for the Family tab. Built on the same join chain
- * core uses for marriage stats but anchored on `1 DIV` events. `1 DIVF`
+ * Divorce-related aggregations for the Family tab. They read the `1 DIV` facts that the
+ * viewer may see through {@see VisibleMarriageRepository}. `1 DIVF`
  * (Divorce Filed) is intentionally excluded — same anchoring rule the marital
  * classifier uses.
  *
@@ -50,42 +44,41 @@ final readonly class DivorceRepository
     private const int AGE_AT_DIVORCE_MAX = 80;
 
     /**
-     * @param Tree                      $tree             The tree the statistics are computed for
-     * @param DatedEvents               $datedEvents      The dated events of the tree, read once per request
      * @param VisibleMarriageRepository $visibleMarriages The marriages the viewer may see, read once per request
      */
     public function __construct(
-        private Tree $tree,
-        private DatedEvents $datedEvents,
         private VisibleMarriageRepository $visibleMarriages,
     ) {
     }
 
     /**
      * Divorces grouped by century, keyed by the signed 1-based century number
-     * (negative for BCE). Counts each family once even when its DIV is a range
-     * date (stored as two `dates` rows).
+     * (negative for BCE). Counts each family that the viewer may see once, with
+     * its earliest visible divorce.
      *
      * @return array<int, int>
      */
     public function divorcesByCentury(): array
     {
-        return EventCenturyTally::countByCentury($this->datedEvents->forFact('DIV'));
+        return EventCenturyTally::countByCentury($this->visibleMarriages->divorces());
     }
 
     /**
-     * Divorces grouped by GEDCOM month code. Counts each family once even when
-     * its DIV is a month-spanning range date (stored as two `dates` rows).
+     * Divorces grouped by GEDCOM month code. Counts each family that the viewer may
+     * see once, with its earliest visible divorce. A divorce without a month is not
+     * counted.
      *
      * @return array<string, int>
      */
     public function divorcesByMonth(): array
     {
-        return EventMonthTally::countByMonth($this->datedEvents->forFact('DIV'));
+        return EventMonthTally::countByMonth($this->visibleMarriages->divorces());
     }
 
     /**
-     * Age-at-divorce histogram for one sex (10-year bands up to 80+).
+     * Age-at-divorce histogram for one sex (10-year bands up to 80+), from the
+     * earliest birth to the earliest divorce that the viewer may see. An imprecise
+     * date counts with its lower bound, see {@see EarliestFact::date()}.
      *
      * @param string $sex 'M' for husband, 'F' for wife
      *
@@ -93,47 +86,22 @@ final readonly class DivorceRepository
      */
     public function ageAtDivorceDistribution(string $sex): array
     {
-        $spouseColumn = Sex::from($sex)->spouseColumn();
-
-        // Ranged DIV / BIRT dates produce two `dates` rows per anchor,
-        // so a FAM with a ranged DIV or a ranged spouse BIRT would
-        // surface multiple times with slightly different julian-day
-        // pairs. Grouping by `families.f_id` and aggregating each
-        // anchor with `MIN(d_julianday1)` collapses the duplicates
-        // onto the lower-bound julian day; one row per FAM.
-        $rows = TreeScope::table($this->tree, 'families')
-            ->join('dates AS divr', static function (JoinClause $join): void {
-                DateJoin::on($join, 'divr', 'f_file', 'f_id', 'DIV');
-            })
-            ->join('dates AS birth', static function (JoinClause $join) use ($spouseColumn): void {
-                DateJoin::on($join, 'birth', 'f_file', $spouseColumn, 'BIRT');
-            })
-            ->select([
-                DateAggregate::min('divr', 'd_julianday1', 'div_jd'),
-                DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
-            ])
-            ->groupBy('families.f_id')
-            ->get();
-
+        $side    = Sex::from($sex);
         $buckets = AgeBuckets::init(0, self::AGE_AT_DIVORCE_MAX, self::AGE_AT_DIVORCE_BUCKET);
 
-        foreach ($rows as $row) {
-            $divJd   = RowCast::int($row, 'div_jd');
-            $birthJd = RowCast::int($row, 'birth_jd');
+        foreach ($this->visibleMarriages->couples() as $couple) {
+            $birthDay   = $couple->partner($side)?->birthDay;
+            $divorceDay = $couple->divorce?->julianDay;
 
-            if ($divJd <= 0) {
+            if (
+                ($birthDay === null)
+                || ($divorceDay === null)
+                || ($divorceDay <= $birthDay)
+            ) {
                 continue;
             }
 
-            if ($birthJd <= 0) {
-                continue;
-            }
-
-            if ($divJd <= $birthJd) {
-                continue;
-            }
-
-            $years = CalendarSpan::wholeYears($birthJd, $divJd);
+            $years = CalendarSpan::wholeYears($birthDay, $divorceDay);
             $label = AgeBuckets::label($years, self::AGE_AT_DIVORCE_MAX, self::AGE_AT_DIVORCE_BUCKET);
 
             $buckets[$label] = ($buckets[$label] ?? 0) + 1;

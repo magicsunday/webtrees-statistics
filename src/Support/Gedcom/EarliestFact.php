@@ -36,8 +36,10 @@ final readonly class EarliestFact
     /**
      * The lower bound of the fact with the smallest minimum Julian day after
      * `$floor`, or null when no fact has a usable date after it. The date rules are
-     * those of the host, so a range with an unparsable bound is undated. Of several
-     * dates on that day {@see GregorianDate::replaces()} picks one.
+     * those of the host, so a range with an unparsable bound is undated and the lower
+     * bound of a range written in reverse order is the date written first. Of several
+     * dates on that day {@see GregorianDate::replaces()} picks one, and in one
+     * calendar the date that states the month.
      *
      * @param iterable<Fact> $facts The facts the viewer may see
      * @param int            $floor The Julian day the result must lie after
@@ -70,12 +72,31 @@ final readonly class EarliestFact
                     $earliest->minimumJulianDay(),
                     $earliest->format('%@'),
                 )
+                || self::addsTheMonth($candidate, $earliest)
             ) {
                 $earliest = $candidate;
             }
         }
 
         return $earliest;
+    }
+
+    /**
+     * Whether a date starts on the same day of the same calendar as the kept one and
+     * states the month that the kept one leaves open.
+     *
+     * @param AbstractCalendarDate $candidate The date to compare
+     * @param AbstractCalendarDate $kept      The date kept so far
+     *
+     * @return bool True when only the date names a month
+     */
+    private static function addsTheMonth(
+        AbstractCalendarDate $candidate,
+        AbstractCalendarDate $kept,
+    ): bool {
+        return ($candidate->minimumJulianDay() === $kept->minimumJulianDay())
+            && ($candidate->format('%@') === $kept->format('%@'))
+            && ($candidate->month > $kept->month);
     }
 
     /**

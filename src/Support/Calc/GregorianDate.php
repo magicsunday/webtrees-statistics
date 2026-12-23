@@ -126,10 +126,12 @@ final class GregorianDate
      * choice that {@see \MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate::preferGregorianCalendar()}
      * makes in a query.
      *
-     * Two dates of one day and one calendar do not replace each other, so the one
-     * read first stays. They can name different years when one of them is the upper
-     * bound of a range in another calendar, because the import stores both bounds
-     * with the calendar of the first.
+     * Two dates of one day and one calendar do not replace each other. A caller
+     * keeps the one it read first or decides by a rule of its own, as {@see
+     * \MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact::date()} does for
+     * a date that states the month. Such dates can name different years when one of
+     * them is the upper bound of a range in another calendar, because the import
+     * stores both bounds with the calendar of the first.
      *
      * @param int    $day          The Julian day of the date
      * @param string $calendar     The calendar escape of the date

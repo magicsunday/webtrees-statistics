@@ -16,8 +16,8 @@ namespace MagicSunday\Webtrees\Statistic\Enum;
  * aggregations on the Family tab. The Statistic facade stays string-typed
  * because PHTML templates and webtrees core (e.g.
  * `StatisticsData::statsMarrAgeQuery`) speak raw `'M'` / `'F'` literals; this
- * enum is the internal type the repositories convert to before picking the
- * correct family column (husband vs wife) or parent column (father vs mother).
+ * enum is the internal type the repositories convert to before picking the side
+ * of a visible couple (husband vs wife) or the parent column (father vs mother).
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -30,8 +30,7 @@ enum Sex: string
 
     /**
      * Pick the `families.f_husb` / `families.f_wife` column that holds the
-     * spouse of this sex. Used by the marriage and divorce repositories when
-     * they need a sex-specific join target.
+     * spouse of this sex, for a query that needs a sex-specific join target.
      */
     public function spouseColumn(): string
     {

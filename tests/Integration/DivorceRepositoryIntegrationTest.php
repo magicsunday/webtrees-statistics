@@ -18,7 +18,6 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\DivorceRepository;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -50,7 +49,7 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
      */
     private function repository(Tree $tree): DivorceRepository
     {
-        return new DivorceRepository($tree, new DatedEvents($tree), new VisibleMarriageRepository($tree));
+        return new DivorceRepository(new VisibleMarriageRepository($tree));
     }
 
     /**
@@ -234,30 +233,21 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Webtrees writes TWO rows into the `dates` table for every BET..AND /
-     * FROM..TO date range. The query joins `families` to a `dates` alias for the
-     * divorce and one for the birth of the spouse, so a single ranged DIV or BIRT
-     * would surface the same family more than once and skew every histogram.
+     * A couple with a ranged divorce or a ranged birth counts once, with the lower
+     * bound of the range.
      *
-     * Fixture `divorce-edge-cases.ged` carries three families:
+     * The divorced families of the fixture `divorce-edge-cases.ged`:
      *
      * * F1 — full-date BIRT for both spouses + full-date MARR + DIV
      *   (control); husband age at divorce 45 → bucket `40–49`,
      *   wife age 40 → `40–49` (BIRT 10.6.1865 → DIV 14.9.1905, her
      *   40th birthday that year already passed);
-     * * F2 — full-date BIRT + MARR, DIV `BET 1925 AND 1928` — the
-     *   DIV ranges drives the dedup on the divorce side. Post-MIN
-     *   anchor: 01.01.1925, husband age 54 → `50–59`, wife age 52
+     * * F2 — full-date BIRT + MARR, DIV `BET 1925 AND 1928`.
+     *   Lower bound 01.01.1925, husband age 54 → `50–59`, wife age 52
      *   → `50–59`;
-     * * F3 — husband BIRT `BET 1880 AND 1883`, full-date MARR + DIV
-     *   — the BIRT range drives the dedup on the spouse side.
-     *   Post-MIN anchor: 01.01.1880, husband age 45 → `40–49`,
+     * * F3 — husband BIRT `BET 1880 AND 1883`, full-date MARR + DIV.
+     *   Lower bound 01.01.1880, husband age 45 → `40–49`,
      *   wife age 43 → `40–49`.
-     *
-     * Without the GROUP BY F2 and F3 each contribute two rows for the husband
-     * side (sum climbs from 3 to 5) and F2 doubles on the wife side as well
-     * (sum climbs from 3 to 4; F3 wife BIRT is full-date so she stays
-     * unaffected by the BIRT-doubling).
      */
     #[Test]
     public function ageAtDivorceDistributionDedupsRangedDivAndBirthRows(): void
@@ -268,13 +258,13 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         $husbands = $repo->ageAtDivorceDistribution('M');
         $wives    = $repo->ageAtDivorceDistribution('F');
 
-        self::assertSame(3, array_sum($husbands), 'F1 + F2 + F3 = 3 men; without dedup F2+F3 contribute 2 each and the sum climbs to 5');
-        self::assertSame(2, $husbands['40–49'] ?? 0, 'F1 (45) + F3 (45 via MIN BIRT) — a MIN -> MAX swap on F3 husband BIRT would drop the entry into 40–49 still, but the row count via husbands sum would surface the missing GROUP BY');
-        self::assertSame(1, $husbands['50–59'] ?? 0, 'F2 husband (54 via MIN DIV) — a MIN -> MAX swap would push F2 to 58 (still in 50–59 here)');
+        self::assertSame(3, array_sum($husbands), 'F1 + F2 + F3 = 3 men, each counted once');
+        self::assertSame(2, $husbands['40–49'] ?? 0, 'F1 husband (45) + F3 husband (45)');
+        self::assertSame(1, $husbands['50–59'] ?? 0, 'F2 husband (54)');
 
-        self::assertSame(3, array_sum($wives), 'F1 + F2 + F3 = 3 women; without dedup F2 doubles and the sum climbs to 4');
+        self::assertSame(3, array_sum($wives), 'F1 + F2 + F3 = 3 women, each counted once');
         self::assertSame(2, $wives['40–49'] ?? 0, 'F1 wife (40) + F3 wife (43)');
-        self::assertSame(1, $wives['50–59'] ?? 0, 'F2 wife (52 via MIN DIV)');
+        self::assertSame(1, $wives['50–59'] ?? 0, 'F2 wife (52)');
     }
 
     /**
@@ -669,5 +659,142 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         $tree = $this->importGedcomTree('divorce-both-calendars', $gedcom . "0 TRLR\n");
 
         self::assertSame([1910 => 0.0], $this->repository($tree)->divorceRateByMarriageCohort());
+    }
+
+    /**
+     * A divorce counts without a date of the wedding and without the birth of the
+     * husband.
+     */
+    #[Test]
+    public function aDivorceWithoutADatedWeddingCounts(): void
+    {
+        $repository = $this->repository($this->divorcedCouple('', "1 BIRT\n2 DATE 1806\n"));
+
+        self::assertSame([19 => 1], $repository->divorcesByCentury());
+        self::assertSame(['SEP' => 1], $repository->divorcesByMonth());
+        self::assertSame(0, array_sum($repository->ageAtDivorceDistribution('M')));
+        self::assertSame(1, $repository->ageAtDivorceDistribution('F')['30–39'] ?? null);
+    }
+
+    /**
+     * A year alone does not hide the month of another divorce date that starts on
+     * the same day.
+     */
+    #[Test]
+    public function divorcesByMonthTakesTheDateThatStatesTheMonth(): void
+    {
+        $tree = $this->coupleWithDivorce("1 DIV\n2 DATE 1901\n1 DIV\n2 DATE 1 JAN 1901\n");
+
+        self::assertSame(['JAN' => 1], $this->repository($tree)->divorcesByMonth());
+    }
+
+    /**
+     * A divorce dated with the year alone counts with its first day. The husband
+     * turned 40 in July of that year.
+     */
+    #[Test]
+    public function theAgeAtDivorceTakesTheFirstDayOfAYearAlone(): void
+    {
+        $tree = $this->coupleWithDivorce("1 DIV\n2 DATE 1840\n");
+
+        self::assertSame(1, $this->repository($tree)->ageAtDivorceDistribution('M')['30–39'] ?? null);
+    }
+
+    /**
+     * Import a husband who was born on 1 July 1800 and his divorced family.
+     *
+     * @param string $divorce The event lines of the family
+     *
+     * @return Tree The imported tree
+     */
+    private function coupleWithDivorce(string $divorce): Tree
+    {
+        return $this->importGedcomTree(
+            'husband-with-divorce',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 BIRT\n2 DATE 1 JUL 1800\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n" . $divorce . "0 TRLR\n",
+        );
+    }
+
+    /**
+     * A divorce dated before the birth of a partner is a wrong date and gives no
+     * age.
+     */
+    #[Test]
+    public function aDivorceBeforeTheBirthGivesNoAge(): void
+    {
+        $repository = $this->repository($this->divorcedCouple("1 BIRT\n2 DATE 1860\n", "1 BIRT\n2 DATE 1806\n"));
+
+        self::assertSame(0, array_sum($repository->ageAtDivorceDistribution('M')));
+        self::assertSame(1, array_sum($repository->ageAtDivorceDistribution('F')));
+    }
+
+    /**
+     * A divorce in another calendar counts in the century and the month of the
+     * converted date. 10 Vendémiaire XII was a day in October 1803.
+     */
+    #[Test]
+    public function divorcesOfAnotherCalendarAreConverted(): void
+    {
+        $repository = $this->repository($this->importGedcomTree(
+            'divorce-french',
+            "0 HEAD\n1 CHAR UTF-8\n0 @F1@ FAM\n1 DIV\n2 DATE @#DFRENCH R@ 10 VEND 12\n0 TRLR\n",
+        ));
+
+        self::assertSame([19 => 1], $repository->divorcesByCentury());
+        self::assertSame(['OCT' => 1], $repository->divorcesByMonth());
+    }
+
+    /**
+     * Of two recorded divorces the earlier one counts, in either order.
+     *
+     * @param string $first  The date of the divorce listed first
+     * @param string $second The date of the divorce listed second
+     */
+    #[Test]
+    #[DataProvider('recordedDivorceOrderProvider')]
+    public function theCardsCountTheEarliestDivorce(string $first, string $second): void
+    {
+        $tree = $this->importGedcomTree(
+            'two-divorces',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1800\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 DIV\n2 DATE " . $first . "\n1 DIV\n2 DATE " . $second . "\n0 TRLR\n",
+        );
+
+        $repository = $this->repository($tree);
+
+        self::assertSame([19 => 1], $repository->divorcesByCentury());
+        self::assertSame(['MAY' => 1], $repository->divorcesByMonth());
+        self::assertSame(1, $repository->ageAtDivorceDistribution('M')['30–39'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function recordedDivorceOrderProvider(): iterable
+    {
+        yield 'later divorce listed first' => ['10 MAR 1901', '10 MAY 1835'];
+        yield 'later divorce listed second' => ['10 MAY 1835', '10 MAR 1901'];
+    }
+
+    /**
+     * Import one couple that divorced in September 1845 and has no recorded wedding.
+     *
+     * @param string $husband The event lines of the husband
+     * @param string $wife    The event lines of the wife
+     *
+     * @return Tree The imported tree
+     */
+    private function divorcedCouple(string $husband, string $wife): Tree
+    {
+        return $this->importGedcomTree(
+            'divorce-without-wedding',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n" . $husband . "1 FAMS @F1@\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n" . $wife . "1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 DIV\n2 DATE SEP 1845\n0 TRLR\n",
+        );
     }
 }

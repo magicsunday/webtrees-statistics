@@ -21,10 +21,10 @@ use function count;
  * a large tree holds a few integers per record and no object. The entry at one
  * position of every list belongs to the same record. The columns are those that
  * {@see DedupedEventDates::query()} exposes, the month and day are 0 when the
- * date carries none. The year, month and day are stored values that only
- * {@see \MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate} interprets,
- * because without a Gregorian date they need not belong to the calendar of the
- * type.
+ * date carries none. Only
+ * {@see \MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate} interprets the
+ * year, month and day, because in a set read from the date index they need not
+ * belong to the calendar of the type.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -51,8 +51,36 @@ final readonly class EventDateSet
     }
 
     /**
-     * The dates one after the other, as a short-lived object each, so the lists
-     * stay the only thing that a large tree keeps in memory.
+     * Collect single dates into a set.
+     *
+     * @param iterable<EventDate> $dates The dates, one per record
+     *
+     * @return self The set
+     */
+    public static function fromDates(iterable $dates): self
+    {
+        $ids        = [];
+        $types      = [];
+        $years      = [];
+        $months     = [];
+        $days       = [];
+        $julianDays = [];
+
+        foreach ($dates as $date) {
+            $ids[]        = $date->id;
+            $types[]      = $date->type;
+            $years[]      = $date->year;
+            $months[]     = $date->month;
+            $days[]       = $date->day;
+            $julianDays[] = $date->julianDay;
+        }
+
+        return new self($ids, $types, $years, $months, $days, $julianDays);
+    }
+
+    /**
+     * The dates one after the other, as a short-lived object each, so the set itself
+     * holds only the lists.
      *
      * @return Generator<int, EventDate>
      */
