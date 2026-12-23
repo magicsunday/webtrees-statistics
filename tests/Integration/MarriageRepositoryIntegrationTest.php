@@ -32,6 +32,7 @@ use function array_values;
 use function count;
 use function implode;
 use function max;
+use function range;
 use function str_contains;
 
 /**
@@ -1396,6 +1397,67 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(1, $repository->ageAtMarriageDistribution('M')['20–24'] ?? null);
         self::assertSame(1, $repository->widowhoodYearsDistribution()['5–9'] ?? null);
         self::assertNull($repository->mostSpousesRecord());
+    }
+
+    /**
+     * A family that only a change awaiting approval adds counts for the record of most
+     * marriages. The accepted families alone decide who is checked and in which order.
+     *
+     * @param array{int, int}              $first    Accepted and added families of the person H1
+     * @param array{int, int}              $second   Accepted and added families of the person H2
+     * @param array{string|null, int|null} $expected The person with the record and the families
+     */
+    #[Test]
+    #[DataProvider('addedFamilyProvider')]
+    public function mostSpousesRecordCountsAFamilyThatAPendingChangeAdds(
+        array $first,
+        array $second,
+        array $expected,
+    ): void {
+        $gedcom  = "0 HEAD\n1 CHAR UTF-8\n";
+        $changes = [];
+
+        foreach (['H1' => $first, 'H2' => $second] as $xref => [$accepted, $added]) {
+            $record = "0 @{$xref}@ INDI\n1 NAME Hans /Test/\n1 SEX M";
+            $before = $record;
+
+            foreach (range(1, $accepted + $added) as $number) {
+                $gedcom .= "0 @{$xref}F{$number}@ FAM\n1 HUSB @{$xref}@\n";
+                $record .= "\n1 FAMS @{$xref}F{$number}@";
+
+                if ($number === $accepted) {
+                    $before = $record;
+                }
+            }
+
+            $gedcom .= $before . "\n";
+
+            if ($added > 0) {
+                $changes[$xref] = [$before, $record];
+            }
+        }
+
+        $tree = $this->importGedcomTree('most-spouses-pending', $gedcom . "0 TRLR\n");
+
+        foreach ($changes as $xref => [$before, $after]) {
+            $this->addPendingChange($tree, $xref, $before, $after);
+        }
+
+        $record = $this->repository($tree)->mostSpousesRecord();
+
+        self::assertSame($expected, [$record?->individual->xref(), $record?->count]);
+    }
+
+    /**
+     * The accepted and the added families of two people.
+     *
+     * @return iterable<string, array{array{int, int}, array{int, int}, array{string|null, int|null}}>
+     */
+    public static function addedFamilyProvider(): iterable
+    {
+        yield 'an added family counts' => [[2, 1], [2, 0], ['H1', 3]];
+        yield 'added families alone bring nobody in' => [[1, 0], [1, 3], [null, null]];
+        yield 'added families do not change the order' => [[2, 2], [3, 0], ['H2', 3]];
     }
 
     /**
