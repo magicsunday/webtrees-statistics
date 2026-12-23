@@ -12,7 +12,6 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Fisharebest\Webtrees\Date;
-use Fisharebest\Webtrees\Date\AbstractCalendarDate;
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Individual;
@@ -138,28 +137,41 @@ final class VisibleMarriageRepository
             return null;
         }
 
-        $divorces = $family->facts(['DIV'], ignore_deleted: !$awaitsDeletion);
+        $divorces = $this->countingDivorces(
+            $weddings,
+            $family->facts(['DIV'], ignore_deleted: !$awaitsDeletion),
+        );
+
+        $divorced = $divorces->isNotEmpty();
+
+        // A divorce that counts but does not date after the wedding day, such as
+        // one dated with the year of the wedding alone, does not hide a later one.
+        $divorceDay = EarliestFact::date($divorces, $weddingDay)?->minimumJulianDay();
+
+        // When there are divorces that count but none of them dates after the
+        // wedding day, the end is unknown and no later death ended the marriage.
+        $endIsUnknown = $divorced && ($divorceDay === null);
 
         return new VisibleMarriage(
             $year,
-            $this->isDivorced($weddings, $divorces),
-            $awaitsDeletion ? null : $this->ending($family, $weddingDay, $divorces),
+            $divorced,
+            ($awaitsDeletion || $endIsUnknown) ? null : $this->ending($family, $weddingDay, $divorceDay),
         );
     }
 
     /**
-     * Whether one of the divorces can follow a visible wedding. A divorce that is
-     * certainly earlier than all of them has a wrong date or belongs to a wedding
-     * the viewer may not see.
+     * The divorces that can follow a visible wedding. A divorce that is certainly
+     * earlier than all of them has a wrong date or belongs to a wedding the viewer
+     * may not see, so it neither counts nor ends the marriage.
      *
      * @param Collection<int, Fact> $weddings The visible weddings
      * @param Collection<int, Fact> $divorces The visible divorces
      *
-     * @return bool True when the marriage is divorced
+     * @return Collection<int, Fact> The divorces that count
      */
-    private function isDivorced(Collection $weddings, Collection $divorces): bool
+    private function countingDivorces(Collection $weddings, Collection $divorces): Collection
     {
-        return $divorces->contains(
+        return $divorces->filter(
             fn (Fact $divorce): bool => $weddings->contains(
                 fn (Fact $wedding): bool => !$this->isCertainlyBefore($divorce->date(), $wedding->date()),
             ),
@@ -170,10 +182,11 @@ final class VisibleMarriageRepository
      * Whether the first date is certainly earlier than the second. That needs a
      * known end of the first date and a known start of the second. The host leaves
      * the qualifier out of the julian days, so "after 1910" ends in 1910 there and
-     * "before 1925" starts in 1925. It also takes the bounds of a range in the order
-     * they are written, so the last day of the later bound and the first day of the
-     * earlier one are picked here. A date counts as the host reads it, so a word it
-     * does not know, as in "AFTER 1910", leaves the plain year.
+     * "before 1925" starts in 1925. Here "before" ends on the day before the named
+     * date and "after" starts on the day after it. The host also takes the bounds of
+     * a range in the order they are written, so the last day of the later bound and
+     * the first day of the earlier one are picked here. A date counts as the host
+     * reads it, so a word it does not know, as in "AFTER 1910", leaves the plain year.
      *
      * @param Date $first  The date that may be the earlier one
      * @param Date $second The date that may be the later one
@@ -189,47 +202,41 @@ final class VisibleMarriageRepository
             return false;
         }
 
-        $end = max(
-            $first->minimumDate()->maximumJulianDay(),
-            $first->maximumDate()->maximumJulianDay(),
-        );
+        $end = $first->qual1 === 'BEF'
+            ? $first->minimumJulianDay() - 1
+            : max(
+                $first->minimumDate()->maximumJulianDay(),
+                $first->maximumDate()->maximumJulianDay(),
+            );
 
-        $start = min(
-            $second->minimumDate()->minimumJulianDay(),
-            $second->maximumDate()->minimumJulianDay(),
-        );
+        $start = $second->qual1 === 'AFT'
+            ? $second->maximumJulianDay() + 1
+            : min(
+                $second->minimumDate()->minimumJulianDay(),
+                $second->maximumDate()->minimumJulianDay(),
+            );
 
         return $end < $start;
     }
 
     /**
      * The days of the marriage of one visible family, or null when no visible fact
-     * dates an end. The marriage ends with the first visible divorce after the
+     * dates an end. The marriage ends with the given divorce after the
      * wedding or with the death of a spouse after it, whichever is earlier, see
-     * {@see spouseDeathDay()}. The divorce wins a tie. Visible divorces of which
-     * none carries a usable date leave the end unknown.
+     * {@see spouseDeathDay()}. The divorce wins a tie.
      *
-     * @param Family                $family     The family
-     * @param int                   $weddingDay The julian day of the wedding
-     * @param Collection<int, Fact> $divorces   The visible divorces
+     * @param Family   $family     The family
+     * @param int      $weddingDay The julian day of the wedding
+     * @param int|null $divorceDay The julian day of the first divorce that counts and dates after the wedding
      *
      * @return EndedMarriage|null The days of the marriage
      */
     private function ending(
         Family $family,
         int $weddingDay,
-        Collection $divorces,
+        ?int $divorceDay,
     ): ?EndedMarriage {
-        if (
-            $divorces->isNotEmpty()
-            && (!EarliestFact::date($divorces) instanceof AbstractCalendarDate)
-        ) {
-            return null;
-        }
-
-        // The first divorce after the wedding, so a divorce dated before a
-        // visible remarriage of the couple does not hide a later one.
-        $endDay    = EarliestFact::date($divorces, $weddingDay)?->minimumJulianDay();
+        $endDay    = $divorceDay;
         $endReason = MarriageEndReason::Divorce;
 
         foreach (['HUSB' => $family->husband(), 'WIFE' => $family->wife()] as $tag => $spouse) {
