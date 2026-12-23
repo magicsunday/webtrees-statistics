@@ -209,7 +209,7 @@ which is the shared 3.0 order `Support < Enum < Model, Configuration < Contract 
 | `GenerationDepthRepository` | Tree-wide deepest-line summary backed by the `GenerationDepth` support helper, and the podium of the ancestors with the most descendants, ranked by `DescendantRanking` |
 | `IslandRepository` | Connected-component analysis of the parent/child graph — ranks the largest unconnected sub-trees and the dominant-island share for the tree-health STRUCTURE TYPE section |
 | `ChildMortalityRepository` | Under-5 mortality summary and rate per birth century, both read from one pass over the birth and death pairs that keeps only integer counters in the instance |
-| `PlaceDispersionRepository` | Geographic-dispersion metric — tree-wide average of distinct `2 PLAC` counts per individual, plus the per-individual count distribution |
+| `PlaceDispersionRepository` | Geographic-dispersion metric — tree-wide average of distinct `2 PLAC` counts per individual, plus the per-individual count distribution and the distances between birth and death place, sorted into bands by whole kilometers |
 | `MarriageMatrixRepository` | Symmetric surname-marriage chord matrix |
 | `AbstractGedcomTagTopNRepository` | Shared scaffolding (`top()`, `countDistinct()`, cache, INDI-iteration template) for the Top-N tag repos below. It reduces each INDI row to the facts the viewer may see before the subclasses harvest values. A subclass can name the level-1 tags it reads (`readTags()`), and then only those facts go through the host check. The default keeps every value fact. |
 | `OccupationRepository` | Top-N occupations (`1 OCCU` facts) read from the facts the viewer may see, case-folded merge of spelling variants. Extends the abstract base. |

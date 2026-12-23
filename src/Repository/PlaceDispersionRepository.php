@@ -54,9 +54,10 @@ final readonly class PlaceDispersionRepository
     private const int DISTRIBUTION_MAX = 5;
 
     /**
-     * Migration-distance bands as `key => inclusive upper bound in km`, in axis
-     * order. Distances above the last bound fall into {@see OVERFLOW_BAND}. The
-     * key is a stable identifier; the view maps it to a localised label.
+     * Migration-distance bands as `key => inclusive upper bound in whole km`, in
+     * axis order. Distances that round to more than the last bound fall into
+     * {@see OVERFLOW_BAND}. The key is a stable identifier; the view maps it to a
+     * localised label.
      */
     private const array DISTANCE_BANDS = [
         'le10'     => 10.0,
@@ -67,7 +68,8 @@ final readonly class PlaceDispersionRepository
     ];
 
     /**
-     * Band key for distances beyond the last bound in {@see DISTANCE_BANDS}.
+     * Band key for distances that round to more than the last bound in
+     * {@see DISTANCE_BANDS}.
      */
     private const string OVERFLOW_BAND = '1000+';
 
@@ -300,13 +302,21 @@ final readonly class PlaceDispersionRepository
     }
 
     /**
-     * Map a distance in kilometres to its band key — the first band whose
-     * inclusive upper bound the distance does not exceed, or the overflow band.
+     * Map a distance to its band key, the first band whose inclusive upper bound
+     * the distance does not exceed, or the overflow band. The distance is rounded
+     * to whole kilometers first, because the labels of the bands name whole
+     * kilometers.
+     *
+     * @param float $distanceKm The distance in kilometers
+     *
+     * @return string The key of the band
      */
     private function bandFor(float $distanceKm): string
     {
+        $wholeKm = round($distanceKm);
+
         foreach (self::DISTANCE_BANDS as $key => $upperBoundKm) {
-            if ($distanceKm <= $upperBoundKm) {
+            if ($wholeKm <= $upperBoundKm) {
                 return $key;
             }
         }
