@@ -58,13 +58,13 @@ $fill   = 'linear-gradient(90deg, ' . $accent . ', color-mix(in srgb, ' . $accen
     <?php foreach ($rows as $row) { ?>
         <div class="wt-stat-hbar-row">
             <?php if ($showRank) { ?>
-                <span class="wt-stat-hbar-rank wt-stat-mono"><?php echo e($row['rank']); ?></span>
+                <span class="wt-stat-hbar-rank wt-stat-figure"><?php echo e($row['rank']); ?></span>
             <?php } ?>
             <span class="wt-stat-hbar-label"><?php echo e($row['label']); ?></span>
             <span class="wt-stat-hbar-track">
                 <span class="wt-stat-hbar-fill" style="width: <?php echo $row['percentage']; ?>%; background: <?php echo e($fill); ?>;"></span>
             </span>
-            <span class="wt-stat-hbar-val wt-stat-mono"><?php echo e(I18N::number($row['value']) . $suffix); ?></span>
+            <span class="wt-stat-hbar-val wt-stat-figure"><?php echo e(I18N::number($row['value']) . $suffix); ?></span>
         </div>
     <?php } ?>
 </div>

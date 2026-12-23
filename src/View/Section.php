@@ -17,7 +17,7 @@ use const ENT_QUOTES;
 
 /**
  * Fluent builder for the shared section-divider strip used between card groups
- * (kicker + serif title + sub). Spans the full 12-column grid by default;
+ * (kicker + title + sub). Spans the full 12-column grid by default;
  * consuming modules style the output classes scoped under their own container.
  *
  * Output class set: `wt-section`, `wt-stat-section-kicker`,

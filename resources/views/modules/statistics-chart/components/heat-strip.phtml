@@ -17,7 +17,7 @@ use Fisharebest\Webtrees\I18N;
  * "non-missing" share, with a vertical marker at the gap boundary.
  *
  * Pure HTML/CSS (no client-side widget) — the gradient + cover
- * encode the same value visually that the trailing mono cell
+ * encode the same value visually that the trailing number cell
  * spells out numerically. Mirrors design2 `<HeatStrip>`.
  *
  * @var array<int, array{label: string, value: int, total: int}> $rows
@@ -43,10 +43,10 @@ use Fisharebest\Webtrees\I18N;
                 <div class="wt-stat-heatstrip-marker" style="left: calc(<?php echo e((string) $pctClamped); ?>% - 1px);"></div>
             </div>
             <div class="wt-stat-heatstrip-val">
-                <span class="wt-stat-heatstrip-missing wt-stat-mono"><?php echo e(I18N::number($missing)); ?></span>
+                <span class="wt-stat-heatstrip-missing wt-stat-figure"><?php echo e(I18N::number($missing)); ?></span>
                 <span class="wt-stat-heatstrip-slash">/</span>
-                <span class="wt-stat-heatstrip-total wt-stat-mono"><?php echo e(I18N::number($total)); ?></span>
-                <span class="wt-stat-heatstrip-pct wt-stat-mono"><?php echo e($pctLabel); ?>%</span>
+                <span class="wt-stat-heatstrip-total wt-stat-figure"><?php echo e(I18N::number($total)); ?></span>
+                <span class="wt-stat-heatstrip-pct wt-stat-figure"><?php echo e($pctLabel); ?>%</span>
             </div>
         </div>
     <?php } ?>

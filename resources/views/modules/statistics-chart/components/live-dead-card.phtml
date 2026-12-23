@@ -12,7 +12,7 @@ declare(strict_types=1);
 use Fisharebest\Webtrees\I18N;
 
 /**
- * Living vs deceased card body — two big serif counts framing a
+ * Living vs deceased card body — two big counts framing a
  * thin stack-bar segment, mirroring the mockup's `.gs-livedead`
  * layout. The numbers carry the sage / mute accents so the
  * proportion is readable at a glance.
@@ -26,7 +26,7 @@ $deceasedPct = ($total > 0) ? ($deceased / $total) * 100 : 0;
 ?>
 <div class="wt-stat-livedead">
     <div class="wt-stat-livedead-row">
-        <span class="wt-stat-livedead-num wt-stat-serif" style="color: var(--sage);"><?php echo e(I18N::number($living)); ?></span>
+        <span class="wt-stat-livedead-num wt-stat-display" style="color: var(--sage);"><?php echo e(I18N::number($living)); ?></span>
         <span class="wt-stat-livedead-lab"><?php echo e(I18N::translate('living today')); ?></span>
     </div>
     <div class="wt-stat-stackbar" role="img" aria-label="<?php echo e(I18N::translate('Living vs deceased proportion')); ?>">
@@ -35,6 +35,6 @@ $deceasedPct = ($total > 0) ? ($deceased / $total) * 100 : 0;
     </div>
     <div class="wt-stat-livedead-row wt-stat-livedead-row-r">
         <span class="wt-stat-livedead-lab"><?php echo e(I18N::translate('deceased')); ?></span>
-        <span class="wt-stat-livedead-num wt-stat-serif" style="color: var(--deceased);"><?php echo e(I18N::number($deceased)); ?></span>
+        <span class="wt-stat-livedead-num wt-stat-display" style="color: var(--deceased);"><?php echo e(I18N::number($deceased)); ?></span>
     </div>
 </div>

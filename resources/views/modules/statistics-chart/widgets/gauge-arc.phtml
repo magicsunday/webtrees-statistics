@@ -21,7 +21,7 @@ use MagicSunday\Webtrees\Statistic\View\WidgetJson;
  * @var float       $value   Percentage value 0–100
  * @var string      $accent  CSS color literal for the filled arc
  * @var string|null $label   Tiny eyebrow-style caption directly beneath the arc (e.g. "Lacy 1989")
- * @var string|null $meta    Optional mono caption (e.g. "326 of 2,156")
+ * @var string|null $meta    Optional caption (e.g. "326 of 2,156")
  * @var string|null $caption Optional muted caption rendered under meta
  */
 $payload = ['value' => (float) $value];
@@ -44,7 +44,7 @@ $caption ??= null;
     <?php } ?>
     <?php if (($meta !== null) && ($meta !== '')) { ?>
         <div class="wt-stat-gauge-arc-meta">
-            <span class="wt-stat-gauge-arc-meta-line wt-stat-mono"><?php echo e($meta); ?></span>
+            <span class="wt-stat-gauge-arc-meta-line wt-stat-figure"><?php echo e($meta); ?></span>
             <?php if (($caption !== null) && ($caption !== '')) { ?>
                 <span class="wt-stat-gauge-arc-meta-cap"><?php echo e($caption); ?></span>
             <?php } ?>

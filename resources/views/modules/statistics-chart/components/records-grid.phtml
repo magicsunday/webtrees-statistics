@@ -17,7 +17,7 @@ use MagicSunday\Webtrees\Statistic\View\RecordCategory;
 /**
  * Hall-of-fame card body. Renders the recorded extremes as a
  * 5-column grid of mini-cards, each carrying a category-coloured
- * dot, the label, the serif headline value, and the person /
+ * dot, the label, the headline value, and the person /
  * family responsible for the record. Categories: life (sage),
  * marriage (wine), family (ochre) — colour mirrors the mockup's
  * `.gs-record-cat` rule.
@@ -49,7 +49,7 @@ $rows = array_values(array_filter([
                 <span class="wt-stat-record-cat" aria-hidden="true"></span>
                 <span class="wt-stat-record-label"><?php echo e($r['label']); ?></span>
             </div>
-            <div class="wt-stat-record-val wt-stat-serif"><?php echo e($r['value']); ?></div>
+            <div class="wt-stat-record-val wt-stat-display"><?php echo e($r['value']); ?></div>
             <a class="wt-stat-record-who" href="<?php echo e($r['url']); ?>"><?php echo $r['who']; ?></a>
         </div>
     <?php } ?>
