@@ -397,7 +397,7 @@ final class ParentMapRepository
     }
 
     /**
-     * The family rows of the tree with their spouse columns, read one at a time.
+     * The family rows of the tree with their spouse columns, one row object at a time.
      *
      * @return LazyCollection<int, object>
      */

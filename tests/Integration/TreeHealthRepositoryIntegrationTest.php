@@ -323,6 +323,41 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
+     * A child dated in the birth year of the parent or earlier is a data error and takes
+     * no part in the average. The remaining child is 30 years younger than the parent.
+     */
+    #[Test]
+    public function averageGenerationLengthIgnoresAChildThatIsNotYoungerThanTheParent(): void
+    {
+        $lines = [
+            '0 HEAD',
+            '1 CHAR UTF-8',
+            '0 @I1@ INDI',
+            '1 BIRT',
+            '2 DATE 1900',
+            '1 FAMS @F1@',
+            '0 @F1@ FAM',
+            '1 HUSB @I1@',
+            '1 CHIL @I2@',
+            '1 CHIL @I3@',
+            '1 CHIL @I4@',
+        ];
+
+        foreach (['I2' => 1880, 'I3' => 1900, 'I4' => 1930] as $child => $year) {
+            $lines[] = '0 @' . $child . '@ INDI';
+            $lines[] = '1 BIRT';
+            $lines[] = '2 DATE ' . $year;
+            $lines[] = '1 FAMC @F1@';
+        }
+
+        $lines[] = '0 TRLR';
+
+        $tree = $this->importGedcomTree('generation-length-data-error', implode("\n", $lines) . "\n");
+
+        self::assertSame(30.0, (new TreeHealthRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->averageGenerationLength());
+    }
+
+    /**
      * The dated-event index retains BCE years. The parenthood-bce fixture
      * gives every father-child pair a difference of 25 years.
      */

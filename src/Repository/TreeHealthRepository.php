@@ -139,7 +139,7 @@ final readonly class TreeHealthRepository
             })
             ->select(['individuals.i_id AS individual'])
             ->distinct()
-            ->get();
+            ->cursor();
 
         $sourcedIndividualSet = [];
 

@@ -78,7 +78,7 @@ final readonly class EndogamyRepository
 
         $rows = TreeScope::table($this->tree, 'families')
             ->select(['f_husb', 'f_wife'])
-            ->get();
+            ->cursor();
 
         foreach ($rows as $row) {
             $husb = is_string($row->f_husb ?? null) && ($row->f_husb !== '') ? $row->f_husb : null;

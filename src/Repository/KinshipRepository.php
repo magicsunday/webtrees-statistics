@@ -15,14 +15,14 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
+use function array_keys;
 use function array_sum;
-use function array_unique;
 use function count;
 use function intdiv;
 use function round;
 
 /**
- * Aggregate kinship-statistics for the Family tab.
+ * Aggregate kinship statistics, how many ancestors of each individual are recorded.
  *
  * The two metrics this repository surfaces both lean on the same in-memory
  * parent-of map (built once per request by {@see ParentMapRepository}) so the
@@ -34,7 +34,7 @@ use function round;
  *     generations) are recorded in the tree".
  *
  *   * Average pedigree-completeness index — Lacy 1989: the mean,
- *     across every individual, of `known_at_gen / 2^gen` summed
+ *     across every individual, of `known_at_gen / 2^gen` averaged
  *     over the {@see ANCESTOR_DEPTH} generations.
  *
  * The depth cap keeps the walk O(N · 2^DEPTH) and the histogram bucket count
@@ -67,11 +67,11 @@ final class KinshipRepository
     private const int ANCESTOR_SINGLE_BELOW = 3;
 
     /**
-     * The sums that the two cards read, or null before the first call. Only the
-     * sums stay in memory, because the counts of each individual would add up to
-     * a large share of the memory limit on a large tree.
+     * The sums behind the public methods, or null before the first call. Only the
+     * sums stay in memory, because the counts of each individual would grow with the
+     * tree.
      *
-     * @var array{known: array<int, int>, completeness: float, individuals: int}|null
+     * @var array{known: array<int, int>, completeness: float}|null
      */
     private ?array $tally = null;
 
@@ -120,29 +120,31 @@ final class KinshipRepository
 
     /**
      * Mean pedigree-completeness index across every individual in the tree
-     * (Lacy 1989: sum over generations of `known_at_gen / 2^gen`, averaged
+     * (Lacy 1989: `known_at_gen / 2^gen`, averaged over the generations and then
      * across the population). Returns a fraction 0.0–1.0; 1.0 means every
      * individual has a fully-populated pedigree up to {@see ANCESTOR_DEPTH}
      * generations.
      */
     public function averagePedigreeCompleteness(): float
     {
-        $tally = $this->tally();
+        $tally       = $this->tally();
+        $individuals = array_sum($tally['known']);
 
-        if ($tally['individuals'] === 0) {
+        if ($individuals === 0) {
             return 0.0;
         }
 
-        return round($tally['completeness'] / $tally['individuals'], 4);
+        return round($tally['completeness'] / $individuals, 4);
     }
 
     /**
-     * Walks the ancestors of every individual once and adds up what the two cards
-     * show.
+     * Walks the ancestors of every individual once and adds up the sums that the
+     * public methods read. An ancestor who appears in several generations is one
+     * known ancestor, and takes a place in each of these generations for the
+     * completeness.
      *
-     * @return array{known: array<int, int>, completeness: float, individuals: int} Individuals per number of known
-     *                                                                              ancestors, the sum of the completeness
-     *                                                                              of all individuals and their number
+     * @return array{known: array<int, int>, completeness: float} Individuals per number of known ancestors and the
+     *                                                            sum of the completeness of all individuals
      */
     private function tally(): array
     {
@@ -153,7 +155,6 @@ final class KinshipRepository
         $parentOf     = $this->parentMapRepository->build();
         $known        = [];
         $completeness = 0.0;
-        $count        = 0;
 
         $individuals = TreeScope::table($this->tree, 'individuals')
             ->select(['i_id'])
@@ -166,67 +167,55 @@ final class KinshipRepository
                 continue;
             }
 
-            $perGeneration = $this->countKnownPerGeneration($parentOf, $id);
-            $ancestors     = array_sum($perGeneration);
-            $share         = 0.0;
+            $ancestors = [];
 
-            foreach ($perGeneration as $generation => $knownInGeneration) {
-                $share += $knownInGeneration / ((2 ** $generation) * self::ANCESTOR_DEPTH);
+            foreach ($this->ancestorsPerGeneration($parentOf, $id) as $generation => $members) {
+                $ancestors    += $members;
+                $completeness += count($members) / ((2 ** $generation) * self::ANCESTOR_DEPTH);
             }
 
-            $known[$ancestors] = ($known[$ancestors] ?? 0) + 1;
-            $completeness += $share;
-            ++$count;
+            $number         = count($ancestors);
+            $known[$number] = ($known[$number] ?? 0) + 1;
         }
 
         $this->tally = [
             'known'        => $known,
             'completeness' => $completeness,
-            'individuals'  => $count,
         ];
 
         return $this->tally;
     }
 
     /**
-     * Walk the ancestor tree breadth-first and count the distinct known
-     * ancestors of each generation up to {@see ANCESTOR_DEPTH}. An individual who
-     * takes several places of one generation counts once there.
+     * The distinct known ancestors of an individual in each generation up to
+     * {@see ANCESTOR_DEPTH}.
      *
-     * @param array<array-key, array{0: string|null, 1: string|null}> $parentOf
+     * @param array<array-key, array{0: string|null, 1: string|null}> $parentOf The parents of each child, keyed by its XREF
+     * @param string                                                  $id       The XREF of the individual to start from
      *
-     * @return array<int, int>
+     * @return array<int, array<array-key, true>> The XREFs of the ancestors as keys, by generation
      */
-    private function countKnownPerGeneration(array $parentOf, string $id): array
+    private function ancestorsPerGeneration(array $parentOf, string $id): array
     {
-        $perGen  = [];
-        $current = [$id];
+        $generations = [];
+        $current     = [$id => true];
 
-        for ($gen = 1; $gen <= self::ANCESTOR_DEPTH; ++$gen) {
-            $next = [];
+        for ($generation = 1; $generation <= self::ANCESTOR_DEPTH; ++$generation) {
+            $parents = [];
 
-            foreach ($current as $personId) {
-                if (!isset($parentOf[$personId])) {
-                    continue;
-                }
-
-                [$father, $mother] = $parentOf[$personId];
-
-                if ($father !== null) {
-                    $next[] = $father;
-                }
-
-                if ($mother !== null) {
-                    $next[] = $mother;
+            foreach (array_keys($current) as $person) {
+                foreach ($parentOf[$person] ?? [] as $parent) {
+                    if ($parent !== null) {
+                        $parents[$parent] = true;
+                    }
                 }
             }
 
-            $unique       = array_unique($next);
-            $perGen[$gen] = count($unique);
-            $current      = $unique;
+            $generations[$generation] = $parents;
+            $current                  = $parents;
         }
 
-        return $perGen;
+        return $generations;
     }
 
     private function bucketLabel(int $value, int $maxCount): string
