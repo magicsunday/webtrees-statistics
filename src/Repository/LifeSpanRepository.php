@@ -56,7 +56,6 @@ use function array_column;
 use function array_count_values;
 use function array_fill_keys;
 use function array_filter;
-use function array_intersect;
 use function array_key_last;
 use function array_keys;
 use function array_map;
@@ -299,14 +298,15 @@ final class LifeSpanRepository
     {
         // One entry per person, so an imprecise date or a date in two calendars
         // counts for one year.
-        $deathYears = array_filter(
-            $this->datedEvents->gregorianYears('DEAT'),
-            static fn (int $year): bool => $year > 0,
-        );
+        $deathYears = $this->datedEvents->commonEraYears('DEAT');
+        $detected   = MortalityAnomalies::detect(array_count_values($deathYears), $zScoreThreshold, $topN);
+        $flagged    = array_fill_keys(array_column($detected, 'year'), true);
 
-        $detected        = MortalityAnomalies::detect(array_count_values($deathYears), $zScoreThreshold, $topN);
         $countriesByYear = $this->deathPlaceCountriesByYear(
-            array_intersect($deathYears, array_column($detected, 'year')),
+            array_filter(
+                $deathYears,
+                static fn (int $year): bool => isset($flagged[$year]),
+            ),
         );
 
         $anomalies = [];
@@ -370,10 +370,12 @@ final class LifeSpanRepository
         $countriesByYear = [];
 
         foreach ($deaths as $year => $deathsByCountry) {
-            $countries = array_keys(array_filter(
-                $deathsByCountry,
-                static fn (int $count): bool => $count >= self::MIN_DEATHS_PER_COUNTRY,
-            ));
+            $countries = array_keys(
+                array_filter(
+                    $deathsByCountry,
+                    static fn (int $count): bool => $count >= self::MIN_DEATHS_PER_COUNTRY,
+                ),
+            );
 
             if ($countries !== []) {
                 $countriesByYear[$year] = $countries;

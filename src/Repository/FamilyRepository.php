@@ -400,7 +400,8 @@ final readonly class FamilyRepository
      */
     public function getSiblingDeathClusters(int $minFamilies = 2): array
     {
-        $deathYears = $this->gregorianDeathYearsByIndividual();
+        // One year per child. An imprecise death counts for its lower bound.
+        $deathYears = $this->datedEvents->commonEraYears('DEAT');
 
         // One row per (family, child): the link table holds each pair once.
         $rows = TreeScope::table($this->tree, 'families', 'fam')
@@ -468,32 +469,6 @@ final readonly class FamilyRepository
         }
 
         return $clusters;
-    }
-
-    /**
-     * The Gregorian year of each individual's death, keyed by individual XREF.
-     *
-     * Each individual contributes the lower bound of its death date, so an
-     * imprecise date, which webtrees stores as two bound rows, counts once. A
-     * death before the year 1 of the common era is left out, because a cluster
-     * stands for one calendar year of the common era, unlike the century cohorts
-     * of the lifespan and name cards that keep such years. The years come from
-     * the request-scoped {@see DatedEvents::gregorianYears()} set and are
-     * matched in PHP instead of being joined to the family rows.
-     *
-     * @return array<string, int>
-     */
-    private function gregorianDeathYearsByIndividual(): array
-    {
-        $years = [];
-
-        foreach ($this->datedEvents->gregorianYears('DEAT') as $xref => $year) {
-            if ($year > 0) {
-                $years[$xref] = $year;
-            }
-        }
-
-        return $years;
     }
 
     /**

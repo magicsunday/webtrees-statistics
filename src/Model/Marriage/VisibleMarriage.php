@@ -21,7 +21,7 @@ namespace MagicSunday\Webtrees\Statistic\Model\Marriage;
 final readonly class VisibleMarriage
 {
     /**
-     * @param int                $year     The Gregorian year of the wedding
+     * @param int                $year     The year of the wedding, a Julian one as written
      * @param bool               $divorced Whether the viewer sees a divorce that can follow a visible wedding
      * @param EndedMarriage|null $ended    The days of the marriage, or null when its end is unknown
      */
