@@ -397,4 +397,16 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
 
         self::assertSame([[1850, 4, 2]], $this->clusters($tree), 'the visitor');
     }
+
+    /**
+     * A family with a line that the host rejects does not count, and the other
+     * families still do.
+     */
+    #[Test]
+    public function aFamilyWithAMalformedRecordDoesNotCount(): void
+    {
+        $gedcom = str_replace("0 @F2@ FAM\n", "0 @F2@ FAM\n1 9FOO x\n", self::families([2, 2, 2], '', ''));
+
+        self::assertSame([[1850, 4, 2]], $this->clusters($this->importGedcomTree('sibling-deaths-malformed', $gedcom)));
+    }
 }

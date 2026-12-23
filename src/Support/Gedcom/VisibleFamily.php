@@ -20,6 +20,7 @@ use Fisharebest\Webtrees\GedcomRecord;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
+use InvalidArgumentException;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 
@@ -154,7 +155,8 @@ final readonly class VisibleFamily
     }
 
     /**
-     * The family of a row, or null when the viewer may not see the record.
+     * The family of a row, or null when the viewer may not see the record or the
+     * host rejects its text.
      *
      * @param Tree   $tree   The tree the family belongs to
      * @param string $xref   The XREF of the family
@@ -164,7 +166,11 @@ final readonly class VisibleFamily
      */
     public static function find(Tree $tree, string $xref, string $gedcom): ?Family
     {
-        $family = Registry::familyFactory()->make($xref, $tree, $gedcom);
+        try {
+            $family = Registry::familyFactory()->make($xref, $tree, $gedcom);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
 
         return (($family instanceof Family) && $family->canShow()) ? $family : null;
     }
