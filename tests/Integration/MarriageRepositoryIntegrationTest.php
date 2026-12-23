@@ -107,8 +107,8 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
      *  - F2 `MARR 1910`, born 1885: age 25 (25–29).
      *  - F3 `MARR BET 1898 AND 1903`, born 1875: age 28 (25–29). The first day of the
      *    wedding would give 23 (20–24).
-     *  - F4 `BIRT BET 1875 AND 1879`, `MARR 1905`: age 30 (30–34). The last day of the
-     *    birth would give 26 (25–29).
+     *  - F4 `BIRT BET 1875 AND 1879`, `MARR 1 JAN 1905`: age 30 (30–34). The last
+     *    day of the birth would give 25 (25–29).
      * F1 and F4 land in 30–34, F2 and F3 in 25–29, and 20–24 stays empty.
      */
     #[Test]
