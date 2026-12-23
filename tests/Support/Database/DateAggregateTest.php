@@ -19,8 +19,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Verifies that {@see DateAggregate::min()} and {@see DateAggregate::max()}
  * emit the correctly prefix-quoted `MIN(prefix_alias.col) AS out` /
- * `MAX(prefix_alias.col) AS out` fragments the six cohort-repository consumers
- * depend on. The helper concatenates the table prefix from the live connection,
+ * `MAX(prefix_alias.col) AS out` fragments the cohort queries depend on. The helper concatenates the table prefix from the live connection,
  * so the test spins up an in-memory SQLite Capsule with a fixed `wt_` prefix
  * and inspects the resulting `Expression::getValue()` output directly — locking
  * the rendered SQL string at the helper boundary so a future prefix-quoting

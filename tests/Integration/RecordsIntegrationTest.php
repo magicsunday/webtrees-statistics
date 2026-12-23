@@ -304,10 +304,8 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
 
     /**
      * When two individuals tie on the marriage count (M1 and M3 each have two
-     * FAMS), the single most-spouses holder must be the deterministic
-     * byte-order-smaller xref M1 — not a row-order/engine-dependent pick. The
-     * secondary `orderBy('l_from')` provides it; the xrefs are collation-
-     * unambiguous so the assertion holds on both SQLite and MySQL.
+     * FAMS), the single most-spouses holder must be the xref M1, which is smaller in
+     * byte order, whatever order the database returns the rows in.
      */
     #[Test]
     public function mostSpousesRecordBreaksTieByLowestXref(): void
@@ -398,13 +396,9 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Oldest-husband record deduplicates the two-row range encoding of a
-     * marriage date. I2's `MARR BET 1920 AND 1960` is stored as two `dates`
-     * rows; counting raw rows yields two ages for the one spouse — 20 (lower
-     * bound) and 60 (upper bound) — and the spurious 60 would steal the
-     * oldest-husband record. Collapsing the marriage to its lower-bound
-     * representative per family gives I2 a single age of 20, so the precise
-     * I1 (married 1930 at 30) is the genuine oldest.
+     * The oldest-husband record takes the first day of an imprecise wedding. I2
+     * married `BET 1920 AND 1960`, which gives an age of 20. The last day would give
+     * 60 and take the record from I1, who married in 1930 at 30.
      */
     #[Test]
     public function oldestHusbandRecordIgnoresRangedMarriageUpperBound(): void

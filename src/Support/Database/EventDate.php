@@ -12,9 +12,9 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Support\Database;
 
 /**
- * One lower-bound date of a record, as {@see EventDateSet::dates()} hands
- * it out. The month and day are 0 when the date carries none. The year, month and
- * day are the stored values, see {@see EventDateSet} for how to read them.
+ * One lower-bound date of a record, from the date index or from a fact that the
+ * viewer may see. The month and day are 0 when the date carries none. See
+ * {@see EventDateSet} for how to read the year, month and day.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
