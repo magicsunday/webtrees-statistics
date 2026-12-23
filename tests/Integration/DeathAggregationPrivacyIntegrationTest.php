@@ -428,6 +428,60 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
+     * Records that lead from the last family of the tree to a malformed one.
+     *
+     * @return array<string, array{array<string, string>, bool}>
+     */
+    public static function malformedRelativeProvider(): array
+    {
+        return [
+            'another family of a child' => [
+                ["1 FAMC @F2@\n0 @C22@" => "1 FAMC @F2@\n1 FAMC @F9@\n0 @C22@"],
+                false,
+            ],
+            'the marriage of a child that the family does not name' => [
+                [
+                    "1 CHIL @C21@\n"       => '',
+                    "1 FAMC @F2@\n0 @C22@" => "1 FAMC @F2@\n1 FAMS @F9@\n0 @C22@",
+                ],
+                false,
+            ],
+            'the parents of an undated father, for a visitor' => [
+                ["0 @F2@ FAM\n" => "0 @H@ INDI\n1 FAMC @F9@\n0 @F2@ FAM\n1 HUSB @H@\n"],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * The visibility checks of the host read relatives. A family for which they meet
+     * a malformed record is left out, and the other families still count.
+     *
+     * @param array<string, string> $changes   The changes to the text of the tree
+     * @param bool                  $asVisitor Whether a visitor looks at the tree
+     */
+    #[Test]
+    #[DataProvider('malformedRelativeProvider')]
+    public function aMalformedRelativeTakesOutItsFamilyAlone(array $changes, bool $asVisitor): void
+    {
+        $gedcom = str_replace("0 TRLR\n", "0 @F9@ FAM\n1 9FOO x\n0 TRLR\n", self::families([2, 2, 3], '', ''));
+
+        foreach ($changes as $search => $replace) {
+            self::assertStringContainsString($search, $gedcom);
+
+            $gedcom = str_replace($search, $replace, $gedcom);
+        }
+
+        $tree = $this->importGedcomTree('sibling-deaths-malformed-relative', $gedcom);
+
+        if ($asVisitor) {
+            $this->actAsVisitorWithLivingHidden($tree);
+        }
+
+        self::assertSame([[1850, 4, 2]], $this->clusters($tree));
+    }
+
+    /**
      * A tree with more dated deaths than one block of records holds.
      */
     #[Test]

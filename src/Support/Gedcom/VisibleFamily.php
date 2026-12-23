@@ -153,15 +153,13 @@ final readonly class VisibleFamily
             try {
                 $mapper($row);
             } catch (InvalidArgumentException) {
-                // The host builds the members with the family, so find() leaves it out.
-                continue;
+                // The host builds the members with the family, so collect() leaves it out.
             }
         }
     }
 
     /**
-     * The family of a row, or null when the viewer may not see the record or the
-     * host rejects its text or the one of a member.
+     * The family of a row, or null when the viewer may not see the record.
      *
      * @param Tree   $tree   The tree the family belongs to
      * @param string $xref   The XREF of the family
@@ -171,11 +169,7 @@ final readonly class VisibleFamily
      */
     public static function find(Tree $tree, string $xref, string $gedcom): ?Family
     {
-        try {
-            $family = Registry::familyFactory()->make($xref, $tree, $gedcom);
-        } catch (InvalidArgumentException) {
-            return null;
-        }
+        $family = Registry::familyFactory()->make($xref, $tree, $gedcom);
 
         return (($family instanceof Family) && $family->canShow()) ? $family : null;
     }
@@ -185,7 +179,9 @@ final readonly class VisibleFamily
      * families are read and resolved in blocks of {@see CHUNK_SIZE}, each with its
      * members read together, see {@see preloadMembers()}, and in the record cache
      * that {@see withinScope()} chooses. The lookup checks the links itself and
-     * returns null for a family that gives no value.
+     * returns null for a family that gives no value. The host reads relatives for
+     * the visibility checks, so a family gives no value either when its own text or
+     * the one of a record that these checks need is malformed.
      *
      * @template T
      *
@@ -214,13 +210,12 @@ final readonly class VisibleFamily
                     $values = [];
 
                     foreach ($chunk as $xref) {
-                        $family = self::find($tree, $xref, $gedcoms[$xref] ?? '');
-
-                        if (!$family instanceof Family) {
+                        try {
+                            $family = self::find($tree, $xref, $gedcoms[$xref] ?? '');
+                            $value  = ($family instanceof Family) ? $lookup($family) : null;
+                        } catch (InvalidArgumentException) {
                             continue;
                         }
-
-                        $value = $lookup($family);
 
                         if ($value !== null) {
                             $values[] = $value;
