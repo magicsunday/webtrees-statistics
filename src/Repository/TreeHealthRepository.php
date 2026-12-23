@@ -28,7 +28,6 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 
 use function array_keys;
-use function array_sum;
 use function count;
 use function ksort;
 
@@ -430,24 +429,26 @@ final readonly class TreeHealthRepository
             })
             ->where('parent_link.l_file', '=', $this->tree->id())
             ->whereIn('parent_link.l_type', ['HUSB', 'WIFE'])
-            ->get();
+            ->cursor();
 
-        $deltas = [];
+        $years = 0;
+        $pairs = 0;
 
         foreach ($edges as $edge) {
             $parentYear = $birthYearByXref[RowCast::string($edge, 'parent_xref')] ?? null;
             $childYear  = $birthYearByXref[RowCast::string($edge, 'child_xref')] ?? null;
 
             if (($parentYear !== null) && ($childYear !== null) && ($childYear > $parentYear)) {
-                $deltas[] = $childYear - $parentYear;
+                $years += $childYear - $parentYear;
+                ++$pairs;
             }
         }
 
-        if ($deltas === []) {
+        if ($pairs === 0) {
             return null;
         }
 
-        return array_sum($deltas) / count($deltas);
+        return $years / $pairs;
     }
 
     /**

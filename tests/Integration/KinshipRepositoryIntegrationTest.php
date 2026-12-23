@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\KinshipRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
@@ -18,6 +19,8 @@ use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
+use function count;
+use function implode;
 
 /**
  * Integration test for {@see KinshipRepository}. Fixture has 6 individuals
@@ -96,5 +99,90 @@ final class KinshipRepositoryIntegrationTest extends AbstractIntegrationTestCase
 
         // (0.25 + 0.375) / 6 = 0.104166..., rounded the way the source rounds it.
         self::assertSame(0.1042, $result);
+    }
+
+    /**
+     * The grandparents are the parents of both parents, so they fill four places of
+     * their generation and count as two known ancestors. One great-grandparent is known
+     * as well, and each generation counts against its own number of places.
+     */
+    #[Test]
+    public function anAncestorReachedOnTwoPathsOfOneGenerationCountsOnce(): void
+    {
+        $tree = $this->importGedcomTree('kinship-collapse', implode("\n", [
+            '0 HEAD',
+            '1 CHAR UTF-8',
+            '0 @GG@ INDI',
+            '1 FAMS @F0@',
+            '0 @GF@ INDI',
+            '1 FAMC @F0@',
+            '1 FAMS @F1@',
+            '0 @GM@ INDI',
+            '1 FAMS @F1@',
+            '0 @S@ INDI',
+            '1 FAMC @F1@',
+            '1 FAMS @F2@',
+            '0 @D@ INDI',
+            '1 FAMC @F1@',
+            '1 FAMS @F2@',
+            '0 @C@ INDI',
+            '1 FAMC @F2@',
+            '0 @F0@ FAM',
+            '1 HUSB @GG@',
+            '1 CHIL @GF@',
+            '0 @F1@ FAM',
+            '1 HUSB @GF@',
+            '1 WIFE @GM@',
+            '1 CHIL @S@',
+            '1 CHIL @D@',
+            '0 @F2@ FAM',
+            '1 HUSB @S@',
+            '1 WIFE @D@',
+            '1 CHIL @C@',
+            '0 TRLR',
+        ]) . "\n");
+
+        $repository = $this->repository($tree);
+
+        // The child has five known ancestors, each of the two parents has three.
+        self::assertSame(3, $repository->ancestorCountDistribution()['3–5'] ?? null);
+
+        // Shares: child 1/4 + 2/16 + 1/32, each parent 1/4 + 1/16, grandfather 1/8,
+        // together 1.15625 for six individuals.
+        self::assertSame(0.1927, $repository->averagePedigreeCompleteness());
+    }
+
+    /**
+     * A tree without individuals has a completeness of zero and empty bars.
+     */
+    #[Test]
+    public function aTreeWithoutIndividualsHasNoCompleteness(): void
+    {
+        $repository = $this->repository($this->importGedcomTree('kinship-empty', "0 HEAD\n1 CHAR UTF-8\n0 TRLR\n"));
+
+        self::assertSame(0.0, $repository->averagePedigreeCompleteness());
+        self::assertSame(0, array_sum($repository->ancestorCountDistribution()));
+    }
+
+    /**
+     * Both cards read the same sums, so the second card costs no query.
+     */
+    #[Test]
+    public function theSecondCardReadsNothingFromTheDatabase(): void
+    {
+        $repository = $this->repository($this->importFixtureTree('kinship.ged'));
+
+        $repository->averagePedigreeCompleteness();
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+
+        $distribution = $repository->ancestorCountDistribution();
+        $queries      = count(DB::connection()->getQueryLog());
+
+        DB::connection()->disableQueryLog();
+
+        self::assertSame(0, $queries);
+        self::assertSame(6, array_sum($distribution));
     }
 }

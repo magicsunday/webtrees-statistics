@@ -298,6 +298,31 @@ final class TreeHealthRepositoryIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
+     * A tree with a dated birth and no parent with a dated birth has no generation
+     * length.
+     */
+    #[Test]
+    public function averageGenerationLengthNeedsAPairOfDatedBirths(): void
+    {
+        $tree = $this->importGedcomTree('generation-length-no-pair', implode("\n", [
+            '0 HEAD',
+            '1 CHAR UTF-8',
+            '0 @I1@ INDI',
+            '1 FAMS @F1@',
+            '0 @I2@ INDI',
+            '1 BIRT',
+            '2 DATE 1930',
+            '1 FAMC @F1@',
+            '0 @F1@ FAM',
+            '1 HUSB @I1@',
+            '1 CHIL @I2@',
+            '0 TRLR',
+        ]) . "\n");
+
+        self::assertNull((new TreeHealthRepository($tree, new DatedEvents($tree), new LivingIds($tree)))->averageGenerationLength());
+    }
+
+    /**
      * The dated-event index retains BCE years. The parenthood-bce fixture
      * gives every father-child pair a difference of 25 years.
      */
