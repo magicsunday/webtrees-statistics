@@ -543,10 +543,9 @@ final class MarriageRepository
     /**
      * The age of each visible partner of one sex at the wedding, for the youngest
      * and the oldest record. The age runs between the first days of both dates, see
-     * {@see EarliestFact::date()}, so an imprecise wedding does not invent an
-     * extreme. The distribution
-     * {@see ageAtMarriageDistribution()} takes the last day of the wedding instead,
-     * so the two must not be merged.
+     * {@see EarliestFact::date()}, so the last day of an imprecise wedding does not
+     * raise the age. The distribution {@see ageAtMarriageDistribution()} takes that
+     * last day instead, so the two must not be merged.
      *
      * @param string $sex 'M' or 'F'
      *

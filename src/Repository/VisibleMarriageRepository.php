@@ -45,9 +45,9 @@ use const PHP_INT_MIN;
 
 /**
  * Reads the families that the viewer may see once per request and hands their
- * dates to every marriage and divorce card. The host resolves a family together
- * with its members, so a second walk over the families of a large tree would cost
- * as much as the first one.
+ * dates to {@see MarriageRepository} and {@see DivorceRepository}. The host
+ * resolves a family together with its members, so a second walk over the families
+ * of a large tree would cost as much as the first one.
  *
  * The container creates one instance per request and hands it to every repository
  * that receives it. The dates stay in memory for the rest of the request. The
