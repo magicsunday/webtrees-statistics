@@ -46,9 +46,9 @@ final readonly class LineChartPayload
      *   - `$tooltipBody`:   tooltip body string (pluralised count text)
      *   - `$tooltipLabel`:  tooltip header override (longer-form category label).
      *
-     * @param string                                                                                                  $seriesName       Legend label for the series (e.g. "Births", "Deaths")
-     * @param array<array-key, int|float>                                                                             $countsByCategory Map keyed by the short category label
-     * @param Closure(int|string, int|float): array{categoryLabel: string, tooltipBody: string, tooltipLabel: string} $project          Per-entry projector
+     * @param string                                                                                            $seriesName       Legend label for the series (e.g. "Births", "Deaths")
+     * @param array<array-key, int>                                                                             $countsByCategory Map keyed by the short category label
+     * @param Closure(int|string, int): array{categoryLabel: string, tooltipBody: string, tooltipLabel: string} $project          Per-entry projector
      */
     public static function singleSeries(string $seriesName, array $countsByCategory, Closure $project): self
     {

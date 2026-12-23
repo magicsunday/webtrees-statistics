@@ -66,7 +66,7 @@ final class LineChartPayloadTest extends TestCase
         $payload = LineChartPayload::singleSeries(
             seriesName: 'Births',
             countsByCategory: [1900 => 42, 1910 => 7],
-            project: static fn (int|string $century, int|float $count): array => [
+            project: static fn (int|string $century, int $count): array => [
                 'categoryLabel' => (string) $century,
                 'tooltipBody'   => $count . ' births',
                 'tooltipLabel'  => 'Century ' . $century,
@@ -93,7 +93,7 @@ final class LineChartPayloadTest extends TestCase
         $payload = LineChartPayload::singleSeries(
             seriesName: 'Gaps',
             countsByCategory: ['0y' => 5, '1y' => 12, '2y+' => 3],
-            project: static fn (int|string $label, int|float $count): array => [
+            project: static fn (int|string $label, int $count): array => [
                 'categoryLabel' => (string) $label,
                 'tooltipBody'   => $count . ' pairs',
                 'tooltipLabel'  => 'Gap ' . $label,
@@ -109,33 +109,6 @@ final class LineChartPayloadTest extends TestCase
     }
 
     /**
-     * Float counts flow through unchanged into the series `values` list and into
-     * the projector's `$count` parameter. The LineChart widget renders them as
-     * decimals and the tooltip body interpolates them with the original
-     * precision.
-     */
-    #[Test]
-    public function singleSeriesPreservesFloatCounts(): void
-    {
-        $payload = LineChartPayload::singleSeries(
-            seriesName: 'Mortality rate',
-            countsByCategory: [18 => 23.4, 19 => 15.7, 20 => 2.1],
-            project: static fn (int|string $century, int|float $rate): array => [
-                'categoryLabel' => 'C' . $century,
-                'tooltipBody'   => $rate . '%',
-                'tooltipLabel'  => 'Century ' . $century,
-            ],
-        );
-
-        self::assertSame(['C18', 'C19', 'C20'], $payload->categories);
-
-        $series = PayloadNarrowing::firstSeries($payload);
-        self::assertSame([23.4, 15.7, 2.1], $series->values);
-        self::assertSame(['23.4%', '15.7%', '2.1%'], $series->tooltips);
-        self::assertSame(['Century 18', 'Century 19', 'Century 20'], $series->tooltipLabels);
-    }
-
-    /**
      * The four projector return keys (`categoryLabel`, `tooltipBody`,
      * `tooltipLabel`) land in their three respective parallel arrays + the
      * count in `values` — all four arrays align positionally with the input
@@ -147,7 +120,7 @@ final class LineChartPayloadTest extends TestCase
         $payload = LineChartPayload::singleSeries(
             seriesName: 'Test',
             countsByCategory: ['A' => 10, 'B' => 20, 'C' => 30],
-            project: static fn (int|string $label, int|float $count): array => [
+            project: static fn (int|string $label, int $count): array => [
                 'categoryLabel' => 'cat-' . $label,
                 'tooltipBody'   => 'body-' . $count,
                 'tooltipLabel'  => 'header-' . $label,

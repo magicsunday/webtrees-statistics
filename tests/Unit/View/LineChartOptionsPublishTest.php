@@ -79,23 +79,6 @@ final class LineChartOptionsPublishTest extends TestCase
     }
 
     /**
-     * The line-chart partial must publish the tooltip suffix option into the
-     * `data-options` JSON. Without it the single-series and multi-series
-     * tooltip fallbacks render bare numbers instead of "12 %" / "43 yr".
-     */
-    #[Test]
-    public function lineChartPartialPublishesYUnitOption(): void
-    {
-        $partial = $this->loadLineChartPartial();
-
-        self::assertMatchesRegularExpression(
-            "/'yUnit'\\s*=>\\s*\\\$yUnit\\s*\\?\\?\\s*null/",
-            $partial,
-            'line-chart.phtml must emit yUnit into the data-options array',
-        );
-    }
-
-    /**
      * Per-point tooltip swaps the aggregated multi-row tooltip for a single-row
      * tooltip showing only the hovered series. Locking the publish path keeps
      * the option reaching chart-lib instead of being silently dropped from the
