@@ -25,7 +25,6 @@ use MagicSunday\Webtrees\Statistic\Model\Family\SiblingDeathCluster;
 use MagicSunday\Webtrees\Statistic\Model\FamilyRow;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
@@ -33,8 +32,11 @@ use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
 use function array_column;
+use function array_filter;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
@@ -110,14 +112,14 @@ final readonly class FamilyRepository
     private const int MIN_SIBLINGS_PER_FAMILY = 2;
 
     /**
-     * @param Tree          $tree          The tree the statistics are computed for
-     * @param DatedEvents   $datedEvents   The dated events of the tree, read once per request
-     * @param LivingIds     $livingIds     The living individuals of the tree, read once per request
-     * @param NonBirthLinks $nonBirthLinks The links that name no birth family, read once per request
+     * @param Tree              $tree              The tree the statistics are computed for
+     * @param VisibleDeathYears $visibleDeathYears The death years that the viewer may see, read once per request
+     * @param LivingIds         $livingIds         The living individuals of the tree, read once per request
+     * @param NonBirthLinks     $nonBirthLinks     The links that name no birth family, read once per request
      */
     public function __construct(
         private Tree $tree,
-        private DatedEvents $datedEvents,
+        private VisibleDeathYears $visibleDeathYears,
         private LivingIds $livingIds,
         private NonBirthLinks $nonBirthLinks,
     ) {
@@ -374,7 +376,7 @@ final readonly class FamilyRepository
      * mortality, as opposed to an isolated single-family tragedy.
      *
      * For every family, the children reachable through its `FAMC` links are
-     * resolved to a single death year each — taken from the lower bound of the
+     * resolved to a single visible death year each — taken from the lower bound of the
      * death date, so an imprecise date, which webtrees stores as two bound rows
      * (and as two rows in *different* years when the range crosses a year
      * boundary), counts a child once rather than in both bound years. A date in
@@ -390,9 +392,9 @@ final readonly class FamilyRepository
      * (`siblings`) and the contributing families counted (`families`). The
      * result is ordered by year ascending.
      *
-     * Only death-bearing children enter the count, so a still-living sibling
-     * (no death event) never contributes; the result names no individual and
-     * no family, exposing nothing webtrees' privacy filtering would withhold.
+     * Only children with a recorded death enter the count, so a living sibling
+     * never contributes. A child counts for a family when the viewer may see the
+     * death, the family and both sides of the link between them.
      *
      * @param int $minFamilies Minimum distinct families that must each lose {@see MIN_SIBLINGS_PER_FAMILY}+ children in the same year for that year to qualify
      *
@@ -401,7 +403,7 @@ final readonly class FamilyRepository
     public function getSiblingDeathClusters(int $minFamilies = 2): array
     {
         // One year per child. An imprecise death counts for its lower bound.
-        $deathYears = $this->datedEvents->commonEraYears('DEAT');
+        $deathYears = $this->visibleDeathYears->all();
 
         // One row per (family, child): the link table holds each pair once.
         $rows = TreeScope::table($this->tree, 'families', 'fam')
@@ -414,22 +416,39 @@ final readonly class FamilyRepository
             ])
             ->cursor();
 
-        // Tally each family's children per death year.
-        /** @var array<string, array<int, int>> $perFamily */
-        $perFamily = [];
+        // Each family's children per death year.
+        /** @var array<array-key, array<int, list<string>>> $children */
+        $children = [];
 
         foreach ($rows as $row) {
-            $year = $deathYears[RowCast::string($row, 'child_id')] ?? null;
+            $childId = RowCast::string($row, 'child_id');
+            $year    = $deathYears[$childId] ?? null;
 
-            if ($year === null) {
-                continue;
+            if ($year !== null) {
+                $children[RowCast::string($row, 'f_id')][$year][] = $childId;
             }
-
-            $familyId = RowCast::string($row, 'f_id');
-
-            $perFamily[$familyId][$year] ??= 0;
-            ++$perFamily[$familyId][$year];
         }
+
+        // Only a family that can contribute is resolved for the privacy check.
+        $candidates = array_filter(
+            $children,
+            static fn (array $byYear): bool => array_filter(
+                $byYear,
+                static fn (array $childIds): bool => count($childIds) >= self::MIN_SIBLINGS_PER_FAMILY,
+            ) !== [],
+        );
+
+        $perFamily = VisibleFamily::collect(
+            $this->tree,
+            array_map(strval(...), array_keys($candidates)),
+            static fn (Family $family): array => array_map(
+                static fn (array $childIds): int => count(array_filter(
+                    $childIds,
+                    static fn (string $childId): bool => VisibleFamily::showsChild($family, $childId),
+                )),
+                $candidates[$family->xref()] ?? [],
+            ),
+        );
 
         // Accumulate contributing (family, year) tallies into one row per year:
         // a family contributes to a year only when it lost at least

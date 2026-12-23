@@ -23,6 +23,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
@@ -94,7 +95,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $buckets = (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals();
+        $buckets = (new FamilyRepository($tree, new VisibleDeathYears($tree, new DatedEvents($tree)), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals();
 
         self::assertSame(5, array_sum($buckets));
     }
@@ -110,7 +111,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(
             ['living' => 5, 'deceased' => 4],
-            (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->countLivingAndDeceased(),
+            (new FamilyRepository($tree, new VisibleDeathYears($tree, new DatedEvents($tree)), new LivingIds($tree), new NonBirthLinks($tree)))->countLivingAndDeceased(),
         );
     }
 
@@ -123,7 +124,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree)))->livingByAgeBand();
+        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree))))->livingByAgeBand();
 
         self::assertSame(
             3,
@@ -141,7 +142,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     {
         $tree = $this->livingTree();
 
-        $entries = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree)))->topOldestLiving(10);
+        $entries = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree))))->topOldestLiving(10);
 
         self::assertSame(
             ['I7', 'I2'],
@@ -187,7 +188,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         self::assertSame(
             ['current' => 0, 'divorced' => 0, 'widowed' => 1, 'single' => 0, 'unknown' => 0],
-            (new FamilyRepository($tree, new DatedEvents($tree), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals(),
+            (new FamilyRepository($tree, new VisibleDeathYears($tree, new DatedEvents($tree)), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals(),
         );
     }
 
@@ -225,7 +226,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
 
         $tree = $this->importGedcomTree('living-bands-' . strval($year), implode("\n", $lines));
 
-        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree)))->livingByAgeBand();
+        $slices = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree))))->livingByAgeBand();
 
         self::assertSame(
             ['0–17' => 1, '18–35' => 0, '36–65' => 0, '66+' => 1],
@@ -272,11 +273,12 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     private function countLivingSetReads(Tree $tree, bool $shareLivingIds): int
     {
         $datedEvents = new DatedEvents($tree);
+        $deathYears  = new VisibleDeathYears($tree, $datedEvents);
         $livingIds   = new LivingIds($tree);
         $lifeSpanIds = $shareLivingIds ? $livingIds : new LivingIds($tree);
         $healthIds   = $shareLivingIds ? $livingIds : new LivingIds($tree);
-        $family      = new FamilyRepository($tree, $datedEvents, $livingIds, new NonBirthLinks($tree));
-        $lifeSpan    = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), $datedEvents, $lifeSpanIds);
+        $family      = new FamilyRepository($tree, $deathYears, $livingIds, new NonBirthLinks($tree));
+        $lifeSpan    = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), $datedEvents, $lifeSpanIds, $deathYears);
         $health      = new TreeHealthRepository($tree, $datedEvents, $healthIds);
         $connection  = DB::connection();
 

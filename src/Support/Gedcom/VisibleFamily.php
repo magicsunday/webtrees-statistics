@@ -236,13 +236,47 @@ final readonly class VisibleFamily
      */
     public static function showsSpouse(Family $family, string $tag, string $xref): bool
     {
-        if (!self::showsLink($family, $tag, $xref)) {
+        return self::showsRelation($family, $tag, $xref, 'FAMS');
+    }
+
+    /**
+     * Whether the viewer may see a person as a child of a family. Neither the child
+     * link of the family nor the family link of the person is restricted.
+     *
+     * @param Family $family The family
+     * @param string $xref   The XREF of the child
+     *
+     * @return bool True when no restriction hides the relation
+     */
+    public static function showsChild(Family $family, string $xref): bool
+    {
+        return self::showsRelation($family, 'CHIL', $xref, 'FAMC');
+    }
+
+    /**
+     * Whether neither side of the relation between a family and a person is
+     * restricted.
+     *
+     * @param Family $family    The family
+     * @param string $memberTag The tag of the link in the family record
+     * @param string $xref      The XREF of the person
+     * @param string $familyTag The tag of the link in the record of the person
+     *
+     * @return bool True when no restriction hides the relation
+     */
+    private static function showsRelation(
+        Family $family,
+        string $memberTag,
+        string $xref,
+        string $familyTag,
+    ): bool {
+        if (!self::showsLink($family, $memberTag, $xref)) {
             return false;
         }
 
         $individual = Registry::individualFactory()->make($xref, $family->tree());
 
-        return (!$individual instanceof Individual) || self::showsLink($individual, 'FAMS', $family->xref());
+        return (!$individual instanceof Individual) || self::showsLink($individual, $familyTag, $family->xref());
     }
 
     /**
