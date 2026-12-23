@@ -192,7 +192,7 @@ final class ChildrenRepository
 
     /**
      * Reads the raw `f_numchil` per family aggregated to one row per family at
-     * the Gregorian year of its earliest wedding, then groups by century. Backs the
+     * the year of its earliest wedding, then groups by century. Backs the
      * average-children-per-family line ({@see averageFamilySizeByCentury()});
      * BCE marriages fold into negative centuries through {@see
      * CenturyName::fromYear()}.
@@ -212,9 +212,10 @@ final class ChildrenRepository
     }
 
     /**
-     * Load one row per dated family carrying the Gregorian year of its earliest
-     * wedding and its `f_numchil`. A family with several weddings gives a single
-     * entry, so downstream bucketers see each family once.
+     * Load one row per dated family carrying the year of its earliest wedding and
+     * its `f_numchil`. A Julian year stays as written, the other calendars are
+     * converted. A family with several weddings gives a single entry, so
+     * downstream bucketers see each family once.
      *
      * @return list<array{year: int, n: int}>
      */

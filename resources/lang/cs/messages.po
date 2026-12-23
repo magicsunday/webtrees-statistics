@@ -32,7 +32,7 @@ msgstr "%1$s %% (%2$s z %3$s osob dosáhlo tohoto věku)"
 msgid "%1$s %2$s – %3$s %4$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:446
+#: src/Repository/ChildrenRepository.php:447
 #, php-format
 msgid "%1$s children per family (n = %2$s)"
 msgstr "%1$s dětí na rodinu (n = %2$s)"
@@ -52,7 +52,7 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr "%1$s z %2$s"
 
-#: src/Repository/ChildrenRepository.php:742
+#: src/Repository/ChildrenRepository.php:743
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s z %2$s dětí (%3$s %%)"
@@ -431,7 +431,7 @@ msgstr[0] "%s matka"
 msgstr[1] "%s matky"
 msgstr[2] "%s matek"
 
-#: src/Repository/ChildrenRepository.php:373
+#: src/Repository/ChildrenRepository.php:374
 #, php-format
 msgid "%s or more children"
 msgstr "%s a více dětí"
@@ -481,7 +481,7 @@ msgstr[0] "%s osoba"
 msgstr[1] "%s osoby"
 msgstr[2] "%s osob"
 
-#: src/Repository/ChildrenRepository.php:766
+#: src/Repository/ChildrenRepository.php:767
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
@@ -489,7 +489,7 @@ msgstr[0] "%s sada čtyřčat"
 msgstr[1] "%s sady čtyřčat"
 msgstr[2] "%s sad čtyřčat"
 
-#: src/Repository/ChildrenRepository.php:756
+#: src/Repository/ChildrenRepository.php:757
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -537,7 +537,7 @@ msgstr[0] "%s sourozenec"
 msgstr[1] "%s sourozenci"
 msgstr[2] "%s sourozenců"
 
-#: src/Repository/ChildrenRepository.php:765
+#: src/Repository/ChildrenRepository.php:766
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
@@ -545,7 +545,7 @@ msgstr[0] "%s sada trojčat"
 msgstr[1] "%s sady trojčat"
 msgstr[2] "%s sad trojčat"
 
-#: src/Repository/ChildrenRepository.php:764
+#: src/Repository/ChildrenRepository.php:765
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -1025,7 +1025,7 @@ msgstr "Děti na datovanou rodinu"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:316
 #: resources/views/modules/statistics-chart/tabs/family.phtml:331
-#: src/Repository/ChildrenRepository.php:460
+#: src/Repository/ChildrenRepository.php:461
 msgid "Children per family"
 msgstr "Děti na rodinu"
 
@@ -2319,7 +2319,7 @@ msgstr "Pohyb"
 msgid "Movements"
 msgstr "Pohyby"
 
-#: src/Repository/ChildrenRepository.php:709
+#: src/Repository/ChildrenRepository.php:710
 msgid "Multiple births"
 msgstr "Vícečetné porody"
 
@@ -2536,11 +2536,11 @@ msgstr "Obliba v průběhu desetiletí a sňatkové vazby mezi rodinami"
 msgid "Population"
 msgstr "Populace"
 
-#: src/Repository/ChildrenRepository.php:708
+#: src/Repository/ChildrenRepository.php:709
 msgid "Quadruplets"
 msgstr "Čtyřčata"
 
-#: src/Repository/ChildrenRepository.php:702
+#: src/Repository/ChildrenRepository.php:703
 msgid "Quintuplets and above"
 msgstr "Paterčata a více"
 
@@ -2971,11 +2971,11 @@ msgstr "Záznamy stromu"
 msgid "Tree type"
 msgstr "Typ stromu"
 
-#: src/Repository/ChildrenRepository.php:707
+#: src/Repository/ChildrenRepository.php:708
 msgid "Triplets"
 msgstr "Trojčata"
 
-#: src/Repository/ChildrenRepository.php:706
+#: src/Repository/ChildrenRepository.php:707
 msgid "Twins"
 msgstr "Dvojčata"
 
@@ -3126,11 +3126,11 @@ msgstr "Zimní měsíce vykazují o %s%% nižší hustotu úmrtnosti než ročn�
 msgid "Winter-peak score"
 msgstr "Skóre zimního vrcholu"
 
-#: src/Repository/ChildrenRepository.php:835
+#: src/Repository/ChildrenRepository.php:836
 msgid "With children"
 msgstr "S dětmi"
 
-#: src/Repository/ChildrenRepository.php:836
+#: src/Repository/ChildrenRepository.php:837
 msgid "Without children"
 msgstr "Bez dětí"
 
@@ -3317,8 +3317,8 @@ msgctxt "count word"
 msgid "nine"
 msgstr "devíti"
 
-#: src/Repository/ChildrenRepository.php:438
-#: src/Repository/ChildrenRepository.php:666
+#: src/Repository/ChildrenRepository.php:439
+#: src/Repository/ChildrenRepository.php:667
 #: src/Repository/LifeSpanRepository.php:854
 #: src/Repository/NameRepository.php:674
 #: src/Repository/ParenthoodRepository.php:392

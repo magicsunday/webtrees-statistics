@@ -32,7 +32,7 @@ msgstr "%1$s %%(%3$s 人中有 %2$s 人达到此年龄)"
 msgid "%1$s %2$s – %3$s %4$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:446
+#: src/Repository/ChildrenRepository.php:447
 #, php-format
 msgid "%1$s children per family (n = %2$s)"
 msgstr "每个家庭%1$s个子女 (n = %2$s)"
@@ -52,7 +52,7 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:742
+#: src/Repository/ChildrenRepository.php:743
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s/%2$s 名子女（%3$s %%）"
@@ -369,7 +369,7 @@ msgid "%s mother"
 msgid_plural "%s mothers"
 msgstr[0] ""
 
-#: src/Repository/ChildrenRepository.php:373
+#: src/Repository/ChildrenRepository.php:374
 #, php-format
 msgid "%s or more children"
 msgstr "%s个或更多子女"
@@ -413,13 +413,13 @@ msgid "%s person"
 msgid_plural "%s persons"
 msgstr[0] ""
 
-#: src/Repository/ChildrenRepository.php:766
+#: src/Repository/ChildrenRepository.php:767
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
 msgstr[0] "%s 组四胞胎"
 
-#: src/Repository/ChildrenRepository.php:756
+#: src/Repository/ChildrenRepository.php:757
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -455,13 +455,13 @@ msgid "%s sibling"
 msgid_plural "%s siblings"
 msgstr[0] ""
 
-#: src/Repository/ChildrenRepository.php:765
+#: src/Repository/ChildrenRepository.php:766
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
 msgstr[0] "%s 组三胞胎"
 
-#: src/Repository/ChildrenRepository.php:764
+#: src/Repository/ChildrenRepository.php:765
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -914,7 +914,7 @@ msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:316
 #: resources/views/modules/statistics-chart/tabs/family.phtml:331
-#: src/Repository/ChildrenRepository.php:460
+#: src/Repository/ChildrenRepository.php:461
 msgid "Children per family"
 msgstr "每个家庭的子女数"
 
@@ -2093,7 +2093,7 @@ msgstr ""
 msgid "Movements"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:709
+#: src/Repository/ChildrenRepository.php:710
 msgid "Multiple births"
 msgstr "多胞胎"
 
@@ -2302,11 +2302,11 @@ msgstr ""
 msgid "Population"
 msgstr "人口"
 
-#: src/Repository/ChildrenRepository.php:708
+#: src/Repository/ChildrenRepository.php:709
 msgid "Quadruplets"
 msgstr "四胞胎"
 
-#: src/Repository/ChildrenRepository.php:702
+#: src/Repository/ChildrenRepository.php:703
 msgid "Quintuplets and above"
 msgstr "五胞胎及以上"
 
@@ -2710,11 +2710,11 @@ msgstr "族谱记录"
 msgid "Tree type"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:707
+#: src/Repository/ChildrenRepository.php:708
 msgid "Triplets"
 msgstr "三胞胎"
 
-#: src/Repository/ChildrenRepository.php:706
+#: src/Repository/ChildrenRepository.php:707
 msgid "Twins"
 msgstr "双胞胎"
 
@@ -2863,11 +2863,11 @@ msgstr ""
 msgid "Winter-peak score"
 msgstr "冬季峰值得分"
 
-#: src/Repository/ChildrenRepository.php:835
+#: src/Repository/ChildrenRepository.php:836
 msgid "With children"
 msgstr "有子女"
 
-#: src/Repository/ChildrenRepository.php:836
+#: src/Repository/ChildrenRepository.php:837
 msgid "Without children"
 msgstr "无子女"
 
@@ -3039,8 +3039,8 @@ msgctxt "count word"
 msgid "nine"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:438
-#: src/Repository/ChildrenRepository.php:666
+#: src/Repository/ChildrenRepository.php:439
+#: src/Repository/ChildrenRepository.php:667
 #: src/Repository/LifeSpanRepository.php:854
 #: src/Repository/NameRepository.php:674
 #: src/Repository/ParenthoodRepository.php:392

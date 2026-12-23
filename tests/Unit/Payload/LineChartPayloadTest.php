@@ -19,8 +19,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * Verifies the {@see LineChartPayload::singleSeries()} factory. Each test pins
  * one documented branch: empty-map → empty series, integer-keyed map,
- * string-keyed map, float counts, and the positional alignment of the projector
- * return keys against the four parallel arrays.
+ * string-keyed map, and the positional alignment of the projector return keys
+ * against the four parallel arrays.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0

@@ -33,7 +33,7 @@ msgstr "%1$s %% (%2$s z %3$s osób osiągnęło ten wiek)"
 msgid "%1$s %2$s – %3$s %4$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:446
+#: src/Repository/ChildrenRepository.php:447
 #, php-format
 msgid "%1$s children per family (n = %2$s)"
 msgstr "%1$s dzieci na rodzinę (n = %2$s)"
@@ -53,7 +53,7 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:742
+#: src/Repository/ChildrenRepository.php:743
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s z %2$s dzieci (%3$s %%)"
@@ -432,7 +432,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: src/Repository/ChildrenRepository.php:373
+#: src/Repository/ChildrenRepository.php:374
 #, php-format
 msgid "%s or more children"
 msgstr "%s lub więcej dzieci"
@@ -482,7 +482,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: src/Repository/ChildrenRepository.php:766
+#: src/Repository/ChildrenRepository.php:767
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
@@ -490,7 +490,7 @@ msgstr[0] "%s zestaw czworaczków"
 msgstr[1] "%s zestawy czworaczków"
 msgstr[2] "%s zestawów czworaczków"
 
-#: src/Repository/ChildrenRepository.php:756
+#: src/Repository/ChildrenRepository.php:757
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -538,7 +538,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: src/Repository/ChildrenRepository.php:765
+#: src/Repository/ChildrenRepository.php:766
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
@@ -546,7 +546,7 @@ msgstr[0] "%s zestaw trojaczków"
 msgstr[1] "%s zestawy trojaczków"
 msgstr[2] "%s zestawów trojaczków"
 
-#: src/Repository/ChildrenRepository.php:764
+#: src/Repository/ChildrenRepository.php:765
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -1019,7 +1019,7 @@ msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:316
 #: resources/views/modules/statistics-chart/tabs/family.phtml:331
-#: src/Repository/ChildrenRepository.php:460
+#: src/Repository/ChildrenRepository.php:461
 msgid "Children per family"
 msgstr "Dzieci na rodzinę"
 
@@ -2222,7 +2222,7 @@ msgstr ""
 msgid "Movements"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:709
+#: src/Repository/ChildrenRepository.php:710
 msgid "Multiple births"
 msgstr "Porody mnogie"
 
@@ -2438,11 +2438,11 @@ msgstr ""
 msgid "Population"
 msgstr "Populacja"
 
-#: src/Repository/ChildrenRepository.php:708
+#: src/Repository/ChildrenRepository.php:709
 msgid "Quadruplets"
 msgstr "Czworaczki"
 
-#: src/Repository/ChildrenRepository.php:702
+#: src/Repository/ChildrenRepository.php:703
 msgid "Quintuplets and above"
 msgstr "Pięcioraczki i więcej"
 
@@ -2848,11 +2848,11 @@ msgstr "Wpisy drzewa"
 msgid "Tree type"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:707
+#: src/Repository/ChildrenRepository.php:708
 msgid "Triplets"
 msgstr "Trojaczki"
 
-#: src/Repository/ChildrenRepository.php:706
+#: src/Repository/ChildrenRepository.php:707
 msgid "Twins"
 msgstr "Bliźnięta"
 
@@ -3003,11 +3003,11 @@ msgstr ""
 msgid "Winter-peak score"
 msgstr "Wynik zimowego szczytu"
 
-#: src/Repository/ChildrenRepository.php:835
+#: src/Repository/ChildrenRepository.php:836
 msgid "With children"
 msgstr "Z dziećmi"
 
-#: src/Repository/ChildrenRepository.php:836
+#: src/Repository/ChildrenRepository.php:837
 msgid "Without children"
 msgstr "Bez dzieci"
 
@@ -3181,8 +3181,8 @@ msgctxt "count word"
 msgid "nine"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:438
-#: src/Repository/ChildrenRepository.php:666
+#: src/Repository/ChildrenRepository.php:439
+#: src/Repository/ChildrenRepository.php:667
 #: src/Repository/LifeSpanRepository.php:854
 #: src/Repository/NameRepository.php:674
 #: src/Repository/ParenthoodRepository.php:392

@@ -32,7 +32,7 @@ msgstr "%1$s %% (%2$s af %3$s personer nåede denne alder)"
 msgid "%1$s %2$s – %3$s %4$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:446
+#: src/Repository/ChildrenRepository.php:447
 #, php-format
 msgid "%1$s children per family (n = %2$s)"
 msgstr "%1$s børn pr. familie (n = %2$s)"
@@ -52,7 +52,7 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:742
+#: src/Repository/ChildrenRepository.php:743
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s af %2$s børn (%3$s %%)"
@@ -400,7 +400,7 @@ msgid_plural "%s mothers"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Repository/ChildrenRepository.php:373
+#: src/Repository/ChildrenRepository.php:374
 #, php-format
 msgid "%s or more children"
 msgstr "%s eller flere børn"
@@ -447,14 +447,14 @@ msgid_plural "%s persons"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Repository/ChildrenRepository.php:766
+#: src/Repository/ChildrenRepository.php:767
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
 msgstr[0] "%s firlingesæt"
 msgstr[1] "%s firlingesæt"
 
-#: src/Repository/ChildrenRepository.php:756
+#: src/Repository/ChildrenRepository.php:757
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -496,14 +496,14 @@ msgid_plural "%s siblings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Repository/ChildrenRepository.php:765
+#: src/Repository/ChildrenRepository.php:766
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
 msgstr[0] "%s trillingesæt"
 msgstr[1] "%s trillingesæt"
 
-#: src/Repository/ChildrenRepository.php:764
+#: src/Repository/ChildrenRepository.php:765
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -973,7 +973,7 @@ msgstr "Børn per dateret familie"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:316
 #: resources/views/modules/statistics-chart/tabs/family.phtml:331
-#: src/Repository/ChildrenRepository.php:460
+#: src/Repository/ChildrenRepository.php:461
 msgid "Children per family"
 msgstr "Børn pr. familie"
 
@@ -2174,7 +2174,7 @@ msgstr "Bevægelse"
 msgid "Movements"
 msgstr "Bevægelser"
 
-#: src/Repository/ChildrenRepository.php:709
+#: src/Repository/ChildrenRepository.php:710
 msgid "Multiple births"
 msgstr "Flerlingefødsler"
 
@@ -2389,11 +2389,11 @@ msgstr ""
 msgid "Population"
 msgstr "Befolkning"
 
-#: src/Repository/ChildrenRepository.php:708
+#: src/Repository/ChildrenRepository.php:709
 msgid "Quadruplets"
 msgstr "Firlinger"
 
-#: src/Repository/ChildrenRepository.php:702
+#: src/Repository/ChildrenRepository.php:703
 msgid "Quintuplets and above"
 msgstr "Femlinger og flere"
 
@@ -2797,11 +2797,11 @@ msgstr "Træregistreringer"
 msgid "Tree type"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:707
+#: src/Repository/ChildrenRepository.php:708
 msgid "Triplets"
 msgstr "Trillinger"
 
-#: src/Repository/ChildrenRepository.php:706
+#: src/Repository/ChildrenRepository.php:707
 msgid "Twins"
 msgstr "Tvillinger"
 
@@ -2952,11 +2952,11 @@ msgstr ""
 msgid "Winter-peak score"
 msgstr "Vintertop-score"
 
-#: src/Repository/ChildrenRepository.php:835
+#: src/Repository/ChildrenRepository.php:836
 msgid "With children"
 msgstr "Med børn"
 
-#: src/Repository/ChildrenRepository.php:836
+#: src/Repository/ChildrenRepository.php:837
 msgid "Without children"
 msgstr "Uden børn"
 
@@ -3129,8 +3129,8 @@ msgctxt "count word"
 msgid "nine"
 msgstr ""
 
-#: src/Repository/ChildrenRepository.php:438
-#: src/Repository/ChildrenRepository.php:666
+#: src/Repository/ChildrenRepository.php:439
+#: src/Repository/ChildrenRepository.php:667
 #: src/Repository/LifeSpanRepository.php:854
 #: src/Repository/NameRepository.php:674
 #: src/Repository/ParenthoodRepository.php:392

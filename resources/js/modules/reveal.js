@@ -166,8 +166,8 @@ export function createRevealController() {
             });
         },
         revealLate: (node, instance) => {
-            // Observing again would revive the disconnected observer and hold a
-            // reference that nothing releases, so the entrance plays at once.
+            // Observing again would revive the disconnected observer, so the
+            // entrance plays at once.
             if (retired) {
                 playEntry(instance);
                 return;
