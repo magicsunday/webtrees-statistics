@@ -241,7 +241,9 @@ final readonly class VisibleFamily
 
     /**
      * Whether the viewer may see a person as a child of a family. Neither the child
-     * link of the family nor the family link of the person is restricted.
+     * link of the family nor the family link of the person is restricted, and the
+     * viewer may see at least one statement that names the relation. An adoption or
+     * a birth can name the family as well, and it can be the only one that does.
      *
      * @param Family $family The family
      * @param string $xref   The XREF of the child
@@ -250,7 +252,40 @@ final readonly class VisibleFamily
      */
     public static function showsChild(Family $family, string $xref): bool
     {
-        return self::showsRelation($family, 'CHIL', $xref, 'FAMC');
+        if (!self::showsRelation($family, 'CHIL', $xref, 'FAMC')) {
+            return false;
+        }
+
+        if (self::statesLink($family, 'CHIL', $xref)) {
+            return true;
+        }
+
+        $individual = Registry::individualFactory()->make($xref, $family->tree());
+
+        return ($individual instanceof Individual) && self::statesLink($individual, 'FAMC', $family->xref());
+    }
+
+    /**
+     * Whether a fact that the viewer may see links one record to another, with its
+     * own value or on the level below, as an adoption names its family.
+     *
+     * @param GedcomRecord $record The record that holds the link
+     * @param string       $tag    The tag of the link
+     * @param string       $target The XREF the link points at
+     *
+     * @return bool True when a visible fact holds the link
+     */
+    private static function statesLink(GedcomRecord $record, string $tag, string $target): bool
+    {
+        $pointer = '/^[12] ' . $tag . ' @' . preg_quote($target, '/') . '@/mi';
+
+        foreach ($record->facts() as $fact) {
+            if (preg_match($pointer, $fact->gedcom()) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -29,6 +29,8 @@ use function array_fill;
 use function array_key_last;
 use function array_push;
 use function range;
+use function str_replace;
+use function strlen;
 
 /**
  * Checks that the cards on years with many deaths count only the deaths, families
@@ -330,5 +332,69 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
         $this->loginAsMember($tree);
 
         self::assertSame([[1850, 4, 2]], $this->clusters($tree), 'the member');
+    }
+
+    /**
+     * The events that name a family without a family link of the person.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function familyEventProvider(): array
+    {
+        return [
+            'an adoption' => ["1 ADOP\n2 FAMC @F1@\n3 ADOP BOTH\n"],
+            'a birth'     => ["1 BIRT\n2 FAMC @F1@\n"],
+        ];
+    }
+
+    /**
+     * An event can be the only statement that names the family of a child. The child
+     * counts as a sibling when the viewer may see the event.
+     *
+     * @param string $event The event of the second child of the family
+     */
+    #[Test]
+    #[DataProvider('familyEventProvider')]
+    public function aSiblingDeathClusterNeedsAVisibleStatementOfTheLink(string $event): void
+    {
+        foreach (['' => [[1850, 4, 2]], "2 RESN confidential\n" => []] as $restriction => $expected) {
+            $gedcom = str_replace(
+                ["1 CHIL @C12@\n", "1 FAMC @F1@\n0 @F1@"],
+                ['', $event . $restriction . '0 @F1@'],
+                self::families([2, 2], '', ''),
+            );
+
+            $tree = $this->importGedcomTree('sibling-deaths-event-' . strlen($restriction), $gedcom);
+
+            self::assertSame([[1850, 4, 2]], $this->clusters($tree), 'the administrator');
+
+            $administrator = Auth::user();
+
+            Auth::logout();
+
+            self::assertSame($expected, $this->clusters($tree), 'the visitor');
+
+            Auth::login($administrator);
+        }
+    }
+
+    /**
+     * A child whose event is hidden still counts when the family names the child,
+     * because the page of the family shows it.
+     */
+    #[Test]
+    public function aSiblingDeathClusterTakesTheVisibleStatementOfTheFamily(): void
+    {
+        $gedcom = str_replace(
+            "1 FAMC @F1@\n0 @F1@",
+            "1 ADOP\n2 FAMC @F1@\n2 RESN confidential\n0 @F1@",
+            self::families([2, 2], '', ''),
+        );
+
+        $tree = $this->importGedcomTree('sibling-deaths-family-statement', $gedcom);
+
+        Auth::logout();
+
+        self::assertSame([[1850, 4, 2]], $this->clusters($tree), 'the visitor');
     }
 }
