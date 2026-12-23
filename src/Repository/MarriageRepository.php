@@ -446,9 +446,13 @@ final class MarriageRepository
 
     /**
      * Most marriages per individual: the person who takes part as husband or wife
-     * in the largest number of families that the viewer may see. The links of the
-     * tree bound that number from above, so the people are checked in the order of
-     * their links until no further one can have more.
+     * in the largest number of families that the viewer may see, on a tie the one
+     * with the smaller XREF. The accepted links decide who is checked and in which
+     * order, and the search ends when no further person has enough of them. A link
+     * that only a pending change adds does not bring a person in or move them up.
+     *
+     * @return IndividualCountRecord|null The person and the number of families, null
+     *                                    when nobody belongs to more than one
      */
     public function mostSpousesRecord(): ?IndividualCountRecord
     {
@@ -457,9 +461,6 @@ final class MarriageRepository
             ->groupBy('l_from')
             ->havingRaw('COUNT(*) > 1')
             ->orderByRaw('COUNT(*) DESC')
-            // Deterministic tie-break: on an equal marriage count keep the
-            // smaller xref so the single record holder is stable across runs
-            // and engines, not row-order-dependent.
             ->orderBy('l_from')
             ->select(['l_from AS xref', new Expression('COUNT(*) AS marriage_count')])
             ->get()
@@ -473,14 +474,22 @@ final class MarriageRepository
                 $this->tree,
                 function () use ($chunk, $holder, $most): array {
                     foreach ($chunk as $row) {
-                        if (RowCast::int($row, 'marriage_count') <= $most) {
+                        $links = RowCast::int($row, 'marriage_count');
+                        $xref  = RowCast::string($row, 'xref');
+
+                        if ($links < $most) {
                             break;
                         }
 
-                        $xref  = RowCast::string($row, 'xref');
+                        $winsTie = ($holder !== null) && (strcmp($xref, $holder) < 0);
+
+                        if (($links === $most) && !$winsTie) {
+                            continue;
+                        }
+
                         $count = $this->visibleFamilyCount($xref);
 
-                        if ($count > $most) {
+                        if (($count > $most) || (($count === $most) && $winsTie)) {
                             $holder = $xref;
                             $most   = $count;
                         }
@@ -678,16 +687,19 @@ final class MarriageRepository
             $wife       = $couple->wife;
             $weddingDay = $couple->lastWeddingDay;
 
-            if (
-                ($husband === null)
-                || ($wife === null)
-                || ($weddingDay === null)
-            ) {
+            if ($weddingDay === null) {
                 continue;
             }
 
-            $marriagesByPerson[$husband->xref][] = [$weddingDay, $wife->lastDeathDay];
-            $marriagesByPerson[$wife->xref][]    = [$weddingDay, $husband->lastDeathDay];
+            // The wedding stays in the sequence of the one partner when the other
+            // is hidden or missing. Otherwise the marriages around it would pair.
+            if ($husband !== null) {
+                $marriagesByPerson[$husband->xref][] = [$weddingDay, $wife?->lastDeathDay];
+            }
+
+            if ($wife !== null) {
+                $marriagesByPerson[$wife->xref][] = [$weddingDay, $husband?->lastDeathDay];
+            }
         }
 
         $buckets = array_fill_keys(self::REMARRIAGE_INTERVAL_BANDS, 0);
@@ -701,9 +713,8 @@ final class MarriageRepository
                 $death               = $previousSpouseDeath;
                 $previousSpouseDeath = $spouseDeath;
 
-                // Skip unless the previous spouse died on or before this
-                // marriage — a still-living previous spouse means the earlier
-                // union ended in divorce, not widowhood.
+                // Only a previous spouse with a visible dated death on or before
+                // this wedding makes it a remarriage after widowhood.
                 if (
                     ($death === null)
                     || ($death > $weddingDay)
@@ -741,10 +752,10 @@ final class MarriageRepository
 
     /**
      * Weddings grouped by GEDCOM month abbreviation. Every family that the viewer
-     * may see counts with the month of its earliest visible wedding, also a later marriage of a person who
-     * married before. A marriage without a month is not counted, so the total
-     * can be lower than that of {@see weddingsByCentury()}. Months without a
-     * wedding are absent from the map.
+     * may see counts with the month of its earliest visible wedding, also a later
+     * marriage of a person who married before. A marriage without a month is not
+     * counted, so the total can be lower than that of {@see weddingsByCentury()}.
+     * Months without a wedding are absent from the map.
      *
      * @return array<string, int>
      */

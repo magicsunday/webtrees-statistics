@@ -16,10 +16,12 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\DivorceRepository;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
 use function array_sum;
+use function range;
 
 /**
  * Checks that the marriage and divorce cards count only the families, links and
@@ -95,7 +97,7 @@ final class MarriageAggregationPrivacyIntegrationTest extends AbstractIntegratio
     /**
      * Every card leaves out a couple whose family, link or fact the viewer may not
      * see, and only the cards that need the hidden part do so. The administrator
-     * sees all nine couples. The member also sees the family with the
+     * sees every couple. The member also sees the family with the
      * `privacy` restriction, which a visitor does not.
      */
     #[Test]
@@ -297,6 +299,51 @@ final class MarriageAggregationPrivacyIntegrationTest extends AbstractIntegratio
         $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->mostSpousesRecord();
 
         self::assertSame(['H2', 2], [$record?->individual->xref(), $record?->count]);
+    }
+
+    /**
+     * On the same number of visible families the smaller XREF wins, also when the
+     * other person has more links.
+     */
+    #[Test]
+    public function theMostSpousesRecordTakesTheSmallerXrefOnATie(): void
+    {
+        $tree = $this->importGedcomTree(
+            'most-spouses-tie',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @I1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @I2@ INDI\n1 NAME Otto /Test/\n1 SEX M\n1 FAMS @F5@\n1 FAMS @F6@\n"
+            . "0 @I9@ INDI\n1 NAME Karl /Test/\n1 SEX M\n1 FAMS @F3@\n1 FAMS @F4@\n1 FAMS @F9@\n"
+            . "0 @F1@ FAM\n1 HUSB @I1@\n0 @F2@ FAM\n1 HUSB @I1@\n"
+            . "0 @F3@ FAM\n1 HUSB @I9@\n0 @F4@ FAM\n1 HUSB @I9@\n"
+            . "0 @F5@ FAM\n1 HUSB @I2@\n0 @F6@ FAM\n1 HUSB @I2@\n0 TRLR\n",
+        );
+
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->mostSpousesRecord();
+
+        self::assertSame(['I1', 2], [$record?->individual->xref(), $record?->count]);
+    }
+
+    /**
+     * The holder found among the first people keeps the record when more people
+     * follow than are checked at once.
+     */
+    #[Test]
+    public function theMostSpousesRecordSpansMorePeopleThanAreCheckedAtOnce(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @Z@ INDI\n1 NAME Karl /Test/\n1 SEX M\n1 FAMS @ZA@\n1 FAMS @ZB@\n1 FAMS @ZC@\n"
+            . "0 @ZA@ FAM\n1 HUSB @Z@\n0 @ZB@ FAM\n1 HUSB @Z@\n0 @ZC@ FAM\n1 HUSB @Z@\n";
+
+        foreach (range(1, VisibleFamily::CHUNK_SIZE + 1) as $number) {
+            $gedcom .= "0 @P{$number}@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 FAMS @A{$number}@\n1 FAMS @B{$number}@\n"
+                . "0 @A{$number}@ FAM\n1 HUSB @P{$number}@\n0 @B{$number}@ FAM\n1 HUSB @P{$number}@\n";
+        }
+
+        $tree   = $this->importGedcomTree('most-spouses-chunks', $gedcom . "0 TRLR\n");
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->mostSpousesRecord();
+
+        self::assertSame(['Z', 3], [$record?->individual->xref(), $record?->count]);
     }
 
     /**
