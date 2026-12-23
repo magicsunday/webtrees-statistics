@@ -657,22 +657,20 @@ final class NameRepository
 
     /**
      * Render one century's `{matches, total}` cell into the `(value, tooltip)`
-     * pair the LineChart series consumes. A null counts argument means the
-     * century did not collect any pair for this sex pairing, and the point
-     * then carries no value and the "no data" tooltip.
+     * pair the LineChart series consumes. A century without enough pairs for this
+     * sex pairing, or without any, carries no value and the "no data" tooltip.
      *
-     * @param array{matches: int, total: int}|null $counts
-     * @param string                               $kind   'son' or 'daughter' — picks the tooltip wording
+     * @param array{matches: int, total: int}|null $counts The pair counts, or null without any pair
+     * @param string                               $kind   'son' or 'daughter', picks the tooltip wording
      *
-     * @return array{0: float|null, 1: string}
+     * @return array{0: float|null, 1: string} The rate in percent and the tooltip
      */
     private function seriesRow(?array $counts, string $kind): array
     {
-        if ($counts === null) {
-            return [null, I18N::translate('no data (n < %s)', I18N::number(self::MIN_COHORT_SIZE))];
-        }
-
-        if ($counts['total'] < self::MIN_COHORT_SIZE) {
+        if (
+            ($counts === null)
+            || ($counts['total'] < self::MIN_COHORT_SIZE)
+        ) {
             return [null, I18N::translate('no data (n < %s)', I18N::number(self::MIN_COHORT_SIZE))];
         }
 
