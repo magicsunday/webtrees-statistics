@@ -35,8 +35,8 @@ use function realpath;
  * navigation page (Overview / Names / LifeSpan / Family / Places / Tree health)
  * over the {@see StatisticsChartModule} chart route. Each tab is served as a
  * separate AJAX action and renders its own template under `tabs/`; the
- * top-level page wires the AJAX URLs, hero stats, stylesheet and JavaScript
- * bundle that the front-end consumes.
+ * top-level page wires the AJAX URLs, hero stats, stylesheet, JavaScript bundle
+ * and the title font that the front-end consumes.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -69,8 +69,10 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
      * \Fisharebest\Webtrees\Mime::TYPES} map. Lookup order in {@see
      * ModuleCustomTrait::getAssetAction()} is class-level → core → default — so
      * this table can both add missing types and override the core defaults if
-     * ever needed. Core does not know `GEOJSON` — it has only plain `JSON`, so
-     * the world-map payload would ship as `application/octet-stream` behind a
+     * ever needed. Core knows neither `WOFF2` (which would ship as
+     * `application/octet-stream`, and Firefox then rejects with
+     * `NS_ERROR_CORRUPTED_CONTENT`) nor `GEOJSON` — core has only plain `JSON`,
+     * so the world-map payload would carry the same generic type behind a
      * one-year cache header. The GeoJSON type is the older `vnd.geo+json`, not
      * the `geo+json` of RFC 7946, because the core compression middleware
      * compresses only the older name and the world map is the largest file.
@@ -84,6 +86,7 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
      */
     public const array ASSET_MIME_TYPES = [
         'GEOJSON' => 'application/vnd.geo+json',
+        'WOFF2'   => 'font/woff2',
     ];
 
     /**
@@ -149,9 +152,10 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
     /**
      * Renders the top-level page that hosts the six-tab navigation skeleton.
      * Builds the action → AJAX-URL map for the nav strip, fetches the hero
-     * aggregate (tree-wide headline numbers), and exposes the bundle and
-     * stylesheet asset URLs the front-end consumes. The tabs themselves are
-     * lazy-loaded by the JavaScript bundle once the user activates them.
+     * aggregate (tree-wide headline numbers), and exposes the bundle,
+     * stylesheet and title font asset URLs the front-end consumes. The tabs
+     * themselves are lazy-loaded by the JavaScript bundle once the user
+     * activates them.
      *
      * @param ServerRequestInterface $request Incoming HTTP request
      *
@@ -200,6 +204,13 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
                 // assetUrl() appends a filemtime hash so an updated GeoJSON
                 // reaches returning visitors despite the one-year cache header.
                 'geoJsonUrl' => $this->assetUrl('js/world-map.geojson'),
+                // The typeface of the titles, one file per subset. `page.phtml`
+                // needs the final URLs for its `@font-face` rules.
+                'fontUrls' => [
+                    'latin'    => $this->assetUrl('fonts/Philosopher-Bold-latin.woff2'),
+                    'latinExt' => $this->assetUrl('fonts/Philosopher-Bold-latin-ext.woff2'),
+                    'cyrillic' => $this->assetUrl('fonts/Philosopher-Bold-cyrillic.woff2'),
+                ],
             ]
         );
     }

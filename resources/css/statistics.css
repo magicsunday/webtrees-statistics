@@ -6,10 +6,12 @@
  */
 
 /*
- * The module ships no typeface and names none: every text inherits the font
- * of the active webtrees theme. Hierarchy comes from size and weight, columns
- * of digits line up through `font-variant-numeric: tabular-nums`, which is set
- * once per root (chart page, popover, chart tooltip) and inherited.
+ * Every text inherits the font of the active webtrees theme. The page title
+ * and the section titles alone are set in Philosopher, whose @font-face rules
+ * live in page.phtml because the woff2 URLs need `Module::assetUrl()`. Inside
+ * the cards hierarchy comes from size and weight, columns of digits line up
+ * through `font-variant-numeric: tabular-nums`, which is set once per root
+ * (chart page, popover, chart tooltip) and inherited.
  */
 
 /* ----------------------------------------------------------------------
@@ -290,8 +292,9 @@
 
 .wt-statistics-chart .wt-stat-hero-title {
     margin:         0 0 18px;
+    font-family:    'Philosopher', var(--bs-body-font-family), sans-serif;
     font-size:      clamp(2.25rem, 5vw, 4rem);
-    font-weight:    600;
+    font-weight:    700;
     line-height:    1.05;
     letter-spacing: -0.03em;
     color:          var(--hero-fg);
@@ -596,8 +599,9 @@
 
 .wt-statistics-chart .wt-stat-section-title {
     margin:         0 0 6px;
-    font-size:      26px;
-    font-weight:    600;
+    font-family:    'Philosopher', var(--bs-body-font-family), sans-serif;
+    font-size:      29px;
+    font-weight:    700;
     line-height:    1.2;
     letter-spacing: -0.02em;
     color:          var(--ink);
@@ -1704,7 +1708,7 @@
     }
 
     .wt-statistics-chart .wt-stat-section-title {
-        font-size: 22px;
+        font-size: 24px;
     }
 
     .wt-statistics-chart .wt-stat-records {

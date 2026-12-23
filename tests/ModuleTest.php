@@ -187,6 +187,28 @@ final class ModuleTest extends TestCase
     }
 
     /**
+     * Drives the asset handler with a real .woff2 file from the module's
+     * resources/ directory and asserts the response header carries the
+     * `font/woff2` MIME type. The core Mime::TYPES map has no entry for web
+     * fonts; without the local override the asset would ship as
+     * `application/octet-stream`, which Firefox rejects with
+     * `NS_ERROR_CORRUPTED_CONTENT`.
+     */
+    #[Test]
+    public function getAssetActionServesWoff2WithFontMimeType(): void
+    {
+        $module  = new Module();
+        $request = (new ServerRequest('GET', '/'))
+            ->withQueryParams(['asset' => 'fonts/Philosopher-Bold-latin.woff2']);
+
+        $response = $module->getAssetAction($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('font/woff2', $response->getHeaderLine('content-type'));
+        self::assertGreaterThan(0, $response->getBody()->getSize());
+    }
+
+    /**
      * The world-map GeoJSON is served through the same asset route, and neither
      * the core `Mime::TYPES` map nor the module's own table knew the extension,
      * so it shipped as `application/octet-stream` behind a one-year cache

@@ -32,9 +32,10 @@ use const PATHINFO_EXTENSION;
 
 /**
  * Wraps the shared module-base ModuleCustomTrait with a statistics-specific
- * `getAssetAction()` that adds the GeoJSON MIME type — without this override the
- * world map ships as `application/octet-stream`, because the core MIME map has no
- * entry for that extension.
+ * `getAssetAction()` that adds the WOFF2 and GeoJSON MIME types — without this
+ * override both ship as `application/octet-stream`, because the core MIME map has
+ * no entry for them, and Firefox then rejects the web font with
+ * `NS_ERROR_CORRUPTED_CONTENT`.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
