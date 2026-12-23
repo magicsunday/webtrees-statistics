@@ -15,8 +15,6 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
-use function array_fill_keys;
-use function array_keys;
 use function array_sum;
 use function array_unique;
 use function count;
@@ -69,14 +67,13 @@ final class KinshipRepository
     private const int ANCESTOR_SINGLE_BELOW = 3;
 
     /**
-     * Per-instance memo for the per-generation ancestor walk. Both
-     * `ancestorCountDistribution()` and `averagePedigreeCompleteness()` iterate
-     * every individual and ask `countKnownPerGeneration` for the same walk —
-     * caching keeps it at one BFS per individual instead of two.
+     * The sums that the two cards read, or null before the first call. Only the
+     * sums stay in memory, because the counts of each individual would add up to
+     * a large share of the memory limit on a large tree.
      *
-     * @var array<array-key, array<int, int>>
+     * @var array{known: array<int, int>, completeness: float, individuals: int}|null
      */
-    private array $perGenCache = [];
+    private ?array $tally = null;
 
     /**
      * @param Tree                $tree                The tree the statistics are computed for
@@ -98,7 +95,6 @@ final class KinshipRepository
      */
     public function ancestorCountDistribution(): array
     {
-        $parentOf  = $this->parentMapRepository->build();
         $maxCount  = (2 ** (self::ANCESTOR_DEPTH + 1)) - 2;
         $bucketMin = self::ANCESTOR_SINGLE_BELOW;
 
@@ -113,21 +109,10 @@ final class KinshipRepository
             $bucketMin += self::ANCESTOR_BUCKET;
         }
 
-        $individuals = TreeScope::table($this->tree, 'individuals')
-            ->select(['i_id'])
-            ->get();
-
-        foreach ($individuals as $row) {
-            $id = RowCast::string($row, 'i_id');
-
-            if ($id === '') {
-                continue;
-            }
-
-            $known = $this->countKnownAncestors($parentOf, $id);
+        foreach ($this->tally()['known'] as $known => $individuals) {
             $label = $this->bucketLabel($known, $maxCount);
 
-            $buckets[$label] = ($buckets[$label] ?? 0) + 1;
+            $buckets[$label] = ($buckets[$label] ?? 0) + $individuals;
         }
 
         return $buckets;
@@ -142,23 +127,37 @@ final class KinshipRepository
      */
     public function averagePedigreeCompleteness(): float
     {
-        $parentOf    = $this->parentMapRepository->build();
-        $individuals = TreeScope::table($this->tree, 'individuals')
-            ->select(['i_id'])
-            ->get();
+        $tally = $this->tally();
 
-        if (count($individuals) === 0) {
+        if ($tally['individuals'] === 0) {
             return 0.0;
         }
 
-        $perGenerationMax = [];
+        return round($tally['completeness'] / $tally['individuals'], 4);
+    }
 
-        for ($gen = 1; $gen <= self::ANCESTOR_DEPTH; ++$gen) {
-            $perGenerationMax[$gen] = 2 ** $gen;
+    /**
+     * Walks the ancestors of every individual once and adds up what the two cards
+     * show.
+     *
+     * @return array{known: array<int, int>, completeness: float, individuals: int} Individuals per number of known
+     *                                                                              ancestors, the sum of the completeness
+     *                                                                              of all individuals and their number
+     */
+    private function tally(): array
+    {
+        if ($this->tally !== null) {
+            return $this->tally;
         }
 
-        $total = 0.0;
-        $count = 0;
+        $parentOf     = $this->parentMapRepository->build();
+        $known        = [];
+        $completeness = 0.0;
+        $count        = 0;
+
+        $individuals = TreeScope::table($this->tree, 'individuals')
+            ->select(['i_id'])
+            ->cursor();
 
         foreach ($individuals as $row) {
             $id = RowCast::string($row, 'i_id');
@@ -167,38 +166,32 @@ final class KinshipRepository
                 continue;
             }
 
-            $perGenKnown = $this->countKnownPerGeneration($parentOf, $id);
-            $pc          = 0.0;
+            $perGeneration = $this->countKnownPerGeneration($parentOf, $id);
+            $ancestors     = array_sum($perGeneration);
+            $share         = 0.0;
 
-            foreach ($perGenerationMax as $gen => $max) {
-                $known = $perGenKnown[$gen] ?? 0;
-                $pc += $known / ($max * self::ANCESTOR_DEPTH);
+            foreach ($perGeneration as $generation => $knownInGeneration) {
+                $share += $knownInGeneration / ((2 ** $generation) * self::ANCESTOR_DEPTH);
             }
 
-            $total += $pc;
+            $known[$ancestors] = ($known[$ancestors] ?? 0) + 1;
+            $completeness += $share;
             ++$count;
         }
 
-        return round($total / $count, 4);
+        $this->tally = [
+            'known'        => $known,
+            'completeness' => $completeness,
+            'individuals'  => $count,
+        ];
+
+        return $this->tally;
     }
 
     /**
-     * Count the distinct known ancestors of `$id` up to {@see ANCESTOR_DEPTH}
-     * generations, deduplicating by ID so a tree with pedigree collapse (cousin
-     * marriage) doesn't inflate the count.
-     *
-     * @param array<array-key, array{0: string|null, 1: string|null}> $parentOf
-     */
-    private function countKnownAncestors(array $parentOf, string $id): int
-    {
-        $perGen = $this->countKnownPerGeneration($parentOf, $id);
-
-        return array_sum($perGen);
-    }
-
-    /**
-     * Walk the ancestor tree breadth-first; return a `[generation => count]`
-     * map for the requested depth.
+     * Walk the ancestor tree breadth-first and count the distinct known
+     * ancestors of each generation up to {@see ANCESTOR_DEPTH}. An individual who
+     * takes several places of one generation counts once there.
      *
      * @param array<array-key, array{0: string|null, 1: string|null}> $parentOf
      *
@@ -206,11 +199,7 @@ final class KinshipRepository
      */
     private function countKnownPerGeneration(array $parentOf, string $id): array
     {
-        if (isset($this->perGenCache[$id])) {
-            return $this->perGenCache[$id];
-        }
-
-        $perGen  = array_fill_keys(array_keys([1 => 0, 2 => 0, 3 => 0, 4 => 0]), 0);
+        $perGen  = [];
         $current = [$id];
 
         for ($gen = 1; $gen <= self::ANCESTOR_DEPTH; ++$gen) {
@@ -236,8 +225,6 @@ final class KinshipRepository
             $perGen[$gen] = count($unique);
             $current      = $unique;
         }
-
-        $this->perGenCache[$id] = $perGen;
 
         return $perGen;
     }
