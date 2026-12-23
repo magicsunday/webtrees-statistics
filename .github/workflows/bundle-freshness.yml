@@ -12,7 +12,8 @@ jobs:
     bundle-freshness:
         uses: magicsunday/.github/.github/workflows/bundle-freshness.yml@main
         permissions:
-            contents: read
+            # Upper limit for the called workflow, whose push job commits the rebuilt bundle.
+            contents: write
         with:
             node-image: ghcr.io/magicsunday/webtrees-docker-module-base:node24@sha256:6cdb9d319d239eedf8a2be92163ba40a43d4075b48a22bb76ec0cb4548d4a02f
         secrets:
