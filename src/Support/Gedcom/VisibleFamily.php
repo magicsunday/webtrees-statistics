@@ -46,8 +46,8 @@ use function strval;
 final readonly class VisibleFamily
 {
     /**
-     * Number of couples or children that a caller checks within one
-     * {@see withinScope()} call. It bounds the records that stay in memory at once,
+     * Number of records, such as couples, children or people, that a caller checks
+     * within one {@see withinScope()} call. It bounds the records that stay in memory at once,
      * except for a viewer to whom relationship privacy applies.
      */
     public const int CHUNK_SIZE = 250;

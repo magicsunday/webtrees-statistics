@@ -866,9 +866,9 @@ final readonly class Statistic
     }
 
     /**
-     * Widowhood / widower-interval histogram (5-year bands up to 50+) — for
-     * FAMs where both spouses carry a recorded DEAT, the number of years the
-     * survivor outlived the first-deceased partner.
+     * Widowhood / widower-interval histogram (5-year bands up to 50+). For
+     * families where the viewer sees a dated death of both spouses, the number of
+     * years the survivor outlived the first-deceased partner.
      *
      * @return array<string, int>
      */
@@ -913,9 +913,9 @@ final readonly class Statistic
     }
 
     /**
-     * Weddings grouped by month (every recorded marriage). Keys are the
-     * localised month names so the rendering matches the existing
-     * births-by-month card.
+     * Weddings grouped by month, one per family with a visible wedding whose
+     * earliest date names a month. Keys are the localised month names so the
+     * rendering matches the existing births-by-month card.
      *
      * @return array<string, int>
      */

@@ -27,8 +27,8 @@ use function ksort;
  * for the births / deaths / weddings / divorces histograms: core counts raw
  * `dates` rows, so a range date (`BET..AND` / `FROM..TO`) is double-counted and
  * may split across two centuries. The set that the count runs over holds one
- * lower-bound row per record, collapsed by {@see DedupedEventDates}, and
- * {@see GregorianDate} converts a non-Gregorian/Julian date (French
+ * lower-bound date per record, from {@see DedupedEventDates} or from the facts
+ * that the viewer may see, and {@see GregorianDate} converts a non-Gregorian/Julian date (French
  * Republican, Hebrew, …) to its Gregorian year so it lands in the century it
  * actually occurred in rather than being excluded.
  *

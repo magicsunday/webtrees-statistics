@@ -30,8 +30,7 @@ enum Sex: string
 
     /**
      * Pick the `families.f_husb` / `families.f_wife` column that holds the
-     * spouse of this sex. Used by the marriage and divorce repositories when
-     * they need a sex-specific join target.
+     * spouse of this sex, for a query that needs a sex-specific join target.
      */
     public function spouseColumn(): string
     {

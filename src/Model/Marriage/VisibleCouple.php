@@ -17,7 +17,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\EventDate;
 /**
  * A family as the viewer sees it, with the dates that the marriage and divorce
  * cards read. A partner is null when the family names none or when the viewer may
- * not see the link to the person.
+ * not see the person or the link to the person.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0

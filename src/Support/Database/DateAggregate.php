@@ -108,11 +108,8 @@ final readonly class DateAggregate
     }
 
     /**
-     * Build a `MAX(prefix.alias.column) AS as` Expression. Used by the
-     * widowhood histogram which picks the upper-bound DEAT julian day to align
-     * with webtrees core's `StatisticsData::averageLifespan*`
-     * maximum-possible-lifespan idiom (`death.d_julianday2 -
-     * birth.d_julianday1`).
+     * Build a `MAX(prefix.alias.column) AS as` Expression, which
+     * collapses the two rows of a ranged date onto its upper-bound julian day.
      *
      * @return Expression<non-falsy-string>
      */
