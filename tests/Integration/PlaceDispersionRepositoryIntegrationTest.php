@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
 use function array_sum;
+use function sprintf;
 
 /**
  * End-to-end test of {@see PlaceDispersionRepository} against a fixture that
@@ -92,6 +93,42 @@ final class PlaceDispersionRepositoryIntegrationTest extends AbstractIntegration
         $result = (new PlaceDispersionRepository($tree))->getMigrationDistanceDistribution();
 
         self::assertSame($this->oneIndividualPerBand(), $result);
+    }
+
+    /**
+     * A distance counts in the band that its whole kilometers fit. The places lie
+     * north of each other just below and just above the half kilometer next to the
+     * first, the second and the last bound, so each one belongs to one label.
+     */
+    #[Test]
+    public function getMigrationDistanceDistributionSortsByWholeKilometres(): void
+    {
+        $gedcom = '0 HEAD';
+
+        // One degree of latitude is about 111.195 kilometers long.
+        foreach ([10.4, 10.6, 50.4, 50.6, 1000.4, 1000.6] as $index => $distanceKm) {
+            $gedcom .= sprintf(
+                "\n0 @I%d@ INDI\n1 BIRT\n2 PLAC South\n3 MAP\n4 LATI N0\n4 LONG E0"
+                . "\n1 DEAT\n2 PLAC North\n3 MAP\n4 LATI N%.6F\n4 LONG E0",
+                $index + 1,
+                $distanceKm / 111.195,
+            );
+        }
+
+        $tree   = $this->importGedcomTree('distance-bounds', $gedcom);
+        $result = (new PlaceDispersionRepository($tree))->getMigrationDistanceDistribution();
+
+        self::assertSame(
+            [
+                ['band' => 'le10', 'count' => 1],
+                ['band' => '11-50', 'count' => 2],
+                ['band' => '51-200', 'count' => 1],
+                ['band' => '201-500', 'count' => 0],
+                ['band' => '501-1000', 'count' => 1],
+                ['band' => '1000+', 'count' => 1],
+            ],
+            $result,
+        );
     }
 
     /**
