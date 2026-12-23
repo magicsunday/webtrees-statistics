@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:920
+#: src/Repository/LifeSpanRepository.php:922
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s z %3$s osob dosáhlo tohoto věku)"
@@ -52,12 +52,12 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr "%1$s z %2$s"
 
-#: src/Repository/ChildrenRepository.php:744
+#: src/Repository/ChildrenRepository.php:742
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s z %2$s dětí (%3$s %%)"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:602
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:601
 #, php-format
 msgid ""
 "%1$s of %2$s children died before age 5: the darkest cohort in the tree."
@@ -79,19 +79,19 @@ msgstr "%1$s sourozenců v %2$s rodinách"
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr "celkem %1$s podstromů · největší zahrnuje %2$s%% všech osob"
 
-#: src/Repository/LifeSpanRepository.php:859
-#: src/Repository/ParenthoodRepository.php:385
-#: src/Repository/ParenthoodRepository.php:398
+#: src/Repository/LifeSpanRepository.php:861
+#: src/Repository/ParenthoodRepository.php:386
+#: src/Repository/ParenthoodRepository.php:399
 #, php-format
 msgid "%1$s years (n = %2$s)"
 msgstr "%1$s let (n = %2$s)"
 
-#: src/Aggregator/ChildMortalityLineMapper.php:62
+#: src/Aggregator/ChildMortalityLineMapper.php:64
 #, php-format
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s%% — %2$s z %3$s dětí zemřelo před dosažením 5 let"
 
-#: src/Repository/NameRepository.php:689
+#: src/Repository/NameRepository.php:687
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -102,7 +102,7 @@ msgstr "%1$s%% — %2$s z %3$s dcer sdílí alespoň jedno křestní jméno s ma
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s%% — %2$s z %3$s osob je doloženo pramenem"
 
-#: src/Repository/NameRepository.php:683
+#: src/Repository/NameRepository.php:681
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -169,7 +169,7 @@ msgstr[0] "%s pár s oběma daty narození"
 msgstr[1] "%s páry s oběma daty narození"
 msgstr[2] "%s párů s oběma daty narození"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:584
+#: resources/views/modules/statistics-chart/tabs/family.phtml:583
 #, php-format
 msgid "%s couple with both partners' death dates recorded"
 msgid_plural "%s couples with both partners' death dates recorded"
@@ -185,7 +185,7 @@ msgstr[0] "%s úmrtí"
 msgstr[1] "%s úmrtí"
 msgstr[2] "%s úmrtí"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:554
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:553
 #, php-format
 msgid "%s distinct cause"
 msgid_plural "%s distinct causes"
@@ -193,7 +193,7 @@ msgstr[0] "%s odlišná příčina"
 msgstr[1] "%s odlišné příčiny"
 msgstr[2] "%s odlišných příčin"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:553
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:552
 #, php-format
 msgid "%s distinct causes (top 10)"
 msgstr "%s odlišných příčin (top 10)"
@@ -248,7 +248,7 @@ msgstr[0] "%s rozvod"
 msgstr[1] "%s rozvody"
 msgstr[2] "%s rozvodů"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:528
+#: resources/views/modules/statistics-chart/tabs/family.phtml:527
 #, php-format
 msgid "%s divorce with a recorded month"
 msgid_plural "%s divorces with a recorded month"
@@ -339,7 +339,7 @@ msgstr[0] "%s osoba se zaznamenaným rokem narození"
 msgstr[1] "%s osoby se zaznamenaným rokem narození"
 msgstr[2] "%s osob se zaznamenaným rokem narození"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:515
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:514
 #, php-format
 msgid "%s individual with a recorded death month"
 msgid_plural "%s individuals with a recorded death month"
@@ -347,7 +347,7 @@ msgstr[0] "%s osoba se zaznamenaným měsícem úmrtí"
 msgstr[1] "%s osoby se zaznamenaným měsícem úmrtí"
 msgstr[2] "%s osob se zaznamenaným měsícem úmrtí"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:488
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:487
 #, php-format
 msgid "%s individual with a recorded death year"
 msgid_plural "%s individuals with a recorded death year"
@@ -442,7 +442,7 @@ msgid "%s or more years"
 msgstr "%s a více let"
 
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:283
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:492
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:491
 #, php-format
 msgid "%s outlier century not shown"
 msgid_plural "%s outlier centuries not shown"
@@ -481,7 +481,7 @@ msgstr[0] "%s osoba"
 msgstr[1] "%s osoby"
 msgstr[2] "%s osob"
 
-#: src/Repository/ChildrenRepository.php:768
+#: src/Repository/ChildrenRepository.php:766
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
@@ -489,7 +489,7 @@ msgstr[0] "%s sada čtyřčat"
 msgstr[1] "%s sady čtyřčat"
 msgstr[2] "%s sad čtyřčat"
 
-#: src/Repository/ChildrenRepository.php:758
+#: src/Repository/ChildrenRepository.php:756
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -505,7 +505,7 @@ msgstr[0] "%s zaznamenané datum narození"
 msgstr[1] "%s zaznamenaná data narození"
 msgstr[2] "%s zaznamenaných dat narození"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:543
+#: resources/views/modules/statistics-chart/tabs/family.phtml:542
 #, php-format
 msgid "%s recorded divorce"
 msgid_plural "%s recorded divorces"
@@ -537,7 +537,7 @@ msgstr[0] "%s sourozenec"
 msgstr[1] "%s sourozenci"
 msgstr[2] "%s sourozenců"
 
-#: src/Repository/ChildrenRepository.php:767
+#: src/Repository/ChildrenRepository.php:765
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
@@ -545,7 +545,7 @@ msgstr[0] "%s sada trojčat"
 msgstr[1] "%s sady trojčat"
 msgstr[2] "%s sad trojčat"
 
-#: src/Repository/ChildrenRepository.php:766
+#: src/Repository/ChildrenRepository.php:764
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -640,18 +640,18 @@ msgid ""
 "the tree allows."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:505
+#: resources/views/modules/statistics-chart/tabs/family.phtml:504
 msgid ""
 "A decade with too few marriages is shown as a gap, or left out at the start "
 "and the end of the line."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:503
+#: resources/views/modules/statistics-chart/tabs/family.phtml:502
 msgid "A divorce that is certainly earlier than the wedding does not count."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:662
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:683
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:661
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:682
 msgid "A fuller cell marks a busier month"
 msgstr "Plnější buňka značí rušnější měsíc"
 
@@ -719,11 +719,11 @@ msgstr[2] "Napříč %s osobami s alespoň jedním zaznamenaným místem."
 msgid "Active"
 msgstr "Aktivní"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:578
+#: resources/views/modules/statistics-chart/tabs/family.phtml:577
 msgid "After the partner's death"
 msgstr "Po smrti partnera"
 
-#: src/Repository/LifeSpanRepository.php:918
+#: src/Repository/LifeSpanRepository.php:920
 #, php-format
 msgid "Age %s"
 msgstr "Věk %s"
@@ -785,7 +785,7 @@ msgstr ""
 "sdílejí stejná pětiletá pásma rozdílu, takže lze obě rozdělení porovnat na "
 "první pohled. Pásmo 30+ zahrnuje každý rozdíl 30 a více let."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:453
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:452
 msgid "Age in years at death, longest-lived first"
 msgstr "Věk při úmrtí v letech, nejdéle žijící první"
 
@@ -800,7 +800,7 @@ msgstr ""
 "a matky, jak ukazují popisky po stranách. Obě strany sdílejí stejná věková "
 "pásma, takže lze obě rozdělení porovnat na první pohled."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:564
+#: resources/views/modules/statistics-chart/tabs/family.phtml:563
 msgid ""
 "Age of each spouse at the recorded divorce date. The mirror axis separates "
 "men and women, as shown by the labels at each side. Both sides share the "
@@ -829,7 +829,7 @@ msgstr ""
 "Počty ve věkových pásmech podle století narození, rozdělené do mužského a "
 "ženského sloupce"
 
-#: resources/views/modules/statistics-chart/tabs/names.phtml:161
+#: resources/views/modules/statistics-chart/tabs/names.phtml:160
 msgid "Alliances"
 msgstr "Spojenectví"
 
@@ -843,11 +843,11 @@ msgid ""
 "reached each age"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:470
+#: resources/views/modules/statistics-chart/tabs/family.phtml:469
 msgid "Anomaly"
 msgstr "Anomálie"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:611
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:610
 msgid "Anomaly years"
 msgstr "Roky s anomálií"
 
@@ -908,7 +908,7 @@ msgid ""
 "residences counts once for each."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:656
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:655
 msgid "Births and deaths across the year"
 msgstr "Narození a úmrtí v průběhu roku"
 
@@ -920,11 +920,11 @@ msgstr "Narození podle desetiletí"
 msgid "Births by month"
 msgstr "Narození podle měsíců"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:677
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:676
 msgid "Births by period and calendar month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:661
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:660
 msgid "Births by period × month"
 msgstr ""
 
@@ -974,15 +974,15 @@ msgstr ""
 "data jsou stejná jako u průměrného zeměpisného rozptylu — duplicity u téže "
 "osoby se slučují do jednoho místa, osoby bez údaje o místě jsou vyloučeny."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:629
+#: resources/views/modules/statistics-chart/tabs/family.phtml:628
 msgid "By duration · with how each marriage ended"
 msgstr "Podle délky trvání · s tím, jak každé manželství skončilo"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:454
+#: resources/views/modules/statistics-chart/tabs/family.phtml:453
 msgid "By grandchild count"
 msgstr "Podle počtu vnoučat"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:439
+#: resources/views/modules/statistics-chart/tabs/family.phtml:438
 msgid "By recorded child count"
 msgstr "Podle zaznamenaného počtu dětí"
 
@@ -998,11 +998,11 @@ msgstr "Rak"
 msgid "Capricornus"
 msgstr "Kozoroh"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:556
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:555
 msgid "Causes"
 msgstr "Příčiny"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:545
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:544
 msgid "Causes of death and child mortality"
 msgstr ""
 
@@ -1010,12 +1010,12 @@ msgstr ""
 msgid "Chains and clusters formed by partnership"
 msgstr "Řetězce a shluky tvořené partnerstvími"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:587
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:586
 #, php-format
 msgid "Child mortality %s"
 msgstr "Dětská úmrtnost %s"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:568
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:567
 msgid "Child mortality (under 5)"
 msgstr "Dětská úmrtnost (do 5 let)"
 
@@ -1031,7 +1031,7 @@ msgstr "Děti na rodinu"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:346
 #: resources/views/modules/statistics-chart/tabs/family.phtml:408
-#: resources/views/modules/statistics-chart/tabs/family.phtml:478
+#: resources/views/modules/statistics-chart/tabs/family.phtml:477
 msgid ""
 "Children recorded as adopted or foster children of the family are not "
 "counted."
@@ -1049,7 +1049,7 @@ msgstr "Epidemie cholery roku 1892"
 msgid "Cholera pandemic of 1831–1832"
 msgstr "Pandemie cholery 1831–1832"
 
-#: resources/views/modules/statistics-chart/tabs/names.phtml:160
+#: resources/views/modules/statistics-chart/tabs/names.phtml:159
 msgid ""
 "Chord diagram: arcs = surnames, ribbons = marriages between them, loops = "
 "endogamy"
@@ -1084,7 +1084,7 @@ msgstr[2] ""
 "%1$s z %2$s párů, kde oba partneři mají zaznamenaného alespoň jednoho "
 "rodiče, sdílí společného předka."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:550
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:549
 msgid "Common causes of death"
 msgstr "Časté příčiny úmrtí"
 
@@ -1151,7 +1151,7 @@ msgstr ""
 "záznamů na 100 osob: strom složený jen ze jmen a dat se blíží nule, důkladně "
 "doložený strom leží výrazně výš."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:426
+#: resources/views/modules/statistics-chart/tabs/family.phtml:425
 msgid ""
 "Counts families, not individuals. A family counts as without children when "
 "it records no child and no number of children."
@@ -1175,7 +1175,7 @@ msgstr "Kumulativní počet zaznamenaných osob v dokumentovaném období naroze
 msgid "Cumulative population"
 msgstr "Kumulativní populace"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:468
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:467
 msgid "Current age, oldest first"
 msgstr "Současný věk, nejstarší první"
 
@@ -1192,19 +1192,19 @@ msgstr "Inventář datové sady"
 msgid "Deaths are evenly spread across the year."
 msgstr "Úmrtí jsou rovnoměrně rozložena v průběhu roku."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:514
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:513
 msgid "Deaths by month"
 msgstr "Úmrtí podle měsíců"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:698
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:697
 msgid "Deaths by period and calendar month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:682
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:681
 msgid "Deaths by period × month"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:509
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:508
 msgid "Deaths per century"
 msgstr "Úmrtí za století"
 
@@ -1212,7 +1212,7 @@ msgstr "Úmrtí za století"
 msgid "Deceased"
 msgstr "Zemřelí"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:531
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:530
 msgid "Dec–Feb vs. baseline"
 msgstr "Pro–úno oproti základní úrovni"
 
@@ -1228,7 +1228,7 @@ msgstr "Nejhlubší linie proti nejdelšímu řetězci partnerství"
 msgid "Demographics"
 msgstr "Demografie"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:658
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:657
 msgid "Density of recorded births and deaths by period and month"
 msgstr ""
 
@@ -1292,16 +1292,16 @@ msgstr ""
 "jehož rozvod je zaznamenán bez data, je vynecháno, protože jeho konec není "
 "znám."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:515
+#: resources/views/modules/statistics-chart/tabs/family.phtml:514
 msgid "Divorce rate"
 msgstr "Rozvodovost"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:493
-#: resources/views/modules/statistics-chart/tabs/family.phtml:522
+#: resources/views/modules/statistics-chart/tabs/family.phtml:492
+#: resources/views/modules/statistics-chart/tabs/family.phtml:521
 msgid "Divorce rate per marriage cohort"
 msgstr "Rozvodovost podle sňatkové kohorty"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:490
+#: resources/views/modules/statistics-chart/tabs/family.phtml:489
 msgid ""
 "Divorce rate, season and life-stage of the divorced · a rare category in the "
 "tree"
@@ -1313,11 +1313,11 @@ msgstr ""
 msgid "Divorced"
 msgstr "Rozvedení"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:557
+#: resources/views/modules/statistics-chart/tabs/family.phtml:556
 msgid "Divorces by age band"
 msgstr "Rozvody podle věkových pásem"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:527
+#: resources/views/modules/statistics-chart/tabs/family.phtml:526
 msgid "Divorces by month"
 msgstr "Rozvody podle měsíců"
 
@@ -1373,7 +1373,7 @@ msgid ""
 "see absolute counts and its peak decade."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:667
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:666
 msgid ""
 "Each cell counts the births recorded in one period (a row) and one calendar "
 "month (a column), with the count printed inside it. The period widens in "
@@ -1387,7 +1387,7 @@ msgid ""
 "recorded ones stays as a blank band so a gap in the records is not hidden."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:688
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:687
 msgid ""
 "Each cell counts the deaths recorded in one period (a row) and one calendar "
 "month (a column), with the count printed inside it. The period widens in "
@@ -1401,7 +1401,7 @@ msgid ""
 "recorded ones stays as a blank band so a gap in the records is not hidden."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:634
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:633
 msgid ""
 "Each dot marks a year in which several families each lost two or more "
 "children"
@@ -1496,7 +1496,7 @@ msgstr ""
 "samostatných podstromů, pokud rodová linie dosud není propojena se zbytkem "
 "stromu. Poslední dlaždice shrnuje všechny podstromy mimo deset největších."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:622
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:621
 msgid ""
 "Each year's recorded death count is compared with the surrounding eleven-"
 "year window. A year is flagged when its count lies at least two standard "
@@ -1527,7 +1527,7 @@ msgstr "Míra endogamie"
 msgid "Enrichment"
 msgstr "Doplňující záznamy"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:635
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:634
 msgid "Epidemic"
 msgstr "Epidemie"
 
@@ -1540,20 +1540,20 @@ msgid "Every partner on the longest line, in order"
 msgstr "Všichni partneři v nejdelší linii, v pořadí"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:294
-#: resources/views/modules/statistics-chart/tabs/family.phtml:495
+#: resources/views/modules/statistics-chart/tabs/family.phtml:494
 #: resources/views/modules/statistics-chart/tabs/names.phtml:106
 msgid "Evolution"
 msgstr "Vývoj"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:589
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:588
 msgid "Extreme"
 msgstr "Extrém"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:440
-#: resources/views/modules/statistics-chart/tabs/family.phtml:455
-#: resources/views/modules/statistics-chart/tabs/family.phtml:624
-#: resources/views/modules/statistics-chart/tabs/family.phtml:630
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:617
+#: resources/views/modules/statistics-chart/tabs/family.phtml:439
+#: resources/views/modules/statistics-chart/tabs/family.phtml:454
+#: resources/views/modules/statistics-chart/tabs/family.phtml:623
+#: resources/views/modules/statistics-chart/tabs/family.phtml:629
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:616
 msgid "Extremes"
 msgstr "Extrémy"
 
@@ -1561,11 +1561,11 @@ msgstr "Extrémy"
 msgid "Fall of the Ming dynasty (1620–1644)"
 msgstr "Pád dynastie Ming (1620–1644)"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:469
+#: resources/views/modules/statistics-chart/tabs/family.phtml:468
 msgid "Families with a strongly one-sided ratio of sons to daughters"
 msgstr "Rodiny s výrazně nevyváženým poměrem synů a dcer"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:475
+#: resources/views/modules/statistics-chart/tabs/family.phtml:474
 #, php-format
 msgid ""
 "Families with at least six recorded children where one sex makes up at least "
@@ -1578,7 +1578,7 @@ msgstr ""
 "Každý sloupec je rozdělen na syny a dcery v poměru obou počtů. Řazeno podle "
 "toho, jak nevyvážený poměr je, a poté podle počtu dětí."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:421
+#: resources/views/modules/statistics-chart/tabs/family.phtml:420
 msgid "Families with vs without children"
 msgstr "Rodiny s dětmi a bez dětí"
 
@@ -1609,7 +1609,7 @@ msgid "Father → son"
 msgstr "Otec → syn"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:271
-#: src/Repository/ParenthoodRepository.php:423
+#: src/Repository/ParenthoodRepository.php:416
 msgid "Fathers"
 msgstr "Otcové"
 
@@ -1625,7 +1625,7 @@ msgstr "První světová válka (1914–1918)"
 msgid "First children by month"
 msgstr "První děti podle měsíců"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:610
+#: resources/views/modules/statistics-chart/tabs/family.phtml:609
 msgid ""
 "For a survivor whose spouse died and who later married again, the gap in "
 "whole months between that death and the next marriage. The first mourning "
@@ -1642,7 +1642,7 @@ msgstr ""
 "ukončené rozvodem a ovdovělí, kteří se znovu neoženili ani nevdali, jsou "
 "vyloučeni."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:500
+#: resources/views/modules/statistics-chart/tabs/family.phtml:499
 msgid ""
 "For each marriage decade, the share of those marriages that are recorded as "
 "ending in divorce. Tracks how openly the tree records dissolutions over time "
@@ -1654,7 +1654,7 @@ msgstr ""
 "zaznamenává zániky manželství, než skutečnou historickou míru. Rozvod se "
 "započítá bez ohledu na to, zda je zaznamenáno jeho datum."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:590
+#: resources/views/modules/statistics-chart/tabs/family.phtml:589
 msgid ""
 "For every couple where both spouses carry a recorded date of death, the gap "
 "in whole years between the two death dates lands the couple in a 5-year "
@@ -1946,8 +1946,8 @@ msgstr "Habsburský hladomor 1770–1772"
 msgid "Hall of fame across the whole tree"
 msgstr "Síň slávy celého stromu"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:663
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:684
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:662
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:683
 msgid "Heatmap"
 msgstr "Teplotní mapa"
 
@@ -1979,7 +1979,7 @@ msgstr "Jak daleko se stěhovali"
 msgid "How large were the families?"
 msgstr "Jak velké byly rodiny?"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:580
+#: resources/views/modules/statistics-chart/tabs/family.phtml:579
 msgid "How long the surviving spouse outlived the first-deceased partner"
 msgstr "O kolik přeživší manžel přežil dříve zemřelého partnera"
 
@@ -2016,7 +2016,7 @@ msgid "Husbands"
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:184
-#: resources/views/modules/statistics-chart/tabs/family.phtml:638
+#: resources/views/modules/statistics-chart/tabs/family.phtml:637
 msgid ""
 "If no date of death is known, the burial or cremation of the spouse counts "
 "instead."
@@ -2096,11 +2096,11 @@ msgid "Libra"
 msgstr "Váhy"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:155
-#: resources/views/modules/statistics-chart/tabs/family.phtml:605
+#: resources/views/modules/statistics-chart/tabs/family.phtml:604
 msgid "Life event"
 msgstr "Životní událost"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:585
+#: resources/views/modules/statistics-chart/tabs/family.phtml:584
 #: src/Module.php:360
 msgid "Life span"
 msgstr "Délka života"
@@ -2109,7 +2109,7 @@ msgstr "Délka života"
 msgid "Life-stage (living)"
 msgstr "Životní fáze (žijící)"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:558
+#: resources/views/modules/statistics-chart/tabs/family.phtml:557
 msgid "Life-stage at divorce · men vs. women"
 msgstr "Životní fáze při rozvodu · muži vs. ženy"
 
@@ -2143,8 +2143,8 @@ msgstr "Nejdelší manželství"
 msgid "Longest partnership chain"
 msgstr "Nejdelší řetězec partnerství"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:454
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:469
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:453
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:468
 msgid "Longevity"
 msgstr "Dlouhověkost"
 
@@ -2188,7 +2188,7 @@ msgstr "Medián %s"
 msgid "Median, inter-quartile range and whiskers per birth century"
 msgstr "Medián, mezikvartilové rozpětí a vousy podle století narození"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:572
+#: resources/views/modules/statistics-chart/tabs/family.phtml:571
 msgid "Men"
 msgstr "Muži"
 
@@ -2249,38 +2249,38 @@ msgstr "Střední mobilita: mnozí zůstali ve svém regionu, někteří se stě
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:223
 #: resources/views/modules/statistics-chart/tabs/family.phtml:279
-#: resources/views/modules/statistics-chart/tabs/family.phtml:529
+#: resources/views/modules/statistics-chart/tabs/family.phtml:528
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:307
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:516
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:515
 msgid "Month clock"
 msgstr "Měsíční ciferník"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:617
+#: resources/views/modules/statistics-chart/tabs/family.phtml:616
 msgid "Months"
 msgstr "Měsíce"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:604
+#: resources/views/modules/statistics-chart/tabs/family.phtml:603
 msgid "Months between widowhood and the next marriage"
 msgstr "Měsíce mezi ovdověním a dalším sňatkem"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:546
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:570
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:545
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:569
 msgid "Mortality"
 msgstr "Úmrtnost"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:610
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:609
 msgid "Mortality anomalies and clusters"
 msgstr "Anomálie a shluky úmrtnosti"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:615
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:614
 msgid "Mortality outliers"
 msgstr "Odlehlé hodnoty úmrtnosti"
 
-#: src/Aggregator/ChildMortalityLineMapper.php:73
+#: src/Aggregator/ChildMortalityLineMapper.php:75
 msgid "Mortality rate"
 msgstr "Míra úmrtnosti"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:569
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:568
 msgid "Mortality rate per birth century"
 msgstr "Míra úmrtnosti podle století narození"
 
@@ -2302,12 +2302,12 @@ msgid "Mother → daughter"
 msgstr "Matka → dcera"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:272
-#: src/Repository/ParenthoodRepository.php:430
+#: src/Repository/ParenthoodRepository.php:423
 msgid "Mothers"
 msgstr "Matky"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:603
-#: resources/views/modules/statistics-chart/tabs/family.phtml:618
+#: resources/views/modules/statistics-chart/tabs/family.phtml:602
+#: resources/views/modules/statistics-chart/tabs/family.phtml:617
 msgid "Mourning period"
 msgstr "Doba smutku"
 
@@ -2319,12 +2319,12 @@ msgstr "Pohyb"
 msgid "Movements"
 msgstr "Pohyby"
 
-#: src/Repository/ChildrenRepository.php:711
+#: src/Repository/ChildrenRepository.php:709
 msgid "Multiple births"
 msgstr "Vícečetné porody"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:398
-#: resources/views/modules/statistics-chart/tabs/family.phtml:416
+#: resources/views/modules/statistics-chart/tabs/family.phtml:415
 msgid "Multiple-birth rate by century"
 msgstr "Míra vícečetných porodů podle století"
 
@@ -2445,7 +2445,7 @@ msgctxt "webtrees-statistics"
 msgid "Other"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:623
+#: resources/views/modules/statistics-chart/tabs/family.phtml:622
 msgid "Outlier marriages"
 msgstr "Odlehlá manželství"
 
@@ -2476,7 +2476,7 @@ msgstr "Cesty osob narozených v jedné zemi a zaznamenaných jako zemřelé v j
 msgid "Peak"
 msgstr "Vrchol"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:585
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:584
 msgid "Peak value"
 msgstr "Vrcholová hodnota"
 
@@ -2536,11 +2536,11 @@ msgstr "Obliba v průběhu desetiletí a sňatkové vazby mezi rodinami"
 msgid "Population"
 msgstr "Populace"
 
-#: src/Repository/ChildrenRepository.php:710
+#: src/Repository/ChildrenRepository.php:708
 msgid "Quadruplets"
 msgstr "Čtyřčata"
 
-#: src/Repository/ChildrenRepository.php:704
+#: src/Repository/ChildrenRepository.php:702
 msgid "Quintuplets and above"
 msgstr "Paterčata a více"
 
@@ -2574,7 +2574,7 @@ msgid "Sagittarius"
 msgstr "Střelec"
 
 #: resources/views/modules/statistics-chart/tabs/names.phtml:138
-#: resources/views/modules/statistics-chart/tabs/names.phtml:154
+#: resources/views/modules/statistics-chart/tabs/names.phtml:153
 msgid "Same-sex name passdown"
 msgstr "Předávání jména v rámci téhož pohlaví"
 
@@ -2582,15 +2582,15 @@ msgstr "Předávání jména v rámci téhož pohlaví"
 msgid "Scorpio"
 msgstr "Štír"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:532
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:531
 msgid "Season"
 msgstr "Roční období"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:485
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:484
 msgid "Season and century of recorded deaths"
 msgstr "Roční období a století zaznamenaných úmrtí"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:657
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:656
 msgid "Seasonality"
 msgstr "Sezónnost"
 
@@ -2610,7 +2610,7 @@ msgstr "Sedmiletá válka (1756–1763)"
 msgid "Sex, status, marital state"
 msgstr "Pohlaví, stav, rodinný stav"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:468
+#: resources/views/modules/statistics-chart/tabs/family.phtml:467
 msgid "Sex-ratio anomalies"
 msgstr "Anomálie poměru pohlaví"
 
@@ -2635,7 +2635,7 @@ msgid ""
 "or marriage"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:494
+#: resources/views/modules/statistics-chart/tabs/family.phtml:493
 msgid "Share of marriages per decade that ended in divorce"
 msgstr "Podíl manželství v každém desetiletí, která skončila rozvodem"
 
@@ -2655,7 +2655,7 @@ msgstr "Sdílená místa"
 msgid "Shift"
 msgstr "Posun"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:628
+#: resources/views/modules/statistics-chart/tabs/family.phtml:627
 msgid "Shortest & longest marriages"
 msgstr "Nejkratší a nejdelší manželství"
 
@@ -2668,8 +2668,8 @@ msgstr "Nejkratší manželství"
 msgid "Sibling age gap"
 msgstr "Věkový odstup sourozenců"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:633
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:648
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:632
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:647
 msgid "Sibling deaths in the same year"
 msgstr "Úmrtí sourozenců v témže roce"
 
@@ -2715,7 +2715,7 @@ msgctxt "hero title"
 msgid "Statistics"
 msgstr "Statistika"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:422
+#: resources/views/modules/statistics-chart/tabs/family.phtml:421
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:513
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:541
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:747
@@ -2726,8 +2726,8 @@ msgstr "Struktura"
 msgid "Structure type"
 msgstr "Typ struktury"
 
-#: resources/views/modules/statistics-chart/tabs/names.phtml:159
-#: resources/views/modules/statistics-chart/tabs/names.phtml:169
+#: resources/views/modules/statistics-chart/tabs/names.phtml:158
+#: resources/views/modules/statistics-chart/tabs/names.phtml:168
 msgid "Surname × surname marriage matrix"
 msgstr "Matice sňatků příjmení × příjmení"
 
@@ -2735,7 +2735,7 @@ msgstr "Matice sňatků příjmení × příjmení"
 msgid "Survival curve"
 msgstr "Křivka přežití"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:447
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:446
 msgid "Survival curve per birth century"
 msgstr "Křivka přežití podle století narození"
 
@@ -2848,7 +2848,7 @@ msgstr ""
 "bez ohledu na to, kolik vzdálenějších předků chybí. Zde uvedené číslo je "
 "průměr přes všechny osoby ve stromu."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:537
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:536
 msgid ""
 "The score compares the average number of deaths per winter month (December, "
 "January and February) with the average across all twelve months; a value "
@@ -2863,11 +2863,11 @@ msgstr ""
 "částem data a skóre může stát na velmi málo datovaných úmrtích, proto malou "
 "odchylku čtěte spíše jako šum dokumentace než jako skutečný sezónní vzorec."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:625
+#: resources/views/modules/statistics-chart/tabs/family.phtml:624
 msgid "The shortest- and longest-lasting marriages in the tree"
 msgstr "Nejkratší a nejdéle trvající manželství ve stromu"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:635
+#: resources/views/modules/statistics-chart/tabs/family.phtml:634
 msgid ""
 "The shortest- and longest-lasting marriages where the end is datable — "
 "either a recorded divorce or the earlier death of a spouse. Each marriage is "
@@ -2931,11 +2931,11 @@ msgid ""
 "Top %s given names, stacked · band thickness = individuals born per decade"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:453
+#: resources/views/modules/statistics-chart/tabs/family.phtml:452
 msgid "Top 10 families with the most grandchildren"
 msgstr "Top 10 rodin s nejvíce vnoučaty"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:438
+#: resources/views/modules/statistics-chart/tabs/family.phtml:437
 msgid "Top 10 largest families"
 msgstr "Top 10 největších rodin"
 
@@ -2943,11 +2943,11 @@ msgstr "Top 10 největších rodin"
 msgid "Top 10 most-influential ancestors"
 msgstr "Top 10 nejvlivnějších předků"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:452
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:451
 msgid "Top 10 oldest (deceased)"
 msgstr "Top 10 nejstarších (zemřelí)"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:467
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:466
 msgid "Top 10 oldest (living)"
 msgstr "Top 10 nejstarších (žijící)"
 
@@ -2971,11 +2971,11 @@ msgstr "Záznamy stromu"
 msgid "Tree type"
 msgstr "Typ stromu"
 
-#: src/Repository/ChildrenRepository.php:709
+#: src/Repository/ChildrenRepository.php:707
 msgid "Triplets"
 msgstr "Trojčata"
 
-#: src/Repository/ChildrenRepository.php:708
+#: src/Repository/ChildrenRepository.php:706
 msgid "Twins"
 msgstr "Dvojčata"
 
@@ -3045,7 +3045,7 @@ msgstr "Co chybí?"
 msgid "What is the tree made of?"
 msgstr "Z čeho se strom skládá?"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:547
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:546
 msgid "What the recorded individuals died of"
 msgstr "Na co zaznamenané osoby zemřely"
 
@@ -3053,11 +3053,11 @@ msgstr "Na co zaznamenané osoby zemřely"
 msgid "When and whom they married"
 msgstr "Kdy a koho si brali"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:483
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:482
 msgid "When did they die?"
 msgstr "Kdy zemřeli?"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:488
+#: resources/views/modules/statistics-chart/tabs/family.phtml:487
 msgid "When marriages ended"
 msgstr "Kdy manželství skončila"
 
@@ -3097,12 +3097,12 @@ msgstr "Kdo je zaznamenán?"
 msgid "Widowed"
 msgstr "Ovdovělí"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:579
+#: resources/views/modules/statistics-chart/tabs/family.phtml:578
 msgid "Widowhood"
 msgstr "Ovdovění"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:583
-#: resources/views/modules/statistics-chart/tabs/family.phtml:598
+#: resources/views/modules/statistics-chart/tabs/family.phtml:582
+#: resources/views/modules/statistics-chart/tabs/family.phtml:597
 msgid "Widowhood interval"
 msgstr "Interval ovdovění"
 
@@ -3122,15 +3122,15 @@ msgid ""
 "Winter months show a %s%% lower mortality density than the annual average."
 msgstr "Zimní měsíce vykazují o %s%% nižší hustotu úmrtnosti než roční průměr."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:530
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:529
 msgid "Winter-peak score"
 msgstr "Skóre zimního vrcholu"
 
-#: src/Repository/ChildrenRepository.php:837
+#: src/Repository/ChildrenRepository.php:835
 msgid "With children"
 msgstr "S dětmi"
 
-#: src/Repository/ChildrenRepository.php:838
+#: src/Repository/ChildrenRepository.php:836
 msgid "Without children"
 msgstr "Bez dětí"
 
@@ -3138,17 +3138,17 @@ msgstr "Bez dětí"
 msgid "Wives"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:573
+#: resources/views/modules/statistics-chart/tabs/family.phtml:572
 msgid "Women"
 msgstr "Ženy"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:190
 #: resources/views/modules/statistics-chart/tabs/family.phtml:352
-#: resources/views/modules/statistics-chart/tabs/family.phtml:597
+#: resources/views/modules/statistics-chart/tabs/family.phtml:596
 msgid "Years"
 msgstr "Roky"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:640
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:639
 msgid ""
 "Years in which several families each lost two or more children, read from "
 "the recorded death years of the children. When several families suffer such "
@@ -3174,11 +3174,11 @@ msgstr ""
 "Započítány jsou pouze děti se zaznamenaným úmrtím, graf tedy neuvádí žádnou "
 "žijící osobu."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:616
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:615
 msgid "Years that stand out against the surrounding death baseline"
 msgstr "Roky, které vyčnívají oproti okolní základní úrovni úmrtí"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:612
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:611
 msgid ""
 "Years with markedly more deaths than the baseline · years when several "
 "families lost children at once"
@@ -3208,7 +3208,7 @@ msgstr "Znamení zvěrokruhu"
 msgid "aggregated into %s-decade bins for readability"
 msgstr "kvůli čitelnosti agregováno do pásem po %s desetiletích"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:676
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:675
 msgid "births"
 msgstr "narození"
 
@@ -3223,7 +3223,7 @@ msgstr[0] "den"
 msgstr[1] "dny"
 msgstr[2] "dní"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:697
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:696
 msgid "deaths"
 msgstr "úmrtí"
 
@@ -3257,7 +3257,7 @@ msgstr "ukončeno úmrtím"
 msgid "ended by divorce"
 msgstr "ukončeno rozvodem"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:432
+#: resources/views/modules/statistics-chart/tabs/family.phtml:431
 msgid "families"
 msgstr "rodiny"
 
@@ -3279,7 +3279,7 @@ msgstr "čtyř"
 msgid "generations"
 msgstr "generace"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:463
+#: resources/views/modules/statistics-chart/tabs/family.phtml:462
 msgid "grandchildren"
 msgstr "vnoučata"
 
@@ -3292,7 +3292,7 @@ msgstr "manžel vlevo, manželka vpravo"
 msgid "individuals"
 msgstr "osoby"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:448
+#: resources/views/modules/statistics-chart/tabs/family.phtml:447
 msgid "kids"
 msgstr "děti"
 
@@ -3318,11 +3318,11 @@ msgid "nine"
 msgstr "devíti"
 
 #: src/Repository/ChildrenRepository.php:438
-#: src/Repository/ChildrenRepository.php:668
-#: src/Repository/LifeSpanRepository.php:852
-#: src/Repository/NameRepository.php:672 src/Repository/NameRepository.php:676
-#: src/Repository/ParenthoodRepository.php:391
-#: src/Repository/ParenthoodRepository.php:404
+#: src/Repository/ChildrenRepository.php:666
+#: src/Repository/LifeSpanRepository.php:854
+#: src/Repository/NameRepository.php:674
+#: src/Repository/ParenthoodRepository.php:392
+#: src/Repository/ParenthoodRepository.php:405
 #, php-format
 msgid "no data (n < %s)"
 msgstr "žádná data (n < %s)"
@@ -3354,9 +3354,9 @@ msgstr "vrchol: {step}"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:231
 #: resources/views/modules/statistics-chart/tabs/family.phtml:287
-#: resources/views/modules/statistics-chart/tabs/family.phtml:537
+#: resources/views/modules/statistics-chart/tabs/family.phtml:536
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:315
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:524
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:523
 msgid "peak month"
 msgstr "vrcholný měsíc"
 
@@ -3420,8 +3420,8 @@ msgstr[1] "roky"
 msgstr[2] "let"
 
 #: resources/views/modules/statistics-chart/components/hero.phtml:76
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:462
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:478
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:461
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:477
 msgid "yr"
 msgstr "let"
 
