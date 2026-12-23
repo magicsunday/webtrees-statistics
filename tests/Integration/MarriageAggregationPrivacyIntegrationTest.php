@@ -220,6 +220,39 @@ final class MarriageAggregationPrivacyIntegrationTest extends AbstractIntegratio
     }
 
     /**
+     * A restriction of `none` keeps both families visible, although the visitor may
+     * not see the husband. The weddings count, his remarriage does not.
+     */
+    #[Test]
+    public function theRemarriageIntervalLeavesOutAHiddenPersonOfAVisibleFamily(): void
+    {
+        $tree = $this->importGedcomTree(
+            'remarriage-hidden-person',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 RESN confidential\n1 FAMS @A@\n1 FAMS @B@\n"
+            . "0 @V@ INDI\n1 NAME Vera /Test/\n1 SEX F\n1 DEAT\n2 DATE 1 JAN 1830\n1 FAMS @A@\n"
+            . "0 @W@ INDI\n1 NAME Wilma /Test/\n1 SEX F\n1 DEAT Y\n1 FAMS @B@\n"
+            . "0 @A@ FAM\n1 RESN none\n1 HUSB @H1@\n1 WIFE @V@\n1 MARR\n2 DATE 1 JAN 1820\n"
+            . "0 @B@ FAM\n1 RESN none\n1 HUSB @H1@\n1 WIFE @W@\n1 MARR\n2 DATE 10 MAY 1830\n0 TRLR\n",
+        );
+
+        $counts = static function () use ($tree): array {
+            $marriages = new MarriageRepository($tree, new VisibleMarriageRepository($tree));
+
+            return [
+                array_sum($marriages->weddingsByCentury()),
+                array_sum($marriages->remarriageIntervalDistribution()),
+            ];
+        };
+
+        self::assertSame([2, 1], $counts());
+
+        Auth::logout();
+
+        self::assertSame([2, 0], $counts());
+    }
+
+    /**
      * The person with the most marriages is the one with the most visible
      * families. The husband H1 has three families, of which a visitor sees one, H2
      * has two. H3 has two visible families as well and loses the tie.

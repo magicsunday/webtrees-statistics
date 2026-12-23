@@ -226,9 +226,12 @@ final class VisibleMarriageRepository
         string $tag,
         ?Individual $spouse,
     ): ?Individual {
-        return ($spouse instanceof Individual) && VisibleFamily::showsSpouse($family, $tag, $spouse->xref())
-            ? $spouse
-            : null;
+        // The host hands out a hidden person of a visible family as well.
+        return ($spouse instanceof Individual)
+            && $spouse->canShow()
+            && VisibleFamily::showsSpouse($family, $tag, $spouse->xref())
+                ? $spouse
+                : null;
     }
 
     /**
