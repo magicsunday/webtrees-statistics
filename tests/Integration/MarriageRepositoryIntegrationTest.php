@@ -1139,6 +1139,23 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * Two deaths before the first Julian day keep the years between them.
+     */
+    #[Test]
+    public function widowhoodYearsDistributionCountsDeathsBeforeTheFirstJulianDay(): void
+    {
+        $tree = $this->couple(
+            "1 DEAT\n2 DATE 5000 B.C.\n",
+            "1 DEAT\n2 DATE 4980 B.C.\n",
+        );
+
+        $result = $this->repository($tree)->widowhoodYearsDistribution();
+
+        self::assertSame(1, $result['20–24'] ?? null);
+        self::assertSame(1, array_sum($result));
+    }
+
+    /**
      * A death without a date gives no widowhood.
      */
     #[Test]

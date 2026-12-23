@@ -41,6 +41,8 @@ use function max;
 use function min;
 use function strval;
 
+use const PHP_INT_MIN;
+
 /**
  * Reads the families that the viewer may see once per request and hands their
  * dates to every marriage and divorce card. The host resolves a family together
@@ -289,7 +291,7 @@ final class VisibleMarriageRepository
 
         foreach ($facts as $fact) {
             if ($fact->date()->isOK()) {
-                $lastDay = max($lastDay ?? 0, $this->endOf($fact->date()));
+                $lastDay = max($lastDay ?? PHP_INT_MIN, $this->endOf($fact->date()));
             }
         }
 
