@@ -20,8 +20,8 @@ use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Collection;
-use MagicSunday\Webtrees\ModuleBase\Processor\NameProcessor;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
+use MagicSunday\Webtrees\ModuleBase\Support\PlainName;
 use MagicSunday\Webtrees\Statistic\Aggregator\CohortLineChartBuilder;
 use MagicSunday\Webtrees\Statistic\Aggregator\EventMonthTally;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
@@ -548,9 +548,9 @@ final class LifeSpanRepository
         }
 
         return array_map(
-            fn (array $candidate): RankingEntry => new RankingEntry(
+            static fn (array $candidate): RankingEntry => new RankingEntry(
                 $candidate['individual']->xref(),
-                $this->plainName($candidate['individual']),
+                PlainName::fromIndividual($candidate['individual']),
                 $candidate['years'],
             ),
             $candidates,
@@ -1373,7 +1373,7 @@ final class LifeSpanRepository
             $ranked[] = [
                 'entry' => new RankingEntry(
                     $span['individual']->xref(),
-                    $this->plainName($span['individual']),
+                    PlainName::fromIndividual($span['individual']),
                     CalendarSpan::wholeYears($span['birthJd'], $span['deathJd']),
                 ),
                 'span' => $span['deathJd'] - $span['birthJd'],
@@ -1392,18 +1392,6 @@ final class LifeSpanRepository
         );
 
         return array_map(static fn (array $row): RankingEntry => $row['entry'], $ranked);
-    }
-
-    /**
-     * Plain-text full name suitable for dropping into a progress-bar
-     * aria-label. Delegates to module-base's {@see
-     * NameProcessor::getFullName()}, which strips the HTML `<span
-     * class="NAME">…</span>` wrappers that webtrees' `Individual::fullName()`
-     * emits and would otherwise tear apart a double-quoted attribute value.
-     */
-    private function plainName(Individual $individual): string
-    {
-        return (new NameProcessor($individual))->getFullName();
     }
 
     /**
