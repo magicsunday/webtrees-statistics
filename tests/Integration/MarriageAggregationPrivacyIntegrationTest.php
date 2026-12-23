@@ -358,6 +358,33 @@ final class MarriageAggregationPrivacyIntegrationTest extends AbstractIntegratio
     }
 
     /**
+     * The person with the most families wins wherever they stand in the order of the
+     * XREFs, also behind a person with fewer families than the ones before.
+     */
+    #[Test]
+    public function theMostSpousesRecordFindsTheHolderBehindFewerMarriages(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (['I1' => 3, 'I2' => 2, 'I3' => 4] as $xref => $families) {
+            $gedcom .= "0 @{$xref}@ INDI\n1 NAME Hans /Test/\n1 SEX M\n";
+
+            foreach (range(1, $families) as $number) {
+                $gedcom .= "1 FAMS @{$xref}F{$number}@\n";
+            }
+
+            foreach (range(1, $families) as $number) {
+                $gedcom .= "0 @{$xref}F{$number}@ FAM\n1 HUSB @{$xref}@\n";
+            }
+        }
+
+        $tree   = $this->importGedcomTree('most-spouses-order', $gedcom . "0 TRLR\n");
+        $record = (new MarriageRepository($tree, new VisibleMarriageRepository($tree)))->mostSpousesRecord();
+
+        self::assertSame(['I3', 4], [$record?->individual->xref(), $record?->count]);
+    }
+
+    /**
      * The holder found among the first people keeps the record when more people
      * follow than are checked at once.
      */
