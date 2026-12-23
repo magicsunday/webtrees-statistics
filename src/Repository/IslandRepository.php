@@ -138,7 +138,7 @@ final readonly class IslandRepository
     {
         $parent = [];
 
-        foreach (TreeScope::table($this->tree, 'individuals')->select(['i_id'])->get() as $row) {
+        foreach (TreeScope::table($this->tree, 'individuals')->select(['i_id'])->cursor() as $row) {
             $id = RowCast::string($row, 'i_id');
 
             if ($id === '') {
@@ -163,7 +163,7 @@ final readonly class IslandRepository
 
         $familyRows = TreeScope::table($this->tree, 'families')
             ->select(['f_id', 'f_husb AS husb', 'f_wife AS wife'])
-            ->get();
+            ->cursor();
 
         foreach ($familyRows as $row) {
             $familyId = RowCast::string($row, 'f_id');
@@ -197,7 +197,7 @@ final readonly class IslandRepository
                     ->on('families.f_id', '=', 'link.l_to');
             })
             ->select(['link.l_from AS child', 'link.l_to AS family'])
-            ->get();
+            ->cursor();
 
         foreach ($childRows as $row) {
             $child  = RowCast::string($row, 'child');
@@ -239,7 +239,7 @@ final readonly class IslandRepository
             // an island label — mirroring NameRepository::baseSurnameQuery.
             ->whereNotIn('n_surn', ['', Individual::NOMEN_NESCIO])
             ->select(['n_id', 'n_surn AS surname'])
-            ->get();
+            ->cursor();
 
         $surnames = [];
 

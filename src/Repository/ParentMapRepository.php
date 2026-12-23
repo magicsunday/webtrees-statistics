@@ -16,7 +16,7 @@ use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
-use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\GedcomByXref;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
@@ -121,7 +121,7 @@ final class ParentMapRepository
             ->orderBy('l_from')
             ->orderBy('l_to')
             ->select(['l_from AS child', 'l_to AS family'])
-            ->get();
+            ->cursor();
 
         $nonBirthLinks = $this->nonBirthLinks->links();
         $childFamilies = [];
@@ -397,15 +397,15 @@ final class ParentMapRepository
     }
 
     /**
-     * The family rows of the tree with their spouse columns.
+     * The family rows of the tree with their spouse columns, read one at a time.
      *
-     * @return Collection<int, object>
+     * @return LazyCollection<int, object>
      */
-    private function familyRows(): Collection
+    private function familyRows(): LazyCollection
     {
         return TreeScope::table($this->tree, 'families')
             ->select(['f_id', 'f_husb AS husb', 'f_wife AS wife'])
-            ->get();
+            ->cursor();
     }
 
     /**
