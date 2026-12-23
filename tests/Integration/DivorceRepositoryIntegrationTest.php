@@ -477,8 +477,7 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
 
     /**
      * The dates of the weddings and the divorces of a family with the rate they
-     * give. A divorce counts unless it is certainly earlier than every wedding, for
-     * each way to write a date on either side.
+     * give. A divorce counts unless it is certainly earlier than every wedding.
      *
      * @return iterable<string, array{0: list<string>, 1: list<string>, 2: float}>
      */
@@ -511,6 +510,9 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
         yield 'wedding before a later year' => [['BEF 1925'], ['1924'], 1.0];
         yield 'wedding up to a later year' => [['TO 1925'], ['1924'], 1.0];
         yield 'wedding about a later year' => [['ABT 1925'], ['1924'], 1.0];
+        yield 'wedding estimated in a later year' => [['EST 1925'], ['1924'], 1.0];
+        yield 'wedding calculated for a later year' => [['CAL 1925'], ['1924'], 1.0];
+        yield 'wedding interpreted as a later year' => [['INT 1925 (autumn)'], ['1924'], 1.0];
         yield 'second wedding without a date' => [['1925', ''], ['1910'], 1.0];
         yield 'second wedding without a date, divorce before the first julian day' => [['1925', ''], ['5000 B.C.'], 1.0];
         yield 'earlier and later divorce' => [['1925'], ['1910', '1930'], 1.0];
