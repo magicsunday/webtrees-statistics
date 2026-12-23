@@ -29,7 +29,7 @@ use function array_column;
 final readonly class ChildMortalityLineMapper
 {
     /**
-     * Static-only utility; not constructible.
+     * Prevent instantiation, this is a static-only utility.
      */
     private function __construct()
     {
@@ -40,7 +40,9 @@ final readonly class ChildMortalityLineMapper
      * between them without an entry carries no value, which the line widget
      * draws as a gap and not as a rate of zero.
      *
-     * @param list<array{century: int, total: int, died: int, rate: float}> $entries
+     * @param list<array{century: int, total: int, died: int, rate: float}> $entries The centuries with enough children
+     *
+     * @return LineChartPayload The payload of the timeline
      */
     public static function toLineChartPayload(array $entries): LineChartPayload
     {

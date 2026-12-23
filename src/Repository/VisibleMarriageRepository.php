@@ -149,8 +149,8 @@ final class VisibleMarriageRepository
 
     /**
      * Whether one of the divorces can follow a visible wedding. A divorce that is
-     * certainly earlier than all of them belongs to a wedding the viewer may not
-     * see.
+     * certainly earlier than all of them has a wrong date or belongs to a wedding
+     * the viewer may not see.
      *
      * @param Collection<int, Fact> $weddings The visible weddings
      * @param Collection<int, Fact> $divorces The visible divorces
@@ -172,7 +172,8 @@ final class VisibleMarriageRepository
      * the qualifier out of the julian days, so "after 1910" ends in 1910 there and
      * "before 1925" starts in 1925. It also takes the bounds of a range in the order
      * they are written, so the last day of the later bound and the first day of the
-     * earlier one are picked here.
+     * earlier one are picked here. A date counts as the host reads it, so a word it
+     * does not know, as in "AFTER 1910", leaves the plain year.
      *
      * @param Date $first  The date that may be the earlier one
      * @param Date $second The date that may be the later one

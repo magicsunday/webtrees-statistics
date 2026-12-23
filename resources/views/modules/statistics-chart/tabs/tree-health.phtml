@@ -255,7 +255,7 @@ if ($partnershipReach !== null) {
         return implode(' · ', $parts);
     };
 
-    // V1: the longest chain as a left-to-right bead strip. Each person becomes
+    // The longest chain as a left-to-right bead strip. Each person becomes
     // a bead carrying its display label, a "*birth–death" sub-caption, its sex
     // as the `data-group` the consumer stylesheet colours and a rich `title`
     // the widget renders as a styled tooltip.
@@ -275,7 +275,7 @@ if ($partnershipReach !== null) {
         ];
     }
 
-    // Foot legend beneath the chain, mirroring the prototype: the chain length
+    // Foot legend beneath the chain, the chain length
     // and its partnership count on the left, a sex-shape key on the right. The
     // partnership count is one fewer than the people (N spouses → N-1 unions),
     // never the larger whole-group edge count. The key explains the disc shapes
@@ -302,7 +302,7 @@ if ($partnershipReach !== null) {
         . '</span>'
         . '</div>';
 
-    // V2: the largest group as a force-directed graph. Each node carries a
+    // The largest group as a force-directed graph. Each node carries a
     // rich `title` tooltip, the hub is emphasised, and every edge lying on the
     // longest-chain path is highlighted. `chainIds` doubles as the highlight
     // path so the graph draws the chain through the cluster. Node colour comes
@@ -356,7 +356,7 @@ if ($partnershipReach !== null) {
         'shownCount'    => $partnershipGroup['shownCount'],
     ];
 
-    // K2: caption naming the group's median life year, when any member is
+    // Caption naming the group's median life year, when any member is
     // dated. A year prints verbatim, `I18N::number` would add the German
     // thousands separator ("1.934"), so cast the year to a plain string.
     $partnershipGroupCaption = ($partnershipGroup['medianYear'] !== null)
@@ -364,8 +364,8 @@ if ($partnershipReach !== null) {
         : I18N::translate('People joined by partnership');
 
     // Foot legend strip beneath the network: the longest chain length, the
-    // group size and edge count, and the median life year, mirroring the
-    // prototype. Both counts describe the WHOLE group (`totalCount` people,
+    // group size and edge count, and the median life year.
+    // Both counts describe the WHOLE group (`totalCount` people,
     // `totalEdgeCount` partnerships), never the capped excerpt that is drawn, so
     // the legend never pairs a full-group people count with an excerpt-only
     // partnership count. Years print verbatim (no thousands separator); the counts
