@@ -12,8 +12,12 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use DateTimeImmutable;
+use ErrorException;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
+use Fisharebest\Webtrees\Factories\IndividualFactory;
+use Fisharebest\Webtrees\Individual;
+use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
@@ -31,6 +35,8 @@ use function array_map;
 use function array_sum;
 use function count;
 use function implode;
+use function restore_error_handler;
+use function set_error_handler;
 use function sprintf;
 
 /**
@@ -128,6 +134,54 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
             [['I3', 120], ['I2', 95], ['I1', 75], ['I5', 53], ['I4', 3]],
             array_map(static fn (RankingEntry $entry): array => [$entry->xref, $entry->value], $result),
         );
+    }
+
+    /**
+     * Another module may add markup of its own to the formatted name, for
+     * example a badge with an unescaped ampersand and a text. The rankings of
+     * the oldest individuals show the plain name without that badge.
+     */
+    #[Test]
+    public function theOldestRankingsIgnoreMarkupThatAnotherModuleAddsToTheName(): void
+    {
+        Registry::individualFactory(new class extends IndividualFactory {
+            public function new(string $xref, string $gedcom, ?string $pending, Tree $tree): Individual
+            {
+                return new class($xref, $gedcom, $pending, $tree) extends Individual {
+                    public function getAllNames(): array
+                    {
+                        return array_map(
+                            static fn (array $name): array => [
+                                ...$name,
+                                'full' => '<a href="?a=1& b=2">Badge</a>' . ($name['full'] ?? ''),
+                            ],
+                            parent::getAllNames(),
+                        );
+                    }
+                };
+            }
+        });
+
+        $tree       = $this->importFixtureTree('life-span.ged');
+        $repository = $this->repository($tree);
+
+        self::assertStringContainsString('Badge', $this->individual($tree, 'I3')->fullName());
+
+        // In webtrees a parser warning about the badge would stop the whole
+        // tab, so a warning fails the test here.
+        set_error_handler(
+            static fn (int $severity, string $message, string $file, int $line): never => throw new ErrorException($message, 0, $severity, $file, $line),
+        );
+
+        try {
+            $deceased = $repository->topOldestDeceased(1);
+            $living   = $repository->topOldestLiving(1);
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame(['Carl Test'], array_map(static fn (RankingEntry $entry): string => $entry->label, $deceased));
+        self::assertSame(['Franz Test'], array_map(static fn (RankingEntry $entry): string => $entry->label, $living));
     }
 
     /**
