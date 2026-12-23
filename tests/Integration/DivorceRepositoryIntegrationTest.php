@@ -236,7 +236,7 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
      * A couple with a ranged divorce or a ranged birth counts once, with the lower
      * bound of the range.
      *
-     * Fixture `divorce-edge-cases.ged` carries three families:
+     * The divorced families of the fixture `divorce-edge-cases.ged`:
      *
      * * F1 — full-date BIRT for both spouses + full-date MARR + DIV
      *   (control); husband age at divorce 45 → bucket `40–49`,
