@@ -1137,8 +1137,8 @@ final readonly class Statistic
 
     /**
      * Average years between a parent's birth and a child's birth across every
-     * parent-child pair where both ends carry a parseable BIRT date. Returns
-     * null when the tree has no usable pair.
+     * parent-child pair with two parseable BIRT dates and the child born in a
+     * later year. Returns null when the tree has no usable pair.
      */
     public function getAverageGenerationLength(): ?float
     {
