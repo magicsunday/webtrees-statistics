@@ -689,6 +689,18 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A divorce dated with the year alone counts with its first day. The husband
+     * turned 40 in July of that year.
+     */
+    #[Test]
+    public function theAgeAtDivorceTakesTheFirstDayOfAYearAlone(): void
+    {
+        $tree = $this->coupleWithDivorce("1 DIV\n2 DATE 1840\n");
+
+        self::assertSame(1, $this->repository($tree)->ageAtDivorceDistribution('M')['30–39'] ?? null);
+    }
+
+    /**
      * Import a husband who was born on 1 July 1800 and his divorced family.
      *
      * @param string $divorce The event lines of the family

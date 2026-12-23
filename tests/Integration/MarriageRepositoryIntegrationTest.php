@@ -1230,6 +1230,48 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * A wedding dated with the year alone counts with its first day for the records.
+     * The husband turned 30 in July of that year.
+     */
+    #[Test]
+    public function theSpouseRecordTakesTheFirstDayOfAYearAlone(): void
+    {
+        $tree = $this->couple("1 BIRT\n2 DATE 1 JUL 1800\n", '', "1 MARR\n2 DATE 1830\n");
+
+        self::assertSame(29, $this->repository($tree)->youngestSpouseAtMarriageRecord('M')?->ageYears);
+    }
+
+    /**
+     * Of two recorded births the earlier one counts, in either order.
+     *
+     * @param string $first  The date of the birth listed first
+     * @param string $second The date of the birth listed second
+     */
+    #[Test]
+    #[DataProvider('recordedBirthOrderProvider')]
+    public function theAgeCountsFromTheEarliestBirth(string $first, string $second): void
+    {
+        $tree = $this->couple(
+            "1 BIRT\n2 DATE " . $first . "\n1 BIRT\n2 DATE " . $second . "\n",
+            '',
+            "1 MARR\n2 DATE 10 MAR 1830\n",
+        );
+
+        self::assertSame(30, $this->repository($tree)->youngestSpouseAtMarriageRecord('M')?->ageYears);
+    }
+
+    /**
+     * The person has two recorded births ten years apart.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function recordedBirthOrderProvider(): iterable
+    {
+        yield 'later birth listed first' => ['1 JAN 1810', '1 JAN 1800'];
+        yield 'later birth listed second' => ['1 JAN 1800', '1 JAN 1810'];
+    }
+
+    /**
      * A range written in reverse order starts with the date written first, as in
      * webtrees. The husband counts as born in 1880 and the wedding falls into 1901,
      * while the smaller dates would give 1870 and 1899.
