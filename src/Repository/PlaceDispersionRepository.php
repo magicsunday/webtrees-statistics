@@ -55,8 +55,9 @@ final readonly class PlaceDispersionRepository
 
     /**
      * Migration-distance bands as `key => inclusive upper bound in whole km`, in
-     * axis order. Distances above the last bound fall into {@see OVERFLOW_BAND}. The
-     * key is a stable identifier; the view maps it to a localised label.
+     * axis order. Distances that round to more than the last bound fall into
+     * {@see OVERFLOW_BAND}. The key is a stable identifier; the view maps it to a
+     * localised label.
      */
     private const array DISTANCE_BANDS = [
         'le10'     => 10.0,
@@ -67,7 +68,8 @@ final readonly class PlaceDispersionRepository
     ];
 
     /**
-     * Band key for distances beyond the last bound in {@see DISTANCE_BANDS}.
+     * Band key for distances that round to more than the last bound in
+     * {@see DISTANCE_BANDS}.
      */
     private const string OVERFLOW_BAND = '1000+';
 
@@ -302,8 +304,8 @@ final readonly class PlaceDispersionRepository
     /**
      * Map a distance to its band key, the first band whose inclusive upper bound
      * the distance does not exceed, or the overflow band. The distance is rounded
-     * to whole kilometers first, because the labels of the bands leave a gap of
-     * one kilometer between the end of a band and the start of the next.
+     * to whole kilometers first, because the labels of the bands name whole
+     * kilometers.
      *
      * @param float $distanceKm The distance in kilometers
      *
