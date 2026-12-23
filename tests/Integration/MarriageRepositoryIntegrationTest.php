@@ -1201,6 +1201,35 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * A year alone does not hide the month of another wedding date that starts on
+     * the same day.
+     *
+     * @param string $first  The date of the wedding listed first
+     * @param string $second The date of the wedding listed second
+     */
+    #[Test]
+    #[DataProvider('sameFirstDayProvider')]
+    public function weddingsByMonthTakesTheDateThatStatesTheMonth(string $first, string $second): void
+    {
+        $tree = $this->couple('', '', "1 MARR\n2 DATE " . $first . "\n1 MARR\n2 DATE " . $second . "\n");
+
+        self::assertSame(['JAN' => 1], $this->repository($tree)->weddingsByMonth());
+    }
+
+    /**
+     * The dates start on the same day, and one of them states its month.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function sameFirstDayProvider(): iterable
+    {
+        yield 'year before the exact date' => ['1901', '1 JAN 1901'];
+        yield 'exact date before the year' => ['1 JAN 1901', '1901'];
+        yield 'year before the month' => ['1901', 'JAN 1901'];
+        yield 'range before the exact date' => ['BET 1901 AND 1905', '1 JAN 1901'];
+    }
+
+    /**
      * A range written in reverse order starts with the date written first, as in
      * webtrees. The husband counts as born in 1880 and the wedding falls into 1901,
      * while the smaller dates would give 1870 and 1899.

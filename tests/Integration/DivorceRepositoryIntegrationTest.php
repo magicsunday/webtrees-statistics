@@ -677,6 +677,35 @@ final class DivorceRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A year alone does not hide the month of another divorce date that starts on
+     * the same day.
+     */
+    #[Test]
+    public function divorcesByMonthTakesTheDateThatStatesTheMonth(): void
+    {
+        $tree = $this->coupleWithDivorce("1 DIV\n2 DATE 1901\n1 DIV\n2 DATE 1 JAN 1901\n");
+
+        self::assertSame(['JAN' => 1], $this->repository($tree)->divorcesByMonth());
+    }
+
+    /**
+     * Import a husband who was born on 1 July 1800 and his divorced family.
+     *
+     * @param string $divorce The event lines of the family
+     *
+     * @return Tree The imported tree
+     */
+    private function coupleWithDivorce(string $divorce): Tree
+    {
+        return $this->importGedcomTree(
+            'husband-with-divorce',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Hans /Test/\n1 SEX M\n1 BIRT\n2 DATE 1 JUL 1800\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n" . $divorce . "0 TRLR\n",
+        );
+    }
+
+    /**
      * A divorce dated before the birth of a partner is a wrong date and gives no
      * age.
      */
