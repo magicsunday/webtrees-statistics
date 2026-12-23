@@ -216,7 +216,8 @@ export function renderWidgets(root) {
     /** @type {Array<object>} */
     const widgets = [];
 
-    // Created before the draw pass, so a reduced-motion switch is heard from the start.
+    // Created before the draw pass, which asks it whether to hold the entrances and
+    // hands it the drawn widgets.
     const reveal = createRevealController();
 
     /**
@@ -257,7 +258,7 @@ export function renderWidgets(root) {
         const instance = widget(node, data, options);
 
         // Async widgets (world-map) return a Promise instead of the widget
-        // instance; collect the instance and arm the reveal inside the .then so
+        // instance. Collect the instance and arm the reveal inside the .then so
         // the instance is known before it is observed (no unobserve-before-resolve
         // race).
         if (instance instanceof Promise) {
