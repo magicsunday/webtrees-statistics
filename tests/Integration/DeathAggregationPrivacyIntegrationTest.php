@@ -409,4 +409,21 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
 
         self::assertSame([[1850, 4, 2]], $this->clusters($this->importGedcomTree('sibling-deaths-malformed', $gedcom)));
     }
+
+    /**
+     * A tree with more dated deaths than one block of records holds.
+     */
+    #[Test]
+    public function theDeathYearsCoverEveryBlockOfRecords(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (range(1, 1001) as $number) {
+            $gedcom .= "0 @I{$number}@ INDI\n1 DEAT\n2 DATE 1850\n";
+        }
+
+        $tree = $this->importGedcomTree('death-years-blocks', $gedcom . "0 TRLR\n");
+
+        self::assertCount(1001, (new VisibleDeathYears($tree, new DatedEvents($tree)))->all());
+    }
 }
