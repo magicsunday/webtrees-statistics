@@ -394,8 +394,8 @@ final readonly class FamilyRepository
      *
      * Only children with a recorded death enter the count, so a living sibling
      * never contributes. A child counts for a family when the viewer may see the
-     * death, the family and a statement of the link between them, see
-     * {@see VisibleFamily::showsChild()}.
+     * death and the family, neither side of the link between them is hidden and a
+     * visible statement names it, see {@see VisibleFamily::showsChild()}.
      *
      * @param int $minFamilies Minimum distinct families that must each lose {@see MIN_SIBLINGS_PER_FAMILY}+ children in the same year for that year to qualify
      *

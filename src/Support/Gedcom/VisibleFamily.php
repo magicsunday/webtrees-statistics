@@ -254,7 +254,8 @@ final readonly class VisibleFamily
      * @param Family $family The family
      * @param string $xref   The XREF of the child
      *
-     * @return bool True when no restriction hides the relation
+     * @return bool True when no restriction hides the relation and a visible
+     *              statement names it
      */
     public static function showsChild(Family $family, string $xref): bool
     {
