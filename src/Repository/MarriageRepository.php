@@ -392,9 +392,9 @@ final class MarriageRepository
     }
 
     /**
-     * Youngest spouse at marriage: smallest positive (MARR julian- day −
-     * spouse-BIRT julian-day) across the tree. Restricted to one sex per call
-     * ('M' = husband, 'F' = wife). Implausible young ages (below {@see
+     * Youngest spouse at marriage: the shortest time from the birth to the wedding
+     * among the couples and dates that the viewer may see. Restricted to one sex
+     * per call ('M' = husband, 'F' = wife). Implausible young ages (below {@see
      * self::MIN_PLAUSIBLE_SPOUSE_AGE}) are dropped to filter out data-entry
      * errors where BIRT and MARR were swapped.
      *
