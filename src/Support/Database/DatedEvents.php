@@ -15,6 +15,8 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
+use function array_filter;
+
 /**
  * Reads the deduplicated lower-bound dates of a fact once per request and hands
  * the same set to every card that needs it. The Life Span and Names tabs ask for
@@ -42,7 +44,7 @@ final class DatedEvents
     private array $sets = [];
 
     /**
-     * The Gregorian year of each individual read so far, by fact.
+     * The year of each individual read so far, by fact.
      *
      * @var array<string, array<string, int>>
      */
@@ -67,11 +69,13 @@ final class DatedEvents
     }
 
     /**
-     * The Gregorian year of the lower-bound date of each individual for a fact,
-     * keyed by individual XREF. An imprecise date counts with its lower bound and
-     * a date of another calendar is converted through {@see GregorianDate::year()}.
-     * A year before the common era is kept, a consumer that has no use for it
-     * drops it. A digit-only XREF becomes an integer key, as every PHP array does.
+     * The year of the lower-bound date of each individual for a fact, keyed by
+     * individual XREF. An imprecise date counts with its lower bound. A Julian year
+     * stays as written and a date of another calendar is converted through
+     * {@see GregorianDate::year()}.
+     * A year before the common era is kept, see {@see commonEraYears()} for a
+     * consumer that has no use for it. A digit-only XREF becomes an integer key, as
+     * every PHP array does.
      *
      * @param string $fact The GEDCOM fact tag (`BIRT`, `DEAT`, ...)
      *
@@ -80,6 +84,22 @@ final class DatedEvents
     public function gregorianYears(string $fact): array
     {
         return $this->years[$fact] ??= $this->convertYears($this->forFact($fact));
+    }
+
+    /**
+     * The years of {@see gregorianYears()} from the year 1 of the common era on, for
+     * a card that shows single calendar years.
+     *
+     * @param string $fact The GEDCOM fact tag (`BIRT`, `DEAT`, ...)
+     *
+     * @return array<string, int>
+     */
+    public function commonEraYears(string $fact): array
+    {
+        return array_filter(
+            $this->gregorianYears($fact),
+            static fn (int $year): bool => $year > 0,
+        );
     }
 
     /**
@@ -113,7 +133,7 @@ final class DatedEvents
     }
 
     /**
-     * Convert the dates of a set to their Gregorian years.
+     * Convert the dates of a set to years, see {@see gregorianYears()}.
      *
      * @return array<string, int>
      */

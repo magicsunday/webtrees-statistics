@@ -79,12 +79,12 @@ final readonly class EarliestFact
     }
 
     /**
-     * The Gregorian year of the earliest fact, or null when no fact has a usable
-     * date.
+     * The year of the earliest fact, a Julian one as written, or null when no fact
+     * has a usable date.
      *
      * @param iterable<Fact> $facts The facts the viewer may see
      *
-     * @return int|null The Gregorian year
+     * @return int|null The year
      */
     public static function year(iterable $facts): ?int
     {

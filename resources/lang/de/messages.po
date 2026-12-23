@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: src\n"
 "X-Poedit-SearchPath-1: resources/views\n"
 
-#: src/Repository/LifeSpanRepository.php:920
+#: src/Repository/LifeSpanRepository.php:922
 #, php-format
 msgid "%1$s %% (%2$s of %3$s individuals reached this age)"
 msgstr "%1$s %% (%2$s von %3$s Personen erreichten dieses Alter)"
@@ -32,7 +32,7 @@ msgstr "%1$s %% (%2$s von %3$s Personen erreichten dieses Alter)"
 msgid "%1$s %2$s – %3$s %4$s"
 msgstr "%1$s. %2$s – %3$s. %4$s"
 
-#: src/Repository/ChildrenRepository.php:446
+#: src/Repository/ChildrenRepository.php:447
 #, php-format
 msgid "%1$s children per family (n = %2$s)"
 msgstr "%1$s Kinder pro Familie (n = %2$s)"
@@ -54,12 +54,12 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr "%1$s von %2$s"
 
-#: src/Repository/ChildrenRepository.php:744
+#: src/Repository/ChildrenRepository.php:743
 #, php-format
 msgid "%1$s of %2$s children (%3$s %%)"
 msgstr "%1$s von %2$s Kindern (%3$s %%)"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:602
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:601
 #, php-format
 msgid ""
 "%1$s of %2$s children died before age 5: the darkest cohort in the tree."
@@ -82,19 +82,19 @@ msgstr "%1$s Geschwister aus %2$s Familien"
 msgid "%1$s sub-trees total · the largest covers %2$s%% of all individuals"
 msgstr "%1$s Teilbäume gesamt · größter umfasst %2$s%% aller Personen"
 
-#: src/Repository/LifeSpanRepository.php:859
-#: src/Repository/ParenthoodRepository.php:385
-#: src/Repository/ParenthoodRepository.php:398
+#: src/Repository/LifeSpanRepository.php:861
+#: src/Repository/ParenthoodRepository.php:386
+#: src/Repository/ParenthoodRepository.php:399
 #, php-format
 msgid "%1$s years (n = %2$s)"
 msgstr "%1$s Jahre (n = %2$s)"
 
-#: src/Aggregator/ChildMortalityLineMapper.php:62
+#: src/Aggregator/ChildMortalityLineMapper.php:64
 #, php-format
 msgid "%1$s%% — %2$s of %3$s children died before age 5"
 msgstr "%1$s %% — %2$s von %3$s Kindern starben vor dem 5. Lebensjahr"
 
-#: src/Repository/NameRepository.php:689
+#: src/Repository/NameRepository.php:687
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s daughters share at least one given name with the mother"
@@ -106,7 +106,7 @@ msgstr ""
 msgid "%1$s%% — %2$s of %3$s individuals sourced"
 msgstr "%1$s %% — %2$s von %3$s Personen mit Quelle"
 
-#: src/Repository/NameRepository.php:683
+#: src/Repository/NameRepository.php:681
 #, php-format
 msgid ""
 "%1$s%% — %2$s of %3$s sons share at least one given name with the father"
@@ -169,7 +169,7 @@ msgid_plural "%s couples with both birth dates"
 msgstr[0] "%s Paar mit beiden Geburtsdaten"
 msgstr[1] "%s Paare mit beiden Geburtsdaten"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:584
+#: resources/views/modules/statistics-chart/tabs/family.phtml:583
 #, php-format
 msgid "%s couple with both partners' death dates recorded"
 msgid_plural "%s couples with both partners' death dates recorded"
@@ -183,14 +183,14 @@ msgid_plural "%s deaths"
 msgstr[0] "%s Sterbefall"
 msgstr[1] "%s Sterbefälle"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:554
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:553
 #, php-format
 msgid "%s distinct cause"
 msgid_plural "%s distinct causes"
 msgstr[0] "%s verschiedene Ursache"
 msgstr[1] "%s verschiedene Ursachen"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:553
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:552
 #, php-format
 msgid "%s distinct causes (top 10)"
 msgstr "%s verschiedene Ursachen (Top 10)"
@@ -242,7 +242,7 @@ msgid_plural "%s divorces"
 msgstr[0] "%s Scheidung"
 msgstr[1] "%s Scheidungen"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:528
+#: resources/views/modules/statistics-chart/tabs/family.phtml:527
 #, php-format
 msgid "%s divorce with a recorded month"
 msgid_plural "%s divorces with a recorded month"
@@ -323,14 +323,14 @@ msgid_plural "%s individuals with a recorded birth year"
 msgstr[0] "%s Person mit erfasstem Geburtsjahr"
 msgstr[1] "%s Personen mit erfasstem Geburtsjahr"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:515
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:514
 #, php-format
 msgid "%s individual with a recorded death month"
 msgid_plural "%s individuals with a recorded death month"
 msgstr[0] "%s Person mit erfasstem Sterbemonat"
 msgstr[1] "%s Personen mit erfasstem Sterbemonat"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:488
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:487
 #, php-format
 msgid "%s individual with a recorded death year"
 msgid_plural "%s individuals with a recorded death year"
@@ -405,7 +405,7 @@ msgid_plural "%s mothers"
 msgstr[0] "%s Mutter"
 msgstr[1] "%s Mütter"
 
-#: src/Repository/ChildrenRepository.php:373
+#: src/Repository/ChildrenRepository.php:374
 #, php-format
 msgid "%s or more children"
 msgstr "%s oder mehr Kinder"
@@ -416,7 +416,7 @@ msgid "%s or more years"
 msgstr "%s oder mehr Jahre"
 
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:283
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:492
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:491
 #, php-format
 msgid "%s outlier century not shown"
 msgid_plural "%s outlier centuries not shown"
@@ -452,14 +452,14 @@ msgid_plural "%s persons"
 msgstr[0] "%s Person"
 msgstr[1] "%s Personen"
 
-#: src/Repository/ChildrenRepository.php:768
+#: src/Repository/ChildrenRepository.php:767
 #, php-format
 msgid "%s quadruplet set"
 msgid_plural "%s quadruplet sets"
 msgstr[0] "%s Vierlingsset"
 msgstr[1] "%s Vierlingssets"
 
-#: src/Repository/ChildrenRepository.php:758
+#: src/Repository/ChildrenRepository.php:757
 #, php-format
 msgid "%s quintuplet+ set"
 msgid_plural "%s quintuplet+ sets"
@@ -473,7 +473,7 @@ msgid_plural "%s recorded birth dates"
 msgstr[0] "%s erfasstes Geburtsdatum"
 msgstr[1] "%s erfasste Geburtsdaten"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:543
+#: resources/views/modules/statistics-chart/tabs/family.phtml:542
 #, php-format
 msgid "%s recorded divorce"
 msgid_plural "%s recorded divorces"
@@ -501,14 +501,14 @@ msgid_plural "%s siblings"
 msgstr[0] "%s Geschwister"
 msgstr[1] "%s Geschwister"
 
-#: src/Repository/ChildrenRepository.php:767
+#: src/Repository/ChildrenRepository.php:766
 #, php-format
 msgid "%s triplet set"
 msgid_plural "%s triplet sets"
 msgstr[0] "%s Drillingsset"
 msgstr[1] "%s Drillingssets"
 
-#: src/Repository/ChildrenRepository.php:766
+#: src/Repository/ChildrenRepository.php:765
 #, php-format
 msgid "%s twin set"
 msgid_plural "%s twin sets"
@@ -606,7 +606,7 @@ msgstr ""
 "Bestattung oder Einäscherung erfasst ist und die Geburt nicht länger "
 "zurückliegt als das Höchstalter, das der Stammbaum zulässt."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:505
+#: resources/views/modules/statistics-chart/tabs/family.phtml:504
 msgid ""
 "A decade with too few marriages is shown as a gap, or left out at the start "
 "and the end of the line."
@@ -614,12 +614,12 @@ msgstr ""
 "Ein Jahrzehnt mit zu wenigen Heiraten erscheint als Lücke. Am Anfang und am "
 "Ende der Linie fällt es weg."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:503
+#: resources/views/modules/statistics-chart/tabs/family.phtml:502
 msgid "A divorce that is certainly earlier than the wedding does not count."
 msgstr "Eine Scheidung, die sicher vor der Heirat liegt, zählt nicht."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:662
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:683
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:661
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:682
 msgid "A fuller cell marks a busier month"
 msgstr "Eine vollere Zelle markiert einen ereignisreicheren Monat"
 
@@ -693,11 +693,11 @@ msgstr[1] "Über %s Personen mit mindestens einem erfassten Ort."
 msgid "Active"
 msgstr "Aktiv"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:578
+#: resources/views/modules/statistics-chart/tabs/family.phtml:577
 msgid "After the partner's death"
 msgstr "Nach dem Tod des Partners"
 
-#: src/Repository/LifeSpanRepository.php:918
+#: src/Repository/LifeSpanRepository.php:920
 #, php-format
 msgid "Age %s"
 msgstr "Alter %s"
@@ -770,7 +770,7 @@ msgstr ""
 "Blick vergleichen lassen. Das Band „30+“ fasst alle Unterschiede ab 30 "
 "Jahren zusammen."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:453
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:452
 msgid "Age in years at death, longest-lived first"
 msgstr "Sterbealter in Jahren, langlebigste zuerst"
 
@@ -786,7 +786,7 @@ msgstr ""
 "aus. Beide Seiten teilen sich die gleichen Altersbänder. So lassen sich die "
 "beiden Verteilungen auf einen Blick vergleichen."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:564
+#: resources/views/modules/statistics-chart/tabs/family.phtml:563
 msgid ""
 "Age of each spouse at the recorded divorce date. The mirror axis separates "
 "men and women, as shown by the labels at each side. Both sides share the "
@@ -816,7 +816,7 @@ msgstr ""
 "Anzahl je Altersgruppe pro Geburtsjahrhundert, getrennt in eine männliche "
 "und eine weibliche Spalte"
 
-#: resources/views/modules/statistics-chart/tabs/names.phtml:161
+#: resources/views/modules/statistics-chart/tabs/names.phtml:160
 msgid "Alliances"
 msgstr "Allianzen"
 
@@ -832,11 +832,11 @@ msgstr ""
 "Anteil der Personen mit erfasstem Geburts- und Sterbedatum, die das "
 "jeweilige Alter erreichten"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:470
+#: resources/views/modules/statistics-chart/tabs/family.phtml:469
 msgid "Anomaly"
 msgstr "Anomalie"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:611
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:610
 msgid "Anomaly years"
 msgstr "Anomaliejahre"
 
@@ -900,7 +900,7 @@ msgstr ""
 "zugeordnet werden kann. Der Wohnort zählt jeden erfassten Wohnsitz. Eine "
 "Person mit mehreren Wohnsitzen zählt also für jeden einmal."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:656
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:655
 msgid "Births and deaths across the year"
 msgstr "Geburten und Sterbefälle im Jahresverlauf"
 
@@ -912,11 +912,11 @@ msgstr "Geburten pro Jahrzehnt"
 msgid "Births by month"
 msgstr "Geburten pro Monat"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:677
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:676
 msgid "Births by period and calendar month"
 msgstr "Geburten nach Zeitraum und Kalendermonat"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:661
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:660
 msgid "Births by period × month"
 msgstr "Geburten nach Zeitraum × Monat"
 
@@ -968,15 +968,15 @@ msgstr ""
 "geografischen Streuung. Duplikate innerhalb derselben Person werden zu einem "
 "Ort zusammengefasst, Personen ohne Ortsdaten werden ausgeschlossen."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:629
+#: resources/views/modules/statistics-chart/tabs/family.phtml:628
 msgid "By duration · with how each marriage ended"
 msgstr "Nach Dauer · samt Art des Endes"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:454
+#: resources/views/modules/statistics-chart/tabs/family.phtml:453
 msgid "By grandchild count"
 msgstr "Nach Anzahl der Enkelkinder"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:439
+#: resources/views/modules/statistics-chart/tabs/family.phtml:438
 msgid "By recorded child count"
 msgstr "Nach erfasster Kinderzahl"
 
@@ -992,11 +992,11 @@ msgstr "Krebs"
 msgid "Capricornus"
 msgstr "Steinbock"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:556
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:555
 msgid "Causes"
 msgstr "Ursachen"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:545
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:544
 msgid "Causes of death and child mortality"
 msgstr "Todesursachen und Kindersterblichkeit"
 
@@ -1004,12 +1004,12 @@ msgstr "Todesursachen und Kindersterblichkeit"
 msgid "Chains and clusters formed by partnership"
 msgstr "Ketten und Gruppen, die durch Partnerschaften entstehen"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:587
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:586
 #, php-format
 msgid "Child mortality %s"
 msgstr "Kindersterblichkeit %s"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:568
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:567
 msgid "Child mortality (under 5)"
 msgstr "Kindersterblichkeit (unter 5)"
 
@@ -1019,13 +1019,13 @@ msgstr "Kinder pro datierter Familie"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:316
 #: resources/views/modules/statistics-chart/tabs/family.phtml:331
-#: src/Repository/ChildrenRepository.php:460
+#: src/Repository/ChildrenRepository.php:461
 msgid "Children per family"
 msgstr "Kinder pro Familie"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:346
 #: resources/views/modules/statistics-chart/tabs/family.phtml:408
-#: resources/views/modules/statistics-chart/tabs/family.phtml:478
+#: resources/views/modules/statistics-chart/tabs/family.phtml:477
 msgid ""
 "Children recorded as adopted or foster children of the family are not "
 "counted."
@@ -1045,7 +1045,7 @@ msgstr "Choleraepidemie von 1892"
 msgid "Cholera pandemic of 1831–1832"
 msgstr "Cholerapandemie von 1831–1832"
 
-#: resources/views/modules/statistics-chart/tabs/names.phtml:160
+#: resources/views/modules/statistics-chart/tabs/names.phtml:159
 msgid ""
 "Chord diagram: arcs = surnames, ribbons = marriages between them, loops = "
 "endogamy"
@@ -1077,7 +1077,7 @@ msgstr[1] ""
 "Gemeinsamer Vorfahre: %1$s von %2$s Paaren, bei denen beide Ehepartner "
 "mindestens einen erfassten Elternteil haben."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:550
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:549
 msgid "Common causes of death"
 msgstr "Häufige Todesursachen"
 
@@ -1143,7 +1143,7 @@ msgstr ""
 "Wert zeigt, wie viele Ergänzungen auf 100 Personen kommen: Ein Stammbaum aus "
 "bloßen Namen und Daten liegt nahe null, ein gut belegter deutlich darüber."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:426
+#: resources/views/modules/statistics-chart/tabs/family.phtml:425
 msgid ""
 "Counts families, not individuals. A family counts as without children when "
 "it records no child and no number of children."
@@ -1170,7 +1170,7 @@ msgstr ""
 msgid "Cumulative population"
 msgstr "Kumulative Bevölkerung"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:468
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:467
 msgid "Current age, oldest first"
 msgstr "Aktuelles Alter, älteste zuerst"
 
@@ -1187,19 +1187,19 @@ msgstr "Datenbestand"
 msgid "Deaths are evenly spread across the year."
 msgstr "Sterbefälle sind gleichmäßig übers Jahr verteilt."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:514
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:513
 msgid "Deaths by month"
 msgstr "Sterbefälle pro Monat"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:698
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:697
 msgid "Deaths by period and calendar month"
 msgstr "Sterbefälle nach Zeitraum und Kalendermonat"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:682
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:681
 msgid "Deaths by period × month"
 msgstr "Sterbefälle nach Zeitraum × Monat"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:509
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:508
 msgid "Deaths per century"
 msgstr "Sterbefälle pro Jahrhundert"
 
@@ -1207,7 +1207,7 @@ msgstr "Sterbefälle pro Jahrhundert"
 msgid "Deceased"
 msgstr "Verstorben"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:531
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:530
 msgid "Dec–Feb vs. baseline"
 msgstr "Dezember–Februar vs. Basislinie"
 
@@ -1223,7 +1223,7 @@ msgstr "Tiefste Linie im Vergleich zur längsten Partnerschaftskette"
 msgid "Demographics"
 msgstr "Demografie"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:658
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:657
 msgid "Density of recorded births and deaths by period and month"
 msgstr "Dichte der erfassten Geburten und Sterbefälle nach Zeitraum und Monat"
 
@@ -1291,16 +1291,16 @@ msgstr ""
 "Eine Ehe, deren Scheidung ohne Datum erfasst ist, bleibt außen vor, weil ihr "
 "Ende unbekannt ist."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:515
+#: resources/views/modules/statistics-chart/tabs/family.phtml:514
 msgid "Divorce rate"
 msgstr "Scheidungsrate"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:493
-#: resources/views/modules/statistics-chart/tabs/family.phtml:522
+#: resources/views/modules/statistics-chart/tabs/family.phtml:492
+#: resources/views/modules/statistics-chart/tabs/family.phtml:521
 msgid "Divorce rate per marriage cohort"
 msgstr "Scheidungsrate pro Heiratsjahrgang"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:490
+#: resources/views/modules/statistics-chart/tabs/family.phtml:489
 msgid ""
 "Divorce rate, season and life-stage of the divorced · a rare category in the "
 "tree"
@@ -1312,11 +1312,11 @@ msgstr ""
 msgid "Divorced"
 msgstr "Geschieden"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:557
+#: resources/views/modules/statistics-chart/tabs/family.phtml:556
 msgid "Divorces by age band"
 msgstr "Scheidungen nach Altersklasse"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:527
+#: resources/views/modules/statistics-chart/tabs/family.phtml:526
 msgid "Divorces by month"
 msgstr "Scheidungen pro Monat"
 
@@ -1381,7 +1381,7 @@ msgstr ""
 "Diagramm als relative Größenverhältnisse. Maus über ein Band zeigt die "
 "absoluten Zahlen und das stärkste Jahrzehnt."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:667
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:666
 msgid ""
 "Each cell counts the births recorded in one period (a row) and one calendar "
 "month (a column), with the count printed inside it. The period widens in "
@@ -1408,7 +1408,7 @@ msgstr ""
 "erfassten als leeres Band erhalten bleibt, damit eine Lücke in den "
 "Aufzeichnungen nicht verborgen wird."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:688
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:687
 msgid ""
 "Each cell counts the deaths recorded in one period (a row) and one calendar "
 "month (a column), with the count printed inside it. The period widens in "
@@ -1435,7 +1435,7 @@ msgstr ""
 "ein leerer Zeitraum zwischen zwei erfassten als leeres Band erhalten bleibt, "
 "damit eine Lücke in den Aufzeichnungen nicht verborgen wird."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:634
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:633
 msgid ""
 "Each dot marks a year in which several families each lost two or more "
 "children"
@@ -1545,7 +1545,7 @@ msgstr ""
 "ist. Die letzte Kachel fasst alle Teilbäume jenseits der zehn größten "
 "zusammen."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:622
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:621
 msgid ""
 "Each year's recorded death count is compared with the surrounding eleven-"
 "year window. A year is flagged when its count lies at least two standard "
@@ -1594,7 +1594,7 @@ msgstr "Endogamierate"
 msgid "Enrichment"
 msgstr "Ergänzungen"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:635
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:634
 msgid "Epidemic"
 msgstr "Epidemie"
 
@@ -1607,20 +1607,20 @@ msgid "Every partner on the longest line, in order"
 msgstr "Alle Partner der längsten Linie der Reihe nach"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:294
-#: resources/views/modules/statistics-chart/tabs/family.phtml:495
+#: resources/views/modules/statistics-chart/tabs/family.phtml:494
 #: resources/views/modules/statistics-chart/tabs/names.phtml:106
 msgid "Evolution"
 msgstr "Entwicklung"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:589
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:588
 msgid "Extreme"
 msgstr "Extrem"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:440
-#: resources/views/modules/statistics-chart/tabs/family.phtml:455
-#: resources/views/modules/statistics-chart/tabs/family.phtml:624
-#: resources/views/modules/statistics-chart/tabs/family.phtml:630
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:617
+#: resources/views/modules/statistics-chart/tabs/family.phtml:439
+#: resources/views/modules/statistics-chart/tabs/family.phtml:454
+#: resources/views/modules/statistics-chart/tabs/family.phtml:623
+#: resources/views/modules/statistics-chart/tabs/family.phtml:629
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:616
 msgid "Extremes"
 msgstr "Extreme"
 
@@ -1628,11 +1628,11 @@ msgstr "Extreme"
 msgid "Fall of the Ming dynasty (1620–1644)"
 msgstr "Untergang der Ming-Dynastie (1620–1644)"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:469
+#: resources/views/modules/statistics-chart/tabs/family.phtml:468
 msgid "Families with a strongly one-sided ratio of sons to daughters"
 msgstr "Familien mit auffällig einseitigem Geschlechterverhältnis"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:475
+#: resources/views/modules/statistics-chart/tabs/family.phtml:474
 #, php-format
 msgid ""
 "Families with at least six recorded children where one sex makes up at least "
@@ -1646,7 +1646,7 @@ msgstr ""
 "und Töchter auf. Sortiert nach Einseitigkeit des Verhältnisses, dann nach "
 "Kinderzahl."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:421
+#: resources/views/modules/statistics-chart/tabs/family.phtml:420
 msgid "Families with vs without children"
 msgstr "Familien mit vs. ohne Kinder"
 
@@ -1677,7 +1677,7 @@ msgid "Father → son"
 msgstr "Vater → Sohn"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:271
-#: src/Repository/ParenthoodRepository.php:423
+#: src/Repository/ParenthoodRepository.php:416
 msgid "Fathers"
 msgstr "Väter"
 
@@ -1693,7 +1693,7 @@ msgstr "Erster Weltkrieg (1914–1918)"
 msgid "First children by month"
 msgstr "Erstgeborene nach Monat"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:610
+#: resources/views/modules/statistics-chart/tabs/family.phtml:609
 msgid ""
 "For a survivor whose spouse died and who later married again, the gap in "
 "whole months between that death and the next marriage. The first mourning "
@@ -1711,7 +1711,7 @@ msgstr ""
 "Scheidung endeten, und verwitwete Personen, die nie wieder heirateten, sind "
 "ausgenommen."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:500
+#: resources/views/modules/statistics-chart/tabs/family.phtml:499
 msgid ""
 "For each marriage decade, the share of those marriages that are recorded as "
 "ending in divorce. Tracks how openly the tree records dissolutions over time "
@@ -1723,7 +1723,7 @@ msgstr ""
 "tatsächliche historische Rate. Eine Scheidung zählt mit, egal ob ihr Datum "
 "erfasst ist oder nicht."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:590
+#: resources/views/modules/statistics-chart/tabs/family.phtml:589
 msgid ""
 "For every couple where both spouses carry a recorded date of death, the gap "
 "in whole years between the two death dates lands the couple in a 5-year "
@@ -2032,8 +2032,8 @@ msgstr "Habsburger Hungersnot von 1770–1772"
 msgid "Hall of fame across the whole tree"
 msgstr "Bestenliste über den gesamten Baum"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:663
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:684
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:662
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:683
 msgid "Heatmap"
 msgstr ""
 
@@ -2065,7 +2065,7 @@ msgstr "Wie weit sie wanderten"
 msgid "How large were the families?"
 msgstr "Wie groß waren die Familien?"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:580
+#: resources/views/modules/statistics-chart/tabs/family.phtml:579
 msgid "How long the surviving spouse outlived the first-deceased partner"
 msgstr "Wie lange der überlebende Partner den zuerst verstorbenen überlebte"
 
@@ -2102,7 +2102,7 @@ msgid "Husbands"
 msgstr "Ehemänner"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:184
-#: resources/views/modules/statistics-chart/tabs/family.phtml:638
+#: resources/views/modules/statistics-chart/tabs/family.phtml:637
 msgid ""
 "If no date of death is known, the burial or cremation of the spouse counts "
 "instead."
@@ -2187,11 +2187,11 @@ msgid "Libra"
 msgstr "Waage"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:155
-#: resources/views/modules/statistics-chart/tabs/family.phtml:605
+#: resources/views/modules/statistics-chart/tabs/family.phtml:604
 msgid "Life event"
 msgstr "Lebensereignis"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:585
+#: resources/views/modules/statistics-chart/tabs/family.phtml:584
 #: src/Module.php:360
 msgid "Life span"
 msgstr "Lebensdauer"
@@ -2200,7 +2200,7 @@ msgstr "Lebensdauer"
 msgid "Life-stage (living)"
 msgstr "Lebensphase (lebend)"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:558
+#: resources/views/modules/statistics-chart/tabs/family.phtml:557
 msgid "Life-stage at divorce · men vs. women"
 msgstr "Lebensphase zum Scheidungszeitpunkt · Männer vs. Frauen"
 
@@ -2234,8 +2234,8 @@ msgstr "Längste Ehen"
 msgid "Longest partnership chain"
 msgstr "Längste Partnerschaftskette"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:454
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:469
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:453
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:468
 msgid "Longevity"
 msgstr "Langlebigkeit"
 
@@ -2279,7 +2279,7 @@ msgstr "Zeitschwerpunkt %s"
 msgid "Median, inter-quartile range and whiskers per birth century"
 msgstr "Median, Interquartilsabstand und Whisker pro Geburtsjahrhundert"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:572
+#: resources/views/modules/statistics-chart/tabs/family.phtml:571
 msgid "Men"
 msgstr "Männer"
 
@@ -2340,38 +2340,38 @@ msgstr "Mäßige Mobilität: Viele blieben in ihrer Region, einige wanderten."
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:223
 #: resources/views/modules/statistics-chart/tabs/family.phtml:279
-#: resources/views/modules/statistics-chart/tabs/family.phtml:529
+#: resources/views/modules/statistics-chart/tabs/family.phtml:528
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:307
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:516
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:515
 msgid "Month clock"
 msgstr "Monatsuhr"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:617
+#: resources/views/modules/statistics-chart/tabs/family.phtml:616
 msgid "Months"
 msgstr "Monate"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:604
+#: resources/views/modules/statistics-chart/tabs/family.phtml:603
 msgid "Months between widowhood and the next marriage"
 msgstr "Monate zwischen Witwenschaft und nächster Eheschließung"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:546
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:570
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:545
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:569
 msgid "Mortality"
 msgstr "Mortalität"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:610
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:609
 msgid "Mortality anomalies and clusters"
 msgstr "Auffällige Sterbejahre"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:615
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:614
 msgid "Mortality outliers"
 msgstr "Ausreißerjahre"
 
-#: src/Aggregator/ChildMortalityLineMapper.php:73
+#: src/Aggregator/ChildMortalityLineMapper.php:75
 msgid "Mortality rate"
 msgstr "Sterblichkeitsrate"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:569
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:568
 msgid "Mortality rate per birth century"
 msgstr "Sterblichkeitsrate pro Geburtsjahrhundert"
 
@@ -2393,12 +2393,12 @@ msgid "Mother → daughter"
 msgstr "Mutter → Tochter"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:272
-#: src/Repository/ParenthoodRepository.php:430
+#: src/Repository/ParenthoodRepository.php:423
 msgid "Mothers"
 msgstr "Mütter"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:603
-#: resources/views/modules/statistics-chart/tabs/family.phtml:618
+#: resources/views/modules/statistics-chart/tabs/family.phtml:602
+#: resources/views/modules/statistics-chart/tabs/family.phtml:617
 msgid "Mourning period"
 msgstr "Trauerzeit"
 
@@ -2410,12 +2410,12 @@ msgstr "Wanderung"
 msgid "Movements"
 msgstr "Bewegungen"
 
-#: src/Repository/ChildrenRepository.php:711
+#: src/Repository/ChildrenRepository.php:710
 msgid "Multiple births"
 msgstr "Mehrlinge"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:398
-#: resources/views/modules/statistics-chart/tabs/family.phtml:416
+#: resources/views/modules/statistics-chart/tabs/family.phtml:415
 msgid "Multiple-birth rate by century"
 msgstr "Mehrlingsrate pro Jahrhundert"
 
@@ -2528,9 +2528,9 @@ msgid ""
 msgstr ""
 "Berücksichtigt sind nur Personen mit erfasstem Geburts- und Sterbedatum. "
 "Noch lebende Personen und Personen ohne erfasstes Sterbedatum zählen nicht "
-"mit. Auch Personen ohne erfasstes Geschlecht bleiben außen vor. Ein "
-"Jahrhundert mit weniger als fünf Personen eines Geschlechts zeigt für dieses "
-"keinen Wert."
+"mit. Auch Personen ohne erfasstes Geschlecht bleiben außen vor. Hat ein "
+"Jahrhundert weniger als fünf Personen eines Geschlechts, erscheint für "
+"dieses Geschlecht kein Wert."
 
 #: resources/views/modules/statistics-chart/tabs/places.phtml:158
 msgid "Origin & fate"
@@ -2541,7 +2541,7 @@ msgctxt "webtrees-statistics"
 msgid "Other"
 msgstr "Sonstige"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:623
+#: resources/views/modules/statistics-chart/tabs/family.phtml:622
 msgid "Outlier marriages"
 msgstr "Ausreißerehen"
 
@@ -2574,7 +2574,7 @@ msgstr ""
 msgid "Peak"
 msgstr "Spitze"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:585
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:584
 msgid "Peak value"
 msgstr "Spitzenwert"
 
@@ -2646,11 +2646,11 @@ msgstr "Beliebtheit über Jahrzehnte und Eheallianzen zwischen Familien"
 msgid "Population"
 msgstr "Bevölkerung"
 
-#: src/Repository/ChildrenRepository.php:710
+#: src/Repository/ChildrenRepository.php:709
 msgid "Quadruplets"
 msgstr "Vierlinge"
 
-#: src/Repository/ChildrenRepository.php:704
+#: src/Repository/ChildrenRepository.php:703
 msgid "Quintuplets and above"
 msgstr "Fünflinge und mehr"
 
@@ -2684,7 +2684,7 @@ msgid "Sagittarius"
 msgstr "Schütze"
 
 #: resources/views/modules/statistics-chart/tabs/names.phtml:138
-#: resources/views/modules/statistics-chart/tabs/names.phtml:154
+#: resources/views/modules/statistics-chart/tabs/names.phtml:153
 msgid "Same-sex name passdown"
 msgstr "Namensweitergabe innerhalb des Geschlechts"
 
@@ -2692,15 +2692,15 @@ msgstr "Namensweitergabe innerhalb des Geschlechts"
 msgid "Scorpio"
 msgstr "Skorpion"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:532
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:531
 msgid "Season"
 msgstr "Saison"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:485
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:484
 msgid "Season and century of recorded deaths"
 msgstr "Saison und Jahrhundert der Sterbefälle"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:657
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:656
 msgid "Seasonality"
 msgstr "Saisonalität"
 
@@ -2720,7 +2720,7 @@ msgstr "Siebenjähriger Krieg (1756–1763)"
 msgid "Sex, status, marital state"
 msgstr "Geschlecht, Status, Familienstand"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:468
+#: resources/views/modules/statistics-chart/tabs/family.phtml:467
 msgid "Sex-ratio anomalies"
 msgstr "Auffällige Geschlechterverhältnisse"
 
@@ -2734,8 +2734,8 @@ msgstr ""
 msgid ""
 "Share of children sharing at least one given name with the same-sex parent"
 msgstr ""
-"Anteil der Kinder mit mindestens einem Vornamen des gleichgeschlechtlichen "
-"Elternteils"
+"Anteil der Kinder, die mindestens einen Vornamen mit dem "
+"gleichgeschlechtlichen Elternteil teilen"
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:479
 msgid ""
@@ -2751,7 +2751,7 @@ msgstr ""
 "Anteil der Personen ohne nutzbares Datum oder ohne Ort bei Geburt, Tod oder "
 "Heirat"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:494
+#: resources/views/modules/statistics-chart/tabs/family.phtml:493
 msgid "Share of marriages per decade that ended in divorce"
 msgstr "Anteil der Eheschließungen pro Jahrzehnt, die in Scheidung endeten"
 
@@ -2771,7 +2771,7 @@ msgstr "Gemeinsame Orte"
 msgid "Shift"
 msgstr "Wandel"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:628
+#: resources/views/modules/statistics-chart/tabs/family.phtml:627
 msgid "Shortest & longest marriages"
 msgstr "Kürzeste & längste Ehen"
 
@@ -2784,8 +2784,8 @@ msgstr "Kürzeste Ehen"
 msgid "Sibling age gap"
 msgstr "Altersabstand Geschwister"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:633
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:648
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:632
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:647
 msgid "Sibling deaths in the same year"
 msgstr "Im selben Jahr verstorbene Geschwister"
 
@@ -2832,7 +2832,7 @@ msgctxt "hero title"
 msgid "Statistics"
 msgstr "Statistik"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:422
+#: resources/views/modules/statistics-chart/tabs/family.phtml:421
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:513
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:541
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:747
@@ -2843,8 +2843,8 @@ msgstr "Struktur"
 msgid "Structure type"
 msgstr "Strukturtyp"
 
-#: resources/views/modules/statistics-chart/tabs/names.phtml:159
-#: resources/views/modules/statistics-chart/tabs/names.phtml:169
+#: resources/views/modules/statistics-chart/tabs/names.phtml:158
+#: resources/views/modules/statistics-chart/tabs/names.phtml:168
 msgid "Surname × surname marriage matrix"
 msgstr "Eheschließungsmatrix Nachname × Nachname"
 
@@ -2852,7 +2852,7 @@ msgstr "Eheschließungsmatrix Nachname × Nachname"
 msgid "Survival curve"
 msgstr "Überlebenskurve"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:447
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:446
 msgid "Survival curve per birth century"
 msgstr "Überlebenskurve pro Geburtsjahrhundert"
 
@@ -2902,8 +2902,8 @@ msgid ""
 msgstr ""
 "Die Blasen zählen die Personen dieses Geschlechts, die den jeweiligen "
 "Vornamen tragen. Eine Person zählt einmal je Name, auch wenn der Name in "
-"mehreren Formen erfasst ist. Ehenamen sowie Aliasnamen in einem eigenen Feld "
-"werden nicht gezählt."
+"mehreren Formen erfasst ist. Ehenamen zählen nicht mit, ebenso Aliasnamen, "
+"die in einem gesonderten Feld stehen."
 
 #: resources/views/modules/statistics-chart/tabs/names.phtml:64
 msgid ""
@@ -2916,10 +2916,11 @@ msgid ""
 msgstr ""
 "Die Blasen zählen die Personen, die den jeweiligen Nachnamen tragen. "
 "Ausgewertet werden die erfassten Namen und ihre Transliterationen. Ehenamen "
-"sowie Aliasnamen in einem eigenen Feld zählen nicht mit. Eine Person zählt "
-"je Nachname einmal, auch wenn er in mehreren Schreibweisen erfasst ist. Hat "
-"ein weiterer Name oder eine Transliteration einen anderen Nachnamen, zum "
-"Beispiel in einer anderen Schrift, zählt die Person auch für diesen."
+"zählen nicht mit, ebenso Aliasnamen, die in einem gesonderten Feld stehen. "
+"Eine Person zählt je Nachname einmal, auch wenn er in mehreren Schreibweisen "
+"erfasst ist. Hat ein weiterer Name oder eine Transliteration einen anderen "
+"Nachnamen, zum Beispiel in einer anderen Schrift, zählt die Person auch für "
+"diesen."
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:637
 #, php-format
@@ -2992,7 +2993,7 @@ msgstr ""
 "unabhängig davon, wie viele entferntere Vorfahren fehlen. Angezeigt wird der "
 "Durchschnitt über alle Personen im Baum."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:537
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:536
 msgid ""
 "The score compares the average number of deaths per winter month (December, "
 "January and February) with the average across all twelve months; a value "
@@ -3009,11 +3010,11 @@ msgstr ""
 "wenigen datierten Sterbefällen beruhen. Lies eine kleine Abweichung daher "
 "eher als Dokumentationsrauschen denn als echtes saisonales Muster."
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:625
+#: resources/views/modules/statistics-chart/tabs/family.phtml:624
 msgid "The shortest- and longest-lasting marriages in the tree"
 msgstr "Die kürzesten und längsten Ehen im Baum"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:635
+#: resources/views/modules/statistics-chart/tabs/family.phtml:634
 msgid ""
 "The shortest- and longest-lasting marriages where the end is datable — "
 "either a recorded divorce or the earlier death of a spouse. Each marriage is "
@@ -3082,11 +3083,11 @@ msgstr ""
 "Top %s Vornamen, gestapelt · Bandstärke = Anzahl der geborenen Personen pro "
 "Jahrzehnt"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:453
+#: resources/views/modules/statistics-chart/tabs/family.phtml:452
 msgid "Top 10 families with the most grandchildren"
 msgstr "Top 10 Familien mit den meisten Enkelkindern"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:438
+#: resources/views/modules/statistics-chart/tabs/family.phtml:437
 msgid "Top 10 largest families"
 msgstr "Top 10 größte Familien"
 
@@ -3094,11 +3095,11 @@ msgstr "Top 10 größte Familien"
 msgid "Top 10 most-influential ancestors"
 msgstr "Top 10 einflussreichste Vorfahren"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:452
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:451
 msgid "Top 10 oldest (deceased)"
 msgstr "Top 10 Älteste (verstorben)"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:467
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:466
 msgid "Top 10 oldest (living)"
 msgstr "Top 10 Älteste (lebend)"
 
@@ -3122,11 +3123,11 @@ msgstr "Rekorde im Stammbaum"
 msgid "Tree type"
 msgstr "Baumtyp"
 
-#: src/Repository/ChildrenRepository.php:709
+#: src/Repository/ChildrenRepository.php:708
 msgid "Triplets"
 msgstr "Drillinge"
 
-#: src/Repository/ChildrenRepository.php:708
+#: src/Repository/ChildrenRepository.php:707
 msgid "Twins"
 msgstr "Zwillinge"
 
@@ -3142,10 +3143,10 @@ msgstr ""
 "Zwei Personen sind verbunden, wenn sie eine Partnerschaft hatten, ob "
 "verheiratet oder nicht. Folgt man diesen Verbindungen von einem Partner zum "
 "nächsten, ergibt sich eine Partnerschaftskette. Die größte verbundene Gruppe "
-"umfasst alle Personen, die über solche Partnerschaften voneinander "
-"erreichbar sind, dargestellt als Geflecht, in dessen Zentrum die Person mit "
-"den meisten Partnerschaften steht. Die längste ununterbrochene Kette dieser "
-"Gruppe ist hervorgehoben und wird Person für Person aufgelistet."
+"umfasst alle Personen, die über solche Partnerschaften miteinander verbunden "
+"sind. Sie erscheint als Netz mit der Person in der Mitte, die die meisten "
+"Partnerschaften hatte. Die längste ununterbrochene Kette dieser Gruppe ist "
+"hervorgehoben und wird Person für Person aufgelistet."
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:191
 msgid "Typical range"
@@ -3203,7 +3204,7 @@ msgstr "Was fehlt?"
 msgid "What is the tree made of?"
 msgstr "Woraus besteht der Stammbaum?"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:547
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:546
 msgid "What the recorded individuals died of"
 msgstr "Woran die erfassten Personen verstarben"
 
@@ -3211,11 +3212,11 @@ msgstr "Woran die erfassten Personen verstarben"
 msgid "When and whom they married"
 msgstr "Wann und wen sie geheiratet haben"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:483
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:482
 msgid "When did they die?"
 msgstr "Wann sind sie gestorben?"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:488
+#: resources/views/modules/statistics-chart/tabs/family.phtml:487
 msgid "When marriages ended"
 msgstr "Wann Ehen endeten"
 
@@ -3255,12 +3256,12 @@ msgstr "Wer ist erfasst?"
 msgid "Widowed"
 msgstr "Verwitwet"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:579
+#: resources/views/modules/statistics-chart/tabs/family.phtml:578
 msgid "Widowhood"
 msgstr "Witwenschaft"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:583
-#: resources/views/modules/statistics-chart/tabs/family.phtml:598
+#: resources/views/modules/statistics-chart/tabs/family.phtml:582
+#: resources/views/modules/statistics-chart/tabs/family.phtml:597
 msgid "Widowhood interval"
 msgstr "Witwen-/Witwerzeit"
 
@@ -3284,15 +3285,15 @@ msgstr ""
 "Wintermonate zeigen eine um %s %% niedrigere Sterblichkeit als der "
 "Jahresdurchschnitt."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:530
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:529
 msgid "Winter-peak score"
 msgstr "Winterspitzenwert"
 
-#: src/Repository/ChildrenRepository.php:837
+#: src/Repository/ChildrenRepository.php:836
 msgid "With children"
 msgstr "Mit Kindern"
 
-#: src/Repository/ChildrenRepository.php:838
+#: src/Repository/ChildrenRepository.php:837
 msgid "Without children"
 msgstr "Ohne Kinder"
 
@@ -3300,17 +3301,17 @@ msgstr "Ohne Kinder"
 msgid "Wives"
 msgstr "Ehefrauen"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:573
+#: resources/views/modules/statistics-chart/tabs/family.phtml:572
 msgid "Women"
 msgstr "Frauen"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:190
 #: resources/views/modules/statistics-chart/tabs/family.phtml:352
-#: resources/views/modules/statistics-chart/tabs/family.phtml:597
+#: resources/views/modules/statistics-chart/tabs/family.phtml:596
 msgid "Years"
 msgstr "Jahre"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:640
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:639
 msgid ""
 "Years in which several families each lost two or more children, read from "
 "the recorded death years of the children. When several families suffer such "
@@ -3338,11 +3339,11 @@ msgstr ""
 "gab. Gezählt werden nur Kinder mit erfasstem Sterbedatum, daher nennt die "
 "Grafik keine lebende Person."
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:616
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:615
 msgid "Years that stand out against the surrounding death baseline"
 msgstr "Jahre, die sich deutlich vom Sterbeniveau der Nachbarjahre abheben"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:612
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:611
 msgid ""
 "Years with markedly more deaths than the baseline · years when several "
 "families lost children at once"
@@ -3372,7 +3373,7 @@ msgstr "Sternzeichen"
 msgid "aggregated into %s-decade bins for readability"
 msgstr "zur besseren Lesbarkeit in Gruppen von %s Jahrzehnten zusammengefasst"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:676
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:675
 msgid "births"
 msgstr "Geburten"
 
@@ -3386,7 +3387,7 @@ msgid_plural "days"
 msgstr[0] "Tag"
 msgstr[1] "Tage"
 
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:697
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:696
 msgid "deaths"
 msgstr "Sterbefälle"
 
@@ -3420,7 +3421,7 @@ msgstr "endete durch Tod"
 msgid "ended by divorce"
 msgstr "endete durch Scheidung"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:432
+#: resources/views/modules/statistics-chart/tabs/family.phtml:431
 msgid "families"
 msgstr "Familien"
 
@@ -3442,7 +3443,7 @@ msgstr "vier"
 msgid "generations"
 msgstr "Generationen"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:463
+#: resources/views/modules/statistics-chart/tabs/family.phtml:462
 msgid "grandchildren"
 msgstr "Enkelkinder"
 
@@ -3455,7 +3456,7 @@ msgstr "Mann links, Frau rechts"
 msgid "individuals"
 msgstr "Personen"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:448
+#: resources/views/modules/statistics-chart/tabs/family.phtml:447
 msgid "kids"
 msgstr "Kinder"
 
@@ -3480,12 +3481,12 @@ msgctxt "count word"
 msgid "nine"
 msgstr "neun"
 
-#: src/Repository/ChildrenRepository.php:438
-#: src/Repository/ChildrenRepository.php:668
-#: src/Repository/LifeSpanRepository.php:852
-#: src/Repository/NameRepository.php:672 src/Repository/NameRepository.php:676
-#: src/Repository/ParenthoodRepository.php:391
-#: src/Repository/ParenthoodRepository.php:404
+#: src/Repository/ChildrenRepository.php:439
+#: src/Repository/ChildrenRepository.php:667
+#: src/Repository/LifeSpanRepository.php:854
+#: src/Repository/NameRepository.php:674
+#: src/Repository/ParenthoodRepository.php:392
+#: src/Repository/ParenthoodRepository.php:405
 #, php-format
 msgid "no data (n < %s)"
 msgstr "keine Daten (n < %s)"
@@ -3518,9 +3519,9 @@ msgstr "Spitze in den {step}"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:231
 #: resources/views/modules/statistics-chart/tabs/family.phtml:287
-#: resources/views/modules/statistics-chart/tabs/family.phtml:537
+#: resources/views/modules/statistics-chart/tabs/family.phtml:536
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:315
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:524
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:523
 msgid "peak month"
 msgstr "Spitzenmonat"
 
@@ -3583,8 +3584,8 @@ msgstr[0] "Jahr"
 msgstr[1] "Jahre"
 
 #: resources/views/modules/statistics-chart/components/hero.phtml:76
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:462
-#: resources/views/modules/statistics-chart/tabs/life-span.phtml:478
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:461
+#: resources/views/modules/statistics-chart/tabs/life-span.phtml:477
 msgid "yr"
 msgstr "J."
 

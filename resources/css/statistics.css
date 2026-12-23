@@ -1568,7 +1568,7 @@
 /* Entrance, driven by the widget's reveal hook: while `.msc-name-timeline
    --animate` is present without `.is-revealed`, each stem is held collapsed at
    the axis origin and each dot hidden; adding `.is-revealed` (inline on mount,
-   or on scroll-in via the dispatcher's playEntry) transitions them to the
+   or on scroll-in through the reveal controller) transitions them to the
    resting state. Rows stagger via a per-row delay so the timeline unfurls top
    to bottom; the dot of each row pops in after its own stem has grown. The
    widget omits the `--animate` flag entirely for reduced-motion users, so no

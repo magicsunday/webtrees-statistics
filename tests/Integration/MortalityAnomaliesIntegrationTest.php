@@ -100,8 +100,8 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
      * plus one whose death in France is recorded as "between Jan and Dec 1580" —
      * so France stays at one distinct individual and the year is not annotated,
      * and the spike's death count is the twelve distinct individuals rather than
-     * the thirteen underlying date rows. This exercises both the
-     * one entry per person of the death years against a naive row count.
+     * the thirteen underlying date rows. Counting the date rows would change both
+     * results.
      */
     #[Test]
     public function singleImpreciseDeathDoesNotReachCountryThreshold(): void
@@ -166,15 +166,22 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * Import a tree with one person for each of the given death records.
+     * Import a tree with one person for each of the given death records, and two more
+     * people without a place of death for each of the baseline years.
      *
-     * @param string       $name   The name of the tree
-     * @param list<string> $deaths The GEDCOM lines of the death of each person
+     * @param string       $name          The name of the tree
+     * @param list<string> $deaths        The GEDCOM lines of the death of each person
+     * @param list<int>    $baselineYears The years with two more deaths each
      *
      * @return Tree The imported tree
      */
-    private function treeWithDeaths(string $name, array $deaths): Tree
+    private function treeWithDeaths(string $name, array $deaths, array $baselineYears = []): Tree
     {
+        foreach ($baselineYears as $year) {
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+        }
+
         $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
 
         foreach ($deaths as $index => $death) {
@@ -198,16 +205,12 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     {
         $deaths = array_fill(0, 10, "1 DEAT\n2 DATE 1918\n");
 
-        foreach (range(1908, 1928) as $year) {
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-        }
-
         for ($index = 0; $index < 2; ++$index) {
             $deaths[] = self::eventInBothCalendars('DEAT', 1919, $julianFirst, "2 PLAC Berlin, Germany\n");
         }
 
-        $result = $this->repository($this->treeWithDeaths('death-both-calendars', $deaths))->mortalityAnomalies();
+        $tree   = $this->treeWithDeaths('death-both-calendars', $deaths, range(1908, 1928));
+        $result = $this->repository($tree)->mortalityAnomalies();
 
         self::assertCount(1, $result);
         self::assertSame(1918, $result[0]->year);
@@ -226,12 +229,8 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
         $deaths[] = "1 DEAT\n2 DATE 1916\n2 PLAC Berlin, Germany\n";
         $deaths[] = "1 DEAT\n2 DATE 1916\n2 PLAC Berlin, Germany\n";
 
-        foreach (range(1906, 1926) as $year) {
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-        }
-
-        $result = $this->repository($this->treeWithDeaths('death-two-in-country', $deaths))->mortalityAnomalies();
+        $tree   = $this->treeWithDeaths('death-two-in-country', $deaths, range(1906, 1926));
+        $result = $this->repository($tree)->mortalityAnomalies();
 
         self::assertCount(1, $result);
         self::assertSame(1916, $result[0]->year);
@@ -253,16 +252,36 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
             $deaths[] = "1 DEAT\n2 DATE {$year}\n2 PLAC Berlin, Germany\n";
         }
 
-        foreach (range(1900, 1960) as $year) {
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-        }
-
-        $result = $this->repository($this->treeWithDeaths('death-one-per-year', $deaths))->mortalityAnomalies();
+        $tree   = $this->treeWithDeaths('death-one-per-year', $deaths, range(1900, 1960));
+        $result = $this->repository($tree)->mortalityAnomalies();
 
         self::assertCount(2, $result);
         self::assertSame([1916, 1942], [$result[0]->year, $result[1]->year]);
         self::assertSame([], $result[0]->events);
+        self::assertSame([], $result[1]->events);
+    }
+
+    /**
+     * A death recorded as a range over several years counts for the first of them
+     * alone, with its country. The two people who died in Germany between 1916 and
+     * 1942 bring the First World War into 1916 and nothing into 1942.
+     */
+    #[Test]
+    public function aDeathRangeOverSeveralYearsCountsForItsFirstYearAlone(): void
+    {
+        $deaths = [
+            ...array_fill(0, 8, "1 DEAT\n2 DATE 1916\n"),
+            ...array_fill(0, 10, "1 DEAT\n2 DATE 1942\n"),
+            ...array_fill(0, 2, "1 DEAT\n2 DATE BET 1916 AND 1942\n2 PLAC Berlin, Germany\n"),
+        ];
+
+        $tree   = $this->treeWithDeaths('death-range', $deaths, range(1900, 1960));
+        $result = $this->repository($tree)->mortalityAnomalies();
+
+        self::assertCount(2, $result);
+        self::assertSame([1916, 1942], [$result[0]->year, $result[1]->year]);
+        self::assertSame([12, 12], [$result[0]->deaths, $result[1]->deaths]);
+        self::assertSame(['First World War (1914–1918)'], $result[0]->events);
         self::assertSame([], $result[1]->events);
     }
 
@@ -275,12 +294,8 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     {
         $deaths = array_fill(0, 10, "1 DEAT\n2 DATE @#DHEBREW@ 10 TSH 5661\n");
 
-        foreach (range(1890, 1910) as $year) {
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-        }
-
-        $result = $this->repository($this->treeWithDeaths('death-hebrew', $deaths))->mortalityAnomalies();
+        $tree   = $this->treeWithDeaths('death-hebrew', $deaths, range(1890, 1910));
+        $result = $this->repository($tree)->mortalityAnomalies();
 
         self::assertCount(1, $result);
         self::assertSame(1900, $result[0]->year);

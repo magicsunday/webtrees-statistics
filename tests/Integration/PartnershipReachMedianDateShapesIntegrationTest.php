@@ -450,7 +450,7 @@ final class PartnershipReachMedianDateShapesIntegrationTest extends AbstractInte
      */
     #[Test]
     #[DataProvider('pendingDeathDeletionProvider')]
-    public function aDeathThatWaitsForDeletionDoesNotCountForAnEditor(bool $asEditor, int $expected): void
+    public function aDeathThatWaitsForDeletionCountsOnlyForAGuest(bool $asEditor, int $expected): void
     {
         $tree = $this->treeWithPendingChange(['1 DEAT', '2 DATE 1 JAN 1820'], []);
 

@@ -192,7 +192,7 @@ final class ChildrenRepository
 
     /**
      * Reads the raw `f_numchil` per family aggregated to one row per family at
-     * its earliest MARR year, then groups by century. Backs the
+     * the year of its earliest wedding, then groups by century. Backs the
      * average-children-per-family line ({@see averageFamilySizeByCentury()});
      * BCE marriages fold into negative centuries through {@see
      * CenturyName::fromYear()}.
@@ -212,9 +212,10 @@ final class ChildrenRepository
     }
 
     /**
-     * Load one row per dated family carrying its earliest MARR year and its
-     * `f_numchil`. Multi-MARR families collapse to a single entry at the
-     * earliest valid year so downstream bucketers see each family once.
+     * Load one row per dated family carrying the year of its earliest wedding and
+     * its `f_numchil`. A Julian year stays as written, the other calendars are
+     * converted. A family with several weddings gives a single entry, so
+     * downstream bucketers see each family once.
      *
      * @return list<array{year: int, n: int}>
      */
@@ -258,8 +259,8 @@ final class ChildrenRepository
             // is not comparable to a Gregorian 1900). The leftJoin's no-MARR
             // rows carry jd 0 and never compete; a matched row always has jd > 0
             // (DateJoin filters `d_julianday1 <> 0`). Smaller julian day = earlier,
-            // across the BCE/CE boundary too. The kept row's own type + year
-            // are kept coherently for the later Gregorian conversion.
+            // across the BCE/CE boundary too. The type and the year
+            // come from the same row as the day, for the later Gregorian conversion.
             $jd = RowCast::int($row, 'jd');
 
             if ($jd > 0) {
@@ -619,8 +620,6 @@ final class ChildrenRepository
         if ($totalsByCentury === []) {
             return new LineChartPayload(categories: [], series: []);
         }
-
-        ksort($totalsByCentury);
 
         // Only emit series for multiplicities that actually occur.
         $multiplicitiesPresent = [];

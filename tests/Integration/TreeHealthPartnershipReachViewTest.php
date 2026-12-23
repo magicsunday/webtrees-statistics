@@ -45,27 +45,27 @@ final class TreeHealthPartnershipReachViewTest extends AbstractIntegrationTestCa
     {
         $html = $this->renderStatisticTab($this->importFixtureTree('partner-chains.ged'), 'tree-health');
 
-        // K1 — longest partnership chain = 15 people. The scalar value is wrapped
+        // The longest partnership chain has 15 people. The scalar value is wrapped
         // in the scalar-value div, so match on that container's content.
         self::assertStringContainsString('Longest partnership chain', $html);
         self::assertMatchesRegularExpression('/wt-stat-scalar-value">\s*15\s/', $html);
 
-        // K2 — largest connected partnership group = 41 people.
+        // The largest connected partnership group has 41 people.
         self::assertStringContainsString('Largest connected group', $html);
         self::assertMatchesRegularExpression('/wt-stat-scalar-value">\s*41\s/', $html);
 
-        // K3 — depth : breadth ratio. The breadth component is the 15-person
+        // The depth to breadth ratio. The breadth component is the 15-person
         // chain; the value is rendered as "<depth> : 15".
         self::assertStringContainsString('Depth-to-breadth ratio', $html);
         self::assertMatchesRegularExpression('/wt-stat-scalar-value">\s*\d+ : 15\s/', $html);
 
-        // V1 + V2 — both widget shells render, each carrying a non-empty
+        // Both widget shells render, each carrying a non-empty
         // serialised payload (anchored to the partnership widgets so the payload
         // assertion cannot pass on an unrelated widget's data-payload).
         self::assertMatchesRegularExpression('/data-widget="sequence-chain"[^>]*data-payload="[^"]+"/', $html);
         self::assertMatchesRegularExpression('/data-widget="network-graph"[^>]*data-payload="[^"]+"/', $html);
 
-        // BUG fix — the median life year is a YEAR and must print WITHOUT a
+        // The median life year is a YEAR and must print WITHOUT a
         // thousands separator. `I18N::number(1934)` would render "1.934" under
         // a German locale and "1,934" under the en-US test locale; the caption
         // must carry the bare four-digit year instead. The negative regex

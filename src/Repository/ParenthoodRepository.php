@@ -345,10 +345,6 @@ final class ParenthoodRepository
             }
         }
 
-        if ($decades === []) {
-            return new LineChartPayload(categories: [], series: []);
-        }
-
         $categories          = [];
         $fatherValues        = [];
         $motherValues        = [];
@@ -365,11 +361,16 @@ final class ParenthoodRepository
             )
         );
 
+        // Without a decade that reaches the cohort floor the payload is empty
+        // rather than two name-only series, so the view shows its empty state
+        // instead of an empty legend strip.
+        if ($qualifying === []) {
+            return new LineChartPayload(categories: [], series: []);
+        }
+
         // The axis runs without holes between the first and the last decade
         // that reaches the floor, so a thin decade shows as a gap in time.
-        $axis = $qualifying === [] ? [] : range(min($qualifying), max($qualifying), 10);
-
-        foreach ($axis as $decade) {
+        foreach (range(min($qualifying), max($qualifying), 10) as $decade) {
             $perSex = $decades[$decade] ?? ['M' => ['sum' => 0, 'n' => 0], 'F' => ['sum' => 0, 'n' => 0]];
 
             $categories[] = DecadeName::for($decade);
@@ -406,14 +407,6 @@ final class ParenthoodRepository
 
             $fatherTooltipLabels[] = $longLabel;
             $motherTooltipLabels[] = $longLabel;
-        }
-
-        // Every decade was dropped by the cohort floor — return a
-        // bare empty payload rather than two name-only series so
-        // the view's `EmptyStatePlaceholder` short-circuits instead
-        // of rendering an empty legend strip.
-        if ($categories === []) {
-            return new LineChartPayload(categories: [], series: []);
         }
 
         return new LineChartPayload(

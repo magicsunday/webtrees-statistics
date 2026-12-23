@@ -946,7 +946,7 @@ final readonly class Statistic
 
     /**
      * Co-trimmed `{husband, wife}` age-at-divorce distributions — both
-     * 5-year-band maps (incl. 80+ overflow) with leading and trailing all-zero
+     * 10-year-band maps (incl. 80+ overflow) with leading and trailing all-zero
      * buckets dropped symmetrically. Index 0 is husbands, index 1 is wives.
      *
      * @return array{0: array<string, int>, 1: array<string, int>}

@@ -38,8 +38,8 @@ function playEntry(instance) {
  * front, in the DOM immediately (print, in-page search), with animated
  * entrances held at their initial keyframe. A card already within the viewport
  * plays its entrance right away, an off-screen card waits for an
- * IntersectionObserver to reveal it once it scrolls a quarter into view. Eager
- * draw keeps the layout stable, because each chart sizes itself on draw. The
+ * IntersectionObserver to reveal it once its top edge is a quarter of the way up
+ * the viewport. Eager draw keeps the layout stable, because each chart sizes itself on draw. The
  * gating is off under reduced motion and without IntersectionObserver (older
  * browser, jsdom). The widget then handles its entrance itself, which skips the
  * animation under reduced motion.
@@ -92,6 +92,22 @@ export function createRevealController() {
     let retired = false;
 
     /**
+     * Stop arming reveals, release the held widgets and drop the listener, so its
+     * closure can be collected.
+     *
+     * @returns {void}
+     */
+    const retire = () => {
+        retired = true;
+        held.clear();
+        observer.disconnect();
+
+        if (motionQuery !== null && typeof motionQuery.removeEventListener === "function") {
+            motionQuery.removeEventListener("change", onMotionPreferenceChange);
+        }
+    };
+
+    /**
      * Play the entrance now if the card is already visible, above the fold or
      * sitting in the bottom band of a short page that cannot scroll the trigger
      * line into reach (it would stay invisible forever), else defer to the
@@ -127,17 +143,10 @@ export function createRevealController() {
             return;
         }
 
-        retired = true;
         held.forEach((instance) => {
             playEntry(instance);
         });
-        held.clear();
-        observer.disconnect();
-
-        // One-shot: drop this listener so its closure can be collected.
-        if (motionQuery !== null && typeof motionQuery.removeEventListener === "function") {
-            motionQuery.removeEventListener("change", onMotionPreferenceChange);
-        }
+        retire();
     };
 
     if (motionQuery !== null && typeof motionQuery.addEventListener === "function") {
@@ -149,16 +158,16 @@ export function createRevealController() {
         queue: (node, instance) => {
             pending.push({ node, instance });
         },
-        // Run after all draws, so the getBoundingClientRect reads batch into a
-        // single layout flush instead of forcing a reflow per widget.
+        // Run after all draws, so reading the position of a card does not force a
+        // layout between the drawing of two widgets.
         flush: () => {
             pending.forEach(({ node, instance }) => {
                 revealWhenSeen(node, instance);
             });
         },
         revealLate: (node, instance) => {
-            // A retired machinery would resurface the card through the animated
-            // path and leak a held reference, so the entrance plays inline.
+            // Observing again would revive the disconnected observer, so the
+            // entrance plays at once.
             if (retired) {
                 playEntry(instance);
                 return;
@@ -166,14 +175,6 @@ export function createRevealController() {
 
             revealWhenSeen(node, instance);
         },
-        disconnect: () => {
-            retired = true;
-            observer.disconnect();
-            held.clear();
-
-            if (motionQuery !== null && typeof motionQuery.removeEventListener === "function") {
-                motionQuery.removeEventListener("change", onMotionPreferenceChange);
-            }
-        },
+        disconnect: retire,
     };
 }

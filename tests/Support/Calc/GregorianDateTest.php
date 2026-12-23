@@ -124,6 +124,10 @@ final class GregorianDateTest extends TestCase
     }
 
     /**
+     * A date and the one kept so far with the expected answer. An earlier and a later
+     * day, then pairs of calendars on one day in both directions, then the same date
+     * twice.
+     *
      * @return array<string, array{int, string, int, string, bool}>
      */
     public static function earlierDateProvider(): array
@@ -144,6 +148,12 @@ final class GregorianDateTest extends TestCase
     /**
      * Of several dates of one event the earliest day is kept, and on one day the
      * same calendar wins in whatever order the dates are read.
+     *
+     * @param int    $day          The Julian day of the date
+     * @param string $calendar     The calendar escape of the date
+     * @param int    $keptDay      The Julian day of the date kept so far
+     * @param string $keptCalendar The calendar escape of the date kept so far
+     * @param bool   $expected     Whether the date replaces the kept one
      */
     #[Test]
     #[DataProvider('earlierDateProvider')]

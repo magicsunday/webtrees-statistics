@@ -98,14 +98,14 @@ final class GregorianDate
     }
 
     /**
-     * The Gregorian year of an event date, the convenience the century and decade
+     * The year of {@see fromEventRow()} for an event date, the convenience the century and decade
      * cards and the partnership median use when they never touch month or day.
      *
      * @param string $calendar            The calendar escape of the date
      * @param int    $nativeYear          The year in the calendar of the date itself
      * @param int    $lowerBoundJulianDay The Julian day of the lower bound
      *
-     * @return int The Gregorian year to bucket the event by
+     * @return int The year to bucket the event by, a Julian one as written
      */
     public static function year(string $calendar, int $nativeYear, int $lowerBoundJulianDay): int
     {

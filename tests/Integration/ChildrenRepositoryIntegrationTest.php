@@ -907,8 +907,8 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * A wedding recorded in both calendars counts for the decade and the century of
-     * its Gregorian date, whichever date stands first.
+     * A wedding recorded in both calendars counts for the century of its Gregorian
+     * date, whichever date stands first.
      *
      * @param bool $julianFirst Whether the Julian date stands first
      */
@@ -929,5 +929,65 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
             [CenturyName::compactLabel(20)],
             $this->repository($tree)->averageFamilySizeByCentury()->categories,
         );
+    }
+
+    /**
+     * A birth or a wedding recorded in the Julian calendar alone counts for the year
+     * that is written, although its day falls in the next Gregorian year.
+     */
+    #[Test]
+    public function aJulianDateAloneCountsForTheYearThatIsWritten(): void
+    {
+        $birth   = "1 BIRT\n2 DATE @#DJULIAN@ 19 DEC 1900\n";
+        $records = [];
+
+        for ($index = 0; $index < 100; ++$index) {
+            $records[] = "0 @A{$index}@ INDI\n" . $birth . "1 FAMC @F{$index}@\n";
+            $records[] = "0 @B{$index}@ INDI\n" . $birth . "1 FAMC @F{$index}@\n";
+            $records[] = "0 @F{$index}@ FAM\n1 CHIL @A{$index}@\n1 CHIL @B{$index}@\n1 MARR\n2 DATE @#DJULIAN@ 19 DEC 1900\n";
+        }
+
+        $tree       = $this->importGedcomTree('julian-alone', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $repository = $this->repository($tree);
+        $expected   = [CenturyName::compactLabel(19)];
+
+        self::assertSame($expected, $repository->multipleBirthRateByCentury()->categories);
+        self::assertSame($expected, $repository->averageFamilySizeByCentury()->categories);
+    }
+
+    /**
+     * A child of triplets that is linked to a second family with a child of the same
+     * day counts for the triplets. The other child of that family is then no twin.
+     */
+    #[Test]
+    public function aChildInTwoMultipleBirthsCountsForTheLargerOne(): void
+    {
+        $records = [];
+
+        for ($index = 0; $index < 196; ++$index) {
+            $day       = 1 + ($index % 27);
+            $records[] = "0 @C{$index}@ INDI\n1 BIRT\n2 DATE {$day} MAR 1950\n1 FAMC @F{$index}@\n";
+            $records[] = "0 @F{$index}@ FAM\n1 CHIL @C{$index}@\n";
+        }
+
+        // The pair sorts before the triplets, by family and by child.
+        $links = ['A1' => ['FA'], 'T1' => ['FA', 'FB'], 'T2' => ['FB'], 'T3' => ['FB']];
+
+        foreach ($links as $child => $families) {
+            $records[] = "0 @{$child}@ INDI\n1 BIRT\n2 DATE 5 JUN 1950\n1 FAMC @" . implode("@\n1 FAMC @", $families) . "@\n";
+        }
+
+        $records[] = "0 @FA@ FAM\n1 CHIL @A1@\n1 CHIL @T1@\n";
+        $records[] = "0 @FB@ FAM\n1 CHIL @T1@\n1 CHIL @T2@\n1 CHIL @T3@\n";
+
+        $tree   = $this->importGedcomTree('overlapping-multiple-births', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $result = $this->repository($tree)->multipleBirthRateByCentury();
+
+        self::assertCount(1, $result->series);
+
+        $triplets = PayloadNarrowing::firstSeries($result);
+
+        self::assertSame('Triplets', $triplets->name);
+        self::assertSame([1.5], $triplets->values);
     }
 }

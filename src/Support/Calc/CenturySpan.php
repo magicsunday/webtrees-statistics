@@ -27,7 +27,7 @@ use function range;
 final readonly class CenturySpan
 {
     /**
-     * Prevent instantiation — static-only utility.
+     * Prevent instantiation, this is a static-only utility.
      */
     private function __construct()
     {
@@ -40,7 +40,7 @@ final readonly class CenturySpan
      *
      * @param list<int> $qualifying Centuries with enough data, in any order
      *
-     * @return list<int>
+     * @return list<int> The signed centuries in ascending order
      */
     public static function covering(array $qualifying): array
     {

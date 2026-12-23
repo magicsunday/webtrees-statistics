@@ -25,8 +25,6 @@ use Psr\Http\Message\ServerRequestInterface;
 
 use function implode;
 use function json_decode;
-use function libxml_clear_errors;
-use function libxml_use_internal_errors;
 use function sprintf;
 
 use const JSON_THROW_ON_ERROR;
@@ -112,18 +110,7 @@ final class RateCardOptionsIntegrationTest extends AbstractIntegrationTestCase
         /** @var callable(ServerRequestInterface):ResponseInterface $render */
         $render = [$module, $action];
 
-        $html     = '<?xml encoding="UTF-8">' . $render($request)->getBody();
-        $document = new DOMDocument();
-        $previous = libxml_use_internal_errors(true);
-
-        try {
-            $document->loadHTML($html);
-        } finally {
-            libxml_clear_errors();
-            libxml_use_internal_errors($previous);
-        }
-
-        return $document;
+        return self::parseHtml((string) $render($request)->getBody());
     }
 
     /**

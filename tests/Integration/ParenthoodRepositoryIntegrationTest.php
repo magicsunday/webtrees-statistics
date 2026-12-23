@@ -395,4 +395,27 @@ final class ParenthoodRepositoryIntegrationTest extends AbstractIntegrationTestC
 
         self::assertSame([DecadeName::for(1910)], $result->categories);
     }
+
+    /**
+     * An older sibling recorded in the Hebrew calendar replaces the younger one with
+     * its year and its calendar. The month Tishri of the Hebrew year 5661 lies in the
+     * autumn of 1900.
+     */
+    #[Test]
+    public function meanByDecadeConvertsAnOlderSiblingOfAnotherCalendar(): void
+    {
+        $records = [];
+
+        for ($index = 0; $index < 5; ++$index) {
+            $records[] = "0 @P{$index}@ INDI\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1870\n1 FAMS @F{$index}@\n";
+            $records[] = "0 @C{$index}A@ INDI\n1 BIRT\n2 DATE 1 JAN 1912\n1 FAMC @F{$index}@\n";
+            $records[] = "0 @C{$index}B@ INDI\n1 BIRT\n2 DATE @#DHEBREW@ 10 TSH 5661\n1 FAMC @F{$index}@\n";
+            $records[] = "0 @F{$index}@ FAM\n1 HUSB @P{$index}@\n1 CHIL @C{$index}A@\n1 CHIL @C{$index}B@\n";
+        }
+
+        $tree   = $this->importGedcomTree('first-child-hebrew', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $result = (new ParenthoodRepository($tree, new NonBirthLinks($tree)))->ageAtFirstChildMeanByDecade();
+
+        self::assertSame([DecadeName::for(1900)], $result->categories);
+    }
 }

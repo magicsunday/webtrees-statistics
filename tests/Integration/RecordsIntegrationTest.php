@@ -125,8 +125,8 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
 
     /**
      * A living person with a birth date in the future is a typing error and
-     * has no age. The ranking and the record must leave that person out, also
-     * when the tree has fewer dated living people than the list length.
+     * has no age. The ranking must leave that person out, also when the tree has
+     * fewer dated living people than the list length.
      */
     #[Test]
     public function oldestLivingLeavesOutAFutureBirth(): void

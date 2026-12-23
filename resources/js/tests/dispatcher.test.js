@@ -540,7 +540,7 @@ describe("renderWidgets", () => {
         renderWidgets(document.body);
 
         expect(donutDrawSpy).toHaveBeenCalledTimes(1);
-        // animateOnReveal is NOT set — the widget animates inline on draw.
+        // animateOnReveal is not set, so the widget draws its final state.
         expect(donutDrawSpy.mock.calls[0][2].animateOnReveal).toBeUndefined();
         // The dispatcher never engaged the observer or called playEntry.
         expect(observe).not.toHaveBeenCalled();

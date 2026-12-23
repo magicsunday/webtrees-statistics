@@ -85,7 +85,7 @@ final readonly class DivorceRepository
     }
 
     /**
-     * Age-at-divorce histogram for one sex (5-year bands up to 80+).
+     * Age-at-divorce histogram for one sex (10-year bands up to 80+).
      *
      * @param string $sex 'M' for husband, 'F' for wife
      *
@@ -171,7 +171,7 @@ final readonly class DivorceRepository
             }
         }
 
-        // One percent of the marriages, and at least three.
+        // With fewer marriages a single divorce would move the rate too far.
         $threshold  = max(3, intdiv(count($this->visibleMarriages->all()), 100));
         $qualifying = array_filter(
             $perCohort,
