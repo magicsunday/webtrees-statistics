@@ -377,6 +377,51 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     }
 
     /**
+     * The link of a child before and after a change that awaits approval.
+     *
+     * @return array<string, array{string, string, int, int}> The accepted and the pending detail of the link, the sibling gaps of the editor and of a visitor
+     */
+    public static function pendingPedigreeProvider(): array
+    {
+        return [
+            'birth child becomes adopted' => ['', "\n2 PEDI adopted", 0, 1],
+            'adopted child becomes birth' => ["\n2 PEDI adopted", "\n2 PEDI birth", 1, 0],
+        ];
+    }
+
+    /**
+     * A pending change of the link of an existing child counts for the editor alone.
+     *
+     * @param string $accepted The accepted detail of the link
+     * @param string $pending  The detail of the link after the change
+     * @param int    $editor   The sibling gaps that the editor sees
+     * @param int    $visitor  The sibling gaps that a visitor sees
+     */
+    #[Test]
+    #[DataProvider('pendingPedigreeProvider')]
+    public function aPendingChangeOfTheLinkCountsForTheEditorAlone(
+        string $accepted,
+        string $pending,
+        int $editor,
+        int $visitor,
+    ): void {
+        preg_match('/^0 @B0@ .*?(?=\n0 )/ms', self::families([[]]), $match);
+
+        $child = $match[0] ?? self::fail('The child does not exist.');
+        $tree  = $this->importGedcomTree(
+            'children-pending-pedigree',
+            str_replace($child, $child . $accepted, self::families([[]])),
+        );
+
+        $this->addPendingChange($tree, 'B0', $child . $accepted, $child . $pending);
+
+        self::assertSame($editor, $this->counts($tree)['three years apart'] ?? null);
+
+        Auth::logout();
+        self::assertSame($visitor, $this->counts($tree)['three years apart'] ?? null);
+    }
+
+    /**
      * What a pending change removes does not count for a viewer who sees the change.
      * A family whose whole record awaits deletion keeps its numbers until the change
      * is approved.
