@@ -173,7 +173,7 @@ final readonly class FamilyRepository
     }
 
     /**
-     * Families whose recorded children are heavily skewed toward one sex.
+     * Families whose visible children are heavily skewed toward one sex.
      *
      * Counts the sons and daughters of each family, without a child whose link
      * names no birth family. A child without a visible sex of M or F is

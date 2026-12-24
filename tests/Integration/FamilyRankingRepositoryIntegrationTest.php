@@ -117,8 +117,8 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
-     * Top-N families by grandchildren — the children of the family's own
-     * children — matching webtrees core's `topTenGrandFamily`. The fixture has
+     * Top-N families by grandchildren, the children of the family's own
+     * children. The fixture has
      * three grandparent families with distinct counts whose ranking is
      * deliberately NOT in XREF order, so a result sorted by f_id instead of by
      * grandchild count would fail: G1 (children C1 + C2 with 3 + 2 children of

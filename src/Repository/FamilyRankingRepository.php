@@ -34,7 +34,8 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleRanking;
  * {@see VisibleRanking}, so a child that only a pending change adds counts for a
  * family that is checked but brings no family in. The same holds for a second
  * `NCHI` line, because webtrees stores only the first one, and in the ranking by
- * grandchildren for a repeated `CHIL` line, which the link table holds once.
+ * grandchildren for a repeated `CHIL` or `FAMS` line, which the link table holds
+ * once.
  * The distributions over all families are in {@see ChildrenRepository}.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
@@ -53,7 +54,7 @@ final readonly class FamilyRankingRepository
 
     /**
      * The largest families that the viewer may see, equal sizes in XREF order. The
-     * number of children is the one that webtrees shows on the page of the family.
+     * number of children is the one that webtrees shows in its lists of families.
      * Each row carries the XREF, so two families with the same label stay distinct
      * in the podium.
      *
