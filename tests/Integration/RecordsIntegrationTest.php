@@ -16,18 +16,13 @@ use Fisharebest\Webtrees\Services\UserService;
 use Fisharebest\Webtrees\StatisticsData;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Support\Collection;
-use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Model\Tree\TreeRecordsReport;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
-use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParenthoodRepository;
 use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
-use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use MagicSunday\Webtrees\Statistic\View\WidgetJson;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -76,7 +71,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestDeceasedPicksTheLongestLifespan(): void
     {
         $tree   = $this->importFixtureTree('records.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree))))->oldestDeceasedRecord();
+        $record = self::lifeSpanRepository($tree)->oldestDeceasedRecord();
 
         self::assertNotNull($record);
         self::assertSame('I1', $record->individual->xref());
@@ -116,7 +111,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestLivingSkipsImplausibleAgeAndPicksTheOldestPlausible(): void
     {
         $tree   = $this->importFixtureTree('oldest-living-record.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree))))->oldestLivingRecord();
+        $record = self::lifeSpanRepository($tree)->oldestLivingRecord();
 
         self::assertNotNull($record);
         self::assertSame('LB', $record->individual->xref(), 'the 1700 birth exceeds the alive-age cap and is skipped; LB is the oldest plausible living individual');
@@ -133,7 +128,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestLivingLeavesOutAFutureBirth(): void
     {
         $tree       = $this->importFixtureTree('oldest-living-future-birth.ged');
-        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree)));
+        $repository = self::lifeSpanRepository($tree);
 
         $xrefs = array_map(static fn (RankingEntry $entry): string => $entry->xref, $repository->topOldestLiving(10));
 
@@ -465,7 +460,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function topOldestLivingBreaksTiesByXref(): void
     {
         $tree       = $this->importFixtureTree('oldest-ties.ged');
-        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree)));
+        $repository = self::lifeSpanRepository($tree);
 
         $xrefs = array_map(static fn (RankingEntry $entry): string => $entry->xref, $repository->topOldestLiving(2));
 
@@ -480,7 +475,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function topOldestLivingKeepsTheLowestXrefsAtTheCutOff(): void
     {
         $tree       = $this->importFixtureTree('oldest-ties-many.ged');
-        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree)));
+        $repository = self::lifeSpanRepository($tree);
 
         $xrefs = array_map(static fn (RankingEntry $entry): string => $entry->xref, $repository->topOldestLiving(1));
 
@@ -495,7 +490,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function topOldestLivingOrdersDigitOnlyXrefsAtAndAfterTheCutOff(): void
     {
         $tree       = $this->importFixtureTree('oldest-ties-numeric-xrefs.ged');
-        $repository = new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree)));
+        $repository = self::lifeSpanRepository($tree);
 
         self::assertSame(['10'], array_column($repository->topOldestLiving(1), 'xref'));
         self::assertSame(['10', '11', '12', '9'], array_column($repository->topOldestLiving(4), 'xref'));
@@ -510,7 +505,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestLivingRecordBreaksTiesByXref(): void
     {
         $tree   = $this->importFixtureTree('oldest-ties.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree))))->oldestLivingRecord();
+        $record = self::lifeSpanRepository($tree)->oldestLivingRecord();
 
         self::assertNotNull($record);
         self::assertSame('T1', $record->individual->xref(), 'equal birth dates are resolved by XREF');
@@ -526,7 +521,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestDeceasedRecordPrefersMoreWholeYearsOverTheXrefOfAnEqualSpan(): void
     {
         $tree   = $this->importFixtureTree('oldest-deceased-years.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree))))->oldestDeceasedRecord();
+        $record = self::lifeSpanRepository($tree)->oldestDeceasedRecord();
 
         self::assertNotNull($record);
         self::assertSame('D2', $record->individual->xref(), 'the shown age decides before the XREF');
@@ -542,7 +537,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestDeceasedRecordPrefersTheLongerSpanOverTheXrefOfEqualYears(): void
     {
         $tree   = $this->importFixtureTree('oldest-deceased-span.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsData($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree))))->oldestDeceasedRecord();
+        $record = self::lifeSpanRepository($tree)->oldestDeceasedRecord();
 
         self::assertNotNull($record);
         self::assertSame('D2', $record->individual->xref(), 'the exact span decides before the XREF');
@@ -557,7 +552,7 @@ final class RecordsIntegrationTest extends AbstractIntegrationTestCase
     public function oldestDeceasedRecordBreaksTiesByXref(): void
     {
         $tree   = $this->importFixtureTree('oldest-ties.ged');
-        $record = (new LifeSpanRepository($tree, $this->statisticsDataWithTiesInReverseXrefOrder($tree), new IsoCountryMap(), new DatedEvents($tree), new LivingIds($tree), new VisibleDeathYears($tree, new DatedEvents($tree))))->oldestDeceasedRecord();
+        $record = self::lifeSpanRepository($tree, $this->statisticsDataWithTiesInReverseXrefOrder($tree))->oldestDeceasedRecord();
 
         self::assertNotNull($record);
         self::assertSame('D1', $record->individual->xref(), 'equal lifespans are resolved by XREF');

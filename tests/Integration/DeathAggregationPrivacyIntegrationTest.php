@@ -14,13 +14,8 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
-use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Model\Mortality\MortalityAnomaly;
-use MagicSunday\Webtrees\Statistic\Repository\FamilyRepository;
-use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
-use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
-use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -52,15 +47,9 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
      */
     private function clusters(Tree $tree): array
     {
-        $repository = new FamilyRepository(
-            $tree,
-            new VisibleDeathYears($tree, new DatedEvents($tree)),
-            new LivingIds($tree),
-            new NonBirthLinks($tree),
-        );
         $clusters = [];
 
-        foreach ($repository->getSiblingDeathClusters() as $cluster) {
+        foreach (self::familyRepository($tree)->getSiblingDeathClusters() as $cluster) {
             $clusters[] = [$cluster->year, $cluster->siblings, $cluster->families];
         }
 
@@ -76,38 +65,7 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
      */
     private function outliers(Tree $tree): array
     {
-        return (new LifeSpanRepository(
-            $tree,
-            $this->statisticsData($tree),
-            new IsoCountryMap(),
-            new DatedEvents($tree),
-            new LivingIds($tree),
-            new VisibleDeathYears($tree, new DatedEvents($tree)),
-        ))->mortalityAnomalies();
-    }
-
-    /**
-     * A tree with one person for each of the given deaths and two more deaths in
-     * each year of the window around 1916.
-     *
-     * @param string       $name   The name of the tree
-     * @param list<string> $deaths The GEDCOM lines of the death of each person
-     *
-     * @return Tree The imported tree
-     */
-    private function treeWithDeaths(string $name, array $deaths): Tree
-    {
-        foreach (range(1906, 1926) as $year) {
-            array_push($deaths, ...array_fill(0, 2, "1 DEAT\n2 DATE {$year}\n"));
-        }
-
-        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
-
-        foreach ($deaths as $index => $death) {
-            $gedcom .= "0 @I{$index}@ INDI\n" . $death;
-        }
-
-        return $this->importGedcomTree($name, $gedcom . "0 TRLR\n");
+        return self::lifeSpanRepository($tree)->mortalityAnomalies();
     }
 
     /**
@@ -224,7 +182,7 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
             "1 DEAT\n2 DATE 1916\n2 PLAC Berlin, Germany\n2 RESN confidential\n",
         );
 
-        $tree          = $this->treeWithDeaths('mortality-privacy', $deaths);
+        $tree          = $this->treeWithDeaths('mortality-privacy', $deaths, range(1906, 1926));
         $administrator = $this->outliers($tree);
 
         self::assertCount(1, $administrator);
@@ -254,7 +212,7 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
             ...array_fill(0, 2, "1 DEAT\n2 DATE 1916\n2 PLAC Berlin, Germany\n2 RESN confidential\n1 DEAT\n2 DATE 1916\n"),
         ];
 
-        $tree          = $this->treeWithDeaths('mortality-hidden-place', $deaths);
+        $tree          = $this->treeWithDeaths('mortality-hidden-place', $deaths, range(1906, 1926));
         $administrator = $this->outliers($tree);
 
         self::assertCount(1, $administrator);

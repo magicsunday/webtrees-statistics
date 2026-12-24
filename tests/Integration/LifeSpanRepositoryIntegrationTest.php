@@ -19,13 +19,9 @@ use Fisharebest\Webtrees\Factories\IndividualFactory;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
-use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
-use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
@@ -58,23 +54,6 @@ use function sprintf;
 final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
-     * Construct a real LifeSpanRepository wired through core's {@see
-     * StatisticsData} accessor — same constructor signature the DI container
-     * would resolve at runtime.
-     */
-    private function repository(Tree $tree): LifeSpanRepository
-    {
-        return new LifeSpanRepository(
-            $tree,
-            $this->statisticsData($tree),
-            new IsoCountryMap(),
-            new DatedEvents($tree),
-            new LivingIds($tree),
-            new VisibleDeathYears($tree, new DatedEvents($tree)),
-        );
-    }
-
-    /**
      * Age-at-death distribution puts each test individual in the expected
      * 10-year bucket, with the 100+ overflow catching the Carl outlier. Franz
      * (living) is silently excluded.
@@ -83,7 +62,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function ageAtDeathDistributionBucketsEverySurvivor(): void
     {
         $tree   = $this->importFixtureTree('life-span.ged');
-        $result = $this->repository($tree)->ageAtDeathDistribution();
+        $result = self::lifeSpanRepository($tree)->ageAtDeathDistribution();
 
         // Every 10-year band exists in the output, even when empty.
         self::assertCount(11, $result);
@@ -115,7 +94,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function ageAtDeathDistributionCountsRangedLifespansOnce(): void
     {
         $tree   = $this->importFixtureTree('age-at-death-dedup.ged');
-        $result = $this->repository($tree)->ageAtDeathDistribution();
+        $result = self::lifeSpanRepository($tree)->ageAtDeathDistribution();
 
         PayloadNarrowing::assertValueAt(3, $result, '70–79', 'I1, I2 and the band-straddling I3 each count once');
         PayloadNarrowing::assertValueAt(0, $result, '60–69', 'The straddler bins on its upper bound, never splitting into 60–69');
@@ -130,7 +109,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function topOldestDeceasedRanksByAgeDesc(): void
     {
         $tree   = $this->importFixtureTree('life-span.ged');
-        $result = $this->repository($tree)->topOldestDeceased(10);
+        $result = self::lifeSpanRepository($tree)->topOldestDeceased(10);
 
         self::assertSame(
             [['I3', 120], ['I2', 95], ['I1', 75], ['I5', 53], ['I4', 3]],
@@ -165,7 +144,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         });
 
         $tree       = $this->importFixtureTree('life-span.ged');
-        $repository = $this->repository($tree);
+        $repository = self::lifeSpanRepository($tree);
 
         self::assertStringContainsString('Badge', $this->individual($tree, 'I3')->fullName());
 
@@ -197,13 +176,13 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $tree = $this->importFixtureTree('life-span-privacy.ged');
         $this->hideLivingPeople($tree);
 
-        $asAdministrator = $this->repository($tree)->topOldestDeceased(10);
+        $asAdministrator = self::lifeSpanRepository($tree)->topOldestDeceased(10);
 
         self::assertSame(['DHID', 'DPUB'], array_map(static fn (RankingEntry $entry): string => $entry->xref, $asAdministrator));
 
         Auth::logout();
 
-        $asVisitor = $this->repository($tree)->topOldestDeceased(10);
+        $asVisitor = self::lifeSpanRepository($tree)->topOldestDeceased(10);
 
         self::assertSame(['DPUB'], array_map(static fn (RankingEntry $entry): string => $entry->xref, $asVisitor));
     }
@@ -219,13 +198,13 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $tree = $this->importFixtureTree('life-span-privacy.ged');
         $this->hideLivingPeople($tree);
 
-        $asAdministrator = $this->repository($tree)->topOldestLiving(10);
+        $asAdministrator = self::lifeSpanRepository($tree)->topOldestLiving(10);
 
         self::assertSame(['LNEW'], array_map(static fn (RankingEntry $entry): string => $entry->xref, $asAdministrator));
 
         Auth::logout();
 
-        $asVisitor = $this->repository($tree)->topOldestLiving(10);
+        $asVisitor = self::lifeSpanRepository($tree)->topOldestLiving(10);
 
         self::assertSame([], array_map(static fn (RankingEntry $entry): string => $entry->xref, $asVisitor));
     }
@@ -240,13 +219,13 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     {
         $tree = $this->importGedcomTree('oldest-living-hidden-first', $this->hiddenFirstGedcom());
 
-        $asAdministrator = $this->repository($tree)->topOldestLiving(2);
+        $asAdministrator = self::lifeSpanRepository($tree)->topOldestLiving(2);
 
         self::assertSame(['C1', 'C2'], array_map(static fn (RankingEntry $entry): string => $entry->xref, $asAdministrator));
 
         $this->loginAsMember($tree);
 
-        $asMember = $this->repository($tree)->topOldestLiving(2);
+        $asMember = self::lifeSpanRepository($tree)->topOldestLiving(2);
 
         self::assertSame(['P1', 'P2'], array_map(static fn (RankingEntry $entry): string => $entry->xref, $asMember));
     }
@@ -292,7 +271,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
             "0 HEAD\n1 CHAR UTF-8\n0 @N1@ INDI\n1 NAME Newborn /Living/\n1 SEX F\n1 BIRT\n2 DATE 1 JAN " . $birthYear . "\n0 TRLR\n",
         );
 
-        self::assertNull($this->repository($tree)->oldestLivingRecord());
+        self::assertNull(self::lifeSpanRepository($tree)->oldestLivingRecord());
     }
 
     /**
@@ -304,7 +283,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function topOldestLivingReturnsOnlyLivingIndividuals(): void
     {
         $tree   = $this->importFixtureTree('life-span.ged');
-        $result = $this->repository($tree)->topOldestLiving(10);
+        $result = self::lifeSpanRepository($tree)->topOldestLiving(10);
 
         // Exactly one living individual in the fixture (Franz).
         self::assertCount(1, $result);
@@ -325,7 +304,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function livingByAgeBandGroupsByLifeStage(): void
     {
         $tree   = $this->importFixtureTree('life-span.ged');
-        $result = $this->repository($tree)->livingByAgeBand();
+        $result = self::lifeSpanRepository($tree)->livingByAgeBand();
 
         $totals = [];
 
@@ -353,7 +332,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function livingByAgeBandCollapsesRangedBirthPerIndividual(): void
     {
         $tree   = $this->importFixtureTree('living-age-band-dedup.ged');
-        $result = $this->repository($tree)->livingByAgeBand();
+        $result = self::lifeSpanRepository($tree)->livingByAgeBand();
 
         $totals = [];
 
@@ -391,7 +370,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $lines[] = '0 TRLR';
 
         $tree   = $this->importGedcomTree('living-band-bounds-' . $year, implode("\n", $lines));
-        $result = $this->repository($tree)->livingByAgeBand();
+        $result = self::lifeSpanRepository($tree)->livingByAgeBand();
 
         $totals = [];
 
@@ -418,7 +397,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function birthsByDecadeFillsInnerGapsAndTrimsBoundaries(): void
     {
         $tree   = $this->importFixtureTree('life-span.ged');
-        $result = $this->repository($tree)->birthsByDecade();
+        $result = self::lifeSpanRepository($tree)->birthsByDecade();
 
         // First and last keys frame the visible range.
         $keys = array_keys($result);
@@ -459,7 +438,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function cumulativeBirthsByDecadeStepsUpMonotonically(): void
     {
         $tree   = $this->importFixtureTree('life-span.ged');
-        $result = $this->repository($tree)->cumulativeBirthsByDecade();
+        $result = self::lifeSpanRepository($tree)->cumulativeBirthsByDecade();
 
         // Same visible window as birthsByDecade().
         self::assertSame(range(1700, 1950, 10), array_keys($result));
@@ -498,7 +477,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function cumulativeBirthsByDecadeForSingleBirthHasOneStep(): void
     {
         $tree   = $this->importFixtureTree('empty-marriages.ged');
-        $result = $this->repository($tree)->cumulativeBirthsByDecade();
+        $result = self::lifeSpanRepository($tree)->cumulativeBirthsByDecade();
 
         self::assertSame([1900 => 1], $result);
     }
@@ -517,7 +496,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function birthsByDecadeCollapsesRangedBirthToOneDecade(): void
     {
         $tree   = $this->importFixtureTree('births-by-decade-dedup.ged');
-        $result = $this->repository($tree)->birthsByDecade();
+        $result = self::lifeSpanRepository($tree)->birthsByDecade();
 
         // Both births fall in the 1900s; the ranged birth never spills into a
         // phantom 1910s bucket, so the whole series is this single entry.
@@ -534,7 +513,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function cumulativeBirthsByDecadeInheritsRangedBirthDeduplication(): void
     {
         $tree   = $this->importFixtureTree('births-by-decade-dedup.ged');
-        $result = $this->repository($tree)->cumulativeBirthsByDecade();
+        $result = self::lifeSpanRepository($tree)->cumulativeBirthsByDecade();
 
         self::assertSame([1900 => 2], $result);
     }
@@ -551,7 +530,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     {
         $tree = $this->importFixtureTree('life-span.ged');
 
-        self::assertSame([], $this->repository($tree)->deathAgeDistributionByCentury());
+        self::assertSame([], self::lifeSpanRepository($tree)->deathAgeDistributionByCentury());
     }
 
     /**
@@ -564,7 +543,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     {
         $tree = $this->importFixtureTree('empty-marriages.ged');
 
-        self::assertSame([], $this->repository($tree)->deathAgeDistributionByCentury());
+        self::assertSame([], self::lifeSpanRepository($tree)->deathAgeDistributionByCentury());
     }
 
     /**
@@ -577,7 +556,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     {
         $tree = $this->importFixtureTree('life-span.ged');
 
-        self::assertNull($this->repository($tree)->deathWinterPeakScore());
+        self::assertNull(self::lifeSpanRepository($tree)->deathWinterPeakScore());
     }
 
     /**
@@ -590,7 +569,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathWinterPeakScoreComputesRatioForWinterHeavyFixture(): void
     {
         $tree   = $this->importFixtureTree('winter-peak.ged');
-        $result = $this->repository($tree)->deathWinterPeakScore();
+        $result = self::lifeSpanRepository($tree)->deathWinterPeakScore();
 
         self::assertNotNull($result);
         self::assertSame(2.0, $result->score);
@@ -607,7 +586,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathWinterPeakScoreLandsAtOneForEvenDistribution(): void
     {
         $tree   = $this->importFixtureTree('winter-flat.ged');
-        $result = $this->repository($tree)->deathWinterPeakScore();
+        $result = self::lifeSpanRepository($tree)->deathWinterPeakScore();
 
         self::assertNotNull($result);
         self::assertSame(1.0, $result->score);
@@ -625,7 +604,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathWinterPeakScoreFallsBelowOneForWinterPoorDistribution(): void
     {
         $tree   = $this->importFixtureTree('winter-trough.ged');
-        $result = $this->repository($tree)->deathWinterPeakScore();
+        $result = self::lifeSpanRepository($tree)->deathWinterPeakScore();
 
         self::assertNotNull($result);
         self::assertLessThan(1.0, $result->score);
@@ -650,7 +629,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function survivalFunctionByCenturyEmitsOneSeriesPerQualifyingCohort(): void
     {
         $tree   = $this->importFixtureTree('survival-curve-cohorts.ged');
-        $result = $this->repository($tree)->survivalFunctionByCentury();
+        $result = self::lifeSpanRepository($tree)->survivalFunctionByCentury();
 
         self::assertSame(
             ['0', '10', '20', '30', '40', '50', '60', '70', '80', '90', '100'],
@@ -712,7 +691,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function survivalFunctionByCenturyReturnsEmptyPayloadWithoutRecordedDeaths(): void
     {
         $tree   = $this->importFixtureTree('empty-marriages.ged');
-        $result = $this->repository($tree)->survivalFunctionByCentury();
+        $result = self::lifeSpanRepository($tree)->survivalFunctionByCentury();
 
         self::assertSame([], $result->categories);
         self::assertSame([], $result->series);
@@ -747,7 +726,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathAgeDistributionByCenturyDedupsBetweenAndFromToDoubleRows(): void
     {
         $tree   = $this->importFixtureTree('life-span-edge-cases.ged');
-        $result = $this->repository($tree)->deathAgeDistributionByCentury();
+        $result = self::lifeSpanRepository($tree)->deathAgeDistributionByCentury();
 
         self::assertCount(1, $result, 'only the 19th-century cohort qualifies');
         self::assertSame(19, $result[0]['century']);
@@ -771,7 +750,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function averageLifespanBySexAndCenturyCountsADeathBeforeTheFirstBirthday(): void
     {
         $tree   = $this->importFixtureTree('life-span-infant-deaths.ged');
-        $result = $this->repository($tree)->averageLifespanBySexAndCentury();
+        $result = self::lifeSpanRepository($tree)->averageLifespanBySexAndCentury();
 
         self::assertSame(['19th cent.'], $result->categories);
 
@@ -789,7 +768,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathAgeDistributionByCenturyCountsADeathBeforeTheFirstBirthday(): void
     {
         $tree   = $this->importFixtureTree('life-span-infant-deaths.ged');
-        $result = $this->repository($tree)->deathAgeDistributionByCentury();
+        $result = self::lifeSpanRepository($tree)->deathAgeDistributionByCentury();
 
         self::assertCount(1, $result);
         self::assertSame(19, $result[0]['century']);
@@ -812,7 +791,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function ageAtDeathDistributionCountsZeroYearLifespans(): void
     {
         $tree   = $this->importFixtureTree('life-span-zero-year-deaths.ged');
-        $result = $this->repository($tree)->ageAtDeathDistribution();
+        $result = self::lifeSpanRepository($tree)->ageAtDeathDistribution();
 
         PayloadNarrowing::assertValueAt(2, $result, '0–9', 'the newborn and the year-only pair both sit in the youngest band');
         PayloadNarrowing::assertValueAt(28, $result, '80–89', 'the other twenty-eight keep their band');
@@ -828,7 +807,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function survivalFunctionByCenturyCountsZeroYearLifespansInTheCohort(): void
     {
         $tree   = $this->importFixtureTree('life-span-zero-year-deaths.ged');
-        $result = $this->repository($tree)->survivalFunctionByCentury();
+        $result = self::lifeSpanRepository($tree)->survivalFunctionByCentury();
 
         self::assertCount(1, $result->series);
 
@@ -849,7 +828,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathsByCenturyAgeBandSexBinsZeroYearLifespansIntoTheYoungestBand(): void
     {
         $tree   = $this->importFixtureTree('life-span-zero-year-deaths.ged');
-        $result = $this->repository($tree)->deathsByCenturyAgeBandSex();
+        $result = self::lifeSpanRepository($tree)->deathsByCenturyAgeBandSex();
 
         self::assertSame(['19th cent.'], $result->groups);
 
@@ -874,7 +853,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function averageLifespanBySexAndCenturyDedupsBetweenAndFromToDoubleRows(): void
     {
         $tree   = $this->importFixtureTree('life-span-edge-cases.ged');
-        $result = $this->repository($tree)->averageLifespanBySexAndCentury();
+        $result = self::lifeSpanRepository($tree)->averageLifespanBySexAndCentury();
 
         self::assertCount(1, $result->categories, 'only the 19th-century cohort qualifies');
         self::assertSame('19th cent.', $result->categories[0]);
@@ -910,7 +889,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function survivalFunctionByCenturyDedupsBetweenAndFromToDoubleRows(): void
     {
         $tree   = $this->importFixtureTree('life-span-edge-cases.ged');
-        $result = $this->repository($tree)->survivalFunctionByCentury();
+        $result = self::lifeSpanRepository($tree)->survivalFunctionByCentury();
 
         self::assertCount(1, $result->series, 'only the 19th-century cohort clears MIN_COHORT_SIZE_SURVIVAL = 30');
         self::assertSame('19th cent.', $result->series[0]->name);
@@ -937,7 +916,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathsByCenturyAgeBandSexBinsBySexBandAndCentury(): void
     {
         $tree   = $this->importFixtureTree('population-pyramid.ged');
-        $result = $this->repository($tree)->deathsByCenturyAgeBandSex();
+        $result = self::lifeSpanRepository($tree)->deathsByCenturyAgeBandSex();
 
         // Centuries axis: only populated cohorts, chronological order.
         self::assertSame(['17th cent.', '19th cent.', '20th cent.'], $result->groups);
@@ -975,7 +954,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathsByCenturyAgeBandSexExcludesUnknownSexAndLiving(): void
     {
         $tree   = $this->importFixtureTree('population-pyramid.ged');
-        $result = $this->repository($tree)->deathsByCenturyAgeBandSex();
+        $result = self::lifeSpanRepository($tree)->deathsByCenturyAgeBandSex();
 
         $total = 0;
 
@@ -994,7 +973,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathsByCenturyAgeBandSexReturnsEmptyAxesWithoutDeaths(): void
     {
         $tree   = $this->importFixtureTree('empty-marriages.ged');
-        $result = $this->repository($tree)->deathsByCenturyAgeBandSex();
+        $result = self::lifeSpanRepository($tree)->deathsByCenturyAgeBandSex();
 
         self::assertSame([], $result->groups);
         self::assertSame([], $result->bands);
@@ -1012,7 +991,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function deathsByCenturyAgeBandSexBucketsAtBandBoundaries(): void
     {
         $tree   = $this->importFixtureTree('population-pyramid-bands.ged');
-        $result = $this->repository($tree)->deathsByCenturyAgeBandSex();
+        $result = self::lifeSpanRepository($tree)->deathsByCenturyAgeBandSex();
 
         self::assertSame(['20th cent.'], $result->groups);
 
@@ -1040,7 +1019,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthBinsBirthsByPeriodAndMonth(): void
     {
         $tree   = $this->importFixtureTree('event-heatmap.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         self::assertSame(['1900', '1925'], $result->rows);
 
@@ -1075,7 +1054,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthKeepsASameDayCrossCalendarBirthInOneBucket(): void
     {
         $tree   = $this->importFixtureTree('same-day-cross-calendar-birth.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         self::assertSame(['1900'], $result->rows);
 
@@ -1092,7 +1071,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthLeavesOutAMonthLessBirthOfAnotherCalendar(): void
     {
         $tree   = $this->importFixtureTree('month-less-hebrew-birth.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         self::assertSame(1, $this->matrixTotal($result->values));
     }
@@ -1107,7 +1086,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthKeepsInnerGapAsZeroRow(): void
     {
         $tree   = $this->importFixtureTree('event-heatmap-future.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         PayloadNarrowing::assertValueAt('1925', $result->rows, 1);
         PayloadNarrowing::assertValueAt(array_fill(0, 12, 0), $result->values, 1, '1925 period is an all-zero band');
@@ -1123,7 +1102,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthExcludesYearOnlyDates(): void
     {
         $tree       = $this->importFixtureTree('event-heatmap.ged');
-        $repository = $this->repository($tree);
+        $repository = self::lifeSpanRepository($tree);
 
         // The year-only 1922 birth falls in the 1900 period; excluded, that row
         // carries only the three dated births (two January, one July).
@@ -1151,7 +1130,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthIncludesBceDatesWithEraLabels(): void
     {
         $tree   = $this->importFixtureTree('event-heatmap-bce.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         self::assertSame(['100 BCE', '75 BCE'], $result->rows);
         self::assertSame(25, $result->periodYears, 'a tight span keeps the base period');
@@ -1174,7 +1153,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthWidensThePeriodForAWideSpan(): void
     {
         $tree   = $this->importFixtureTree('event-heatmap-wide.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         self::assertCount(11, $result->rows, 'eleven 50-year rows, not twenty-one 25-year rows');
         self::assertSame('1500', $result->rows[0]);
@@ -1198,7 +1177,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthKeepsBceAndCeApartAcrossYearZero(): void
     {
         $tree   = $this->importFixtureTree('event-heatmap-straddle.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         self::assertSame(['25 BCE', '0'], $result->rows);
         $bce25 = $result->values[0] ?? self::fail('Expected the 25-BCE period row');
@@ -1221,7 +1200,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthExcludesFarFutureRangeBound(): void
     {
         $tree   = $this->importFixtureTree('event-heatmap-future.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         // The matrix stays bounded: the 1900 through 1950 periods, not the 9000s.
         PayloadNarrowing::assertValueAt('1900', $result->rows, 0);
@@ -1249,7 +1228,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthCountsCrossPeriodRangeOnce(): void
     {
         $tree   = $this->importFixtureTree('heatmap-period-month-dedup.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('BIRT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('BIRT');
 
         self::assertSame(['1875', '1900'], $result->rows);
         $period1875 = $result->values[0] ?? self::fail('Expected the 1875 period row');
@@ -1269,7 +1248,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthBinsDeathsByPeriodAndMonth(): void
     {
         $tree   = $this->importFixtureTree('event-heatmap.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('DEAT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('DEAT');
 
         self::assertSame(['1950', '1975'], $result->rows);
 
@@ -1291,7 +1270,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function eventHeatmapByPeriodMonthReturnsEmptyAxesWithoutEvents(): void
     {
         $tree   = $this->importFixtureTree('empty-marriages.ged');
-        $result = $this->repository($tree)->eventHeatmapByPeriodMonth('DEAT');
+        $result = self::lifeSpanRepository($tree)->eventHeatmapByPeriodMonth('DEAT');
 
         self::assertSame([], $result->rows);
         self::assertSame([], $result->cols);
@@ -1313,7 +1292,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function perCenturyMetricsBucketBceBirthsIntoNegativeCenturies(): void
     {
         $tree       = $this->importFixtureTree('life-span-bce.ged');
-        $repository = $this->repository($tree);
+        $repository = self::lifeSpanRepository($tree);
         $bceCentury = -1;
         $bceLabel   = CenturyName::compactLabel($bceCentury);
 
@@ -1370,7 +1349,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function perCenturyMetricsOrderBceCohortsAheadOfCe(): void
     {
         $tree       = $this->importFixtureTree('life-span-bce-ce.ged');
-        $repository = $this->repository($tree);
+        $repository = self::lifeSpanRepository($tree);
 
         $distribution = $repository->deathAgeDistributionByCentury();
         self::assertSame([-1, 1], array_map(
@@ -1400,7 +1379,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function birthsByDecadeBucketsBceBirthsIntoNegativeDecades(): void
     {
         $tree       = $this->importFixtureTree('life-span-bce.ged');
-        $repository = $this->repository($tree);
+        $repository = self::lifeSpanRepository($tree);
 
         $byDecade = $repository->birthsByDecade();
         self::assertSame([-90, -80, -70, -60], array_keys($byDecade), 'Dense BCE decade range, oldest first');
@@ -1464,7 +1443,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         }
 
         $tree   = $this->importGedcomTree('lifespan-gap', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
-        $result = $this->repository($tree)->averageLifespanBySexAndCentury();
+        $result = self::lifeSpanRepository($tree)->averageLifespanBySexAndCentury();
 
         self::assertSame(['15th cent.', '16th cent.', '17th cent.', '18th cent.'], $result->categories);
 
@@ -1500,7 +1479,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         }
 
         $tree       = $this->importGedcomTree('lifespan-recorded-deaths', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
-        $repository = $this->repository($tree);
+        $repository = self::lifeSpanRepository($tree);
         $survival   = $repository->survivalFunctionByCentury();
         $mean       = $repository->averageLifespanBySexAndCentury();
 
@@ -1525,7 +1504,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function theCardsOfTheBirthAndDeathPairsReadThemOnlyOnce(): void
     {
         $tree       = $this->importFixtureTree('life-span.ged');
-        $repository = $this->repository($tree);
+        $repository = self::lifeSpanRepository($tree);
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
@@ -1542,11 +1521,11 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         self::assertGreaterThan(0, $afterFirst);
         self::assertSame($afterFirst, $afterAll);
-        self::assertSame($this->repository($tree)->ageAtDeathDistribution(), $distribution);
-        self::assertSame($this->repository($tree)->deathAgeDistributionByCentury(), $byCentury);
-        self::assertEquals($this->repository($tree)->survivalFunctionByCentury(), $survival);
-        self::assertEquals($this->repository($tree)->averageLifespanBySexAndCentury(), $mean);
-        self::assertEquals($this->repository($tree)->deathsByCenturyAgeBandSex(), $pyramid);
+        self::assertSame(self::lifeSpanRepository($tree)->ageAtDeathDistribution(), $distribution);
+        self::assertSame(self::lifeSpanRepository($tree)->deathAgeDistributionByCentury(), $byCentury);
+        self::assertEquals(self::lifeSpanRepository($tree)->survivalFunctionByCentury(), $survival);
+        self::assertEquals(self::lifeSpanRepository($tree)->averageLifespanBySexAndCentury(), $mean);
+        self::assertEquals(self::lifeSpanRepository($tree)->deathsByCenturyAgeBandSex(), $pyramid);
     }
 
     /**
@@ -1558,7 +1537,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function theSexCardsLeaveOutIndividualsWithoutARecordedSex(): void
     {
         $tree       = $this->importFixtureTree('life-span-unknown-sex.ged');
-        $repository = $this->repository($tree);
+        $repository = self::lifeSpanRepository($tree);
         $mean       = $repository->averageLifespanBySexAndCentury();
         $pyramid    = $repository->deathsByCenturyAgeBandSex();
 
@@ -1585,7 +1564,7 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         $tree = $this->importGedcomTree('dual-calendar-birth', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
 
-        $payload = $this->repository($tree)->averageLifespanBySexAndCentury();
+        $payload = self::lifeSpanRepository($tree)->averageLifespanBySexAndCentury();
 
         self::assertSame([CenturyName::compactLabel(20)], $payload->categories);
     }
