@@ -104,9 +104,10 @@ final class VisibleMarriageRepository
     }
 
     /**
-     * The children of every family that the viewer may see. The families are resolved
-     * for {@see couples()} as well, so a request that needs both asks for the children
-     * first and reads each family once.
+     * The children of the families that the viewer may see. A family whose children
+     * cannot be read because of a malformed record is missing from the list. The
+     * families are resolved for {@see couples()} as well, so a request that needs both
+     * asks for the children first and reads each family once.
      *
      * @return list<VisibleChildren>
      */
@@ -260,8 +261,8 @@ final class VisibleMarriageRepository
 
     /**
      * The dates and the children of one visible family. The visibility checks of the
-     * children read further relatives. When they meet a malformed record, the family
-     * gives no children and keeps its couple, as {@see couples()} alone does.
+     * children read further relatives. When they meet a malformed record, the children
+     * are null and the family keeps its couple, as {@see couples()} alone does.
      *
      * @param Family $family The family
      *

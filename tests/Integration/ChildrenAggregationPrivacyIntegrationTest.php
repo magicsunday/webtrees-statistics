@@ -215,7 +215,7 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     /**
      * The spelling of the pointers does not change what is counted.
      *
-     * @param array<string, string> $changes The text to replace by the text it replaces
+     * @param array<string, string> $changes The replacements by the text that they replace
      */
     #[Test]
     #[DataProvider('pointerProvider')]

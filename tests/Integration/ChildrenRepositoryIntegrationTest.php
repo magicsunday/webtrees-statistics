@@ -215,12 +215,11 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * Two children of one family may be born on the exact same julian day
-     * (twins), so both birth rows share the family's minimum `d_julianday1`.
-     * The card must count that family once in the shared month, not once per
-     * tied child. The Twins family's twins are both born 1 JUN 1900; the
-     * Control family's lone March child pins the tally so the assertions cannot
-     * pass by zeroing every month.
+     * Two children of one family may be born on the same day (twins). The card
+     * must count that family once in the shared month, not once per child. The
+     * twins of the Twins family are born on 1 JUN 1900. The lone March child of
+     * the Control family shows that the tally works, so the assertions cannot pass
+     * by zeroing every month.
      */
     #[Test]
     public function firstChildrenByMonthCountsSameDayTwinsOnce(): void
@@ -271,11 +270,10 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     /**
      * A non-Gregorian first birth must be bucketed by the Gregorian month it
      * actually fell in, not by its native calendar month. The Hebrew family's
-     * only child is born `1 TSH 5661` — Tishri (native `d_mon` = 1) of the
-     * Jewish year 5661, which is 24 September 1900 on the Gregorian scale, so
-     * the family belongs in September, not January. Reading the native `d_mon`
-     * would file it under January; the month must be converted through
-     * {@see GregorianDate} from the representative row's calendar and julian day.
+     * only child is born `1 TSH 5661`. Tishri is the first month of the Jewish
+     * year, and the day is 24 September 1900 on the Gregorian scale, so the family
+     * belongs in September, not January. {@see GregorianDate} converts the month
+     * from the calendar and the julian day of the birth.
      * The Control family's March birth pins a clean Gregorian single-child
      * family so the assertions cannot pass by zeroing every month.
      */
