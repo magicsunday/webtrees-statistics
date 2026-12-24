@@ -24,10 +24,9 @@ use function array_map;
 use function preg_match;
 
 /**
- * Integration tests for {@see FamilyRankingRepository} — the top-N largest
- * families and top-N grandchild rankings. `topLargestFamilies` rides on
- * `children.ged`; the grandchild ranking rides on `grandchild-families.ged`,
- * whose family layout is documented per test.
+ * Integration tests for {@see FamilyRankingRepository}, the rankings of the
+ * families and the holders of a record. Each test names the layout of the families
+ * that it needs.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0

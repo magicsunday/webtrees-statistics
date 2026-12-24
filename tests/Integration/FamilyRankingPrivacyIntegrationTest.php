@@ -19,7 +19,6 @@ use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleRanking;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 
@@ -33,8 +32,6 @@ use function str_replace;
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
  * @link    https://github.com/magicsunday/webtrees-statistics/
  */
-#[CoversClass(FamilyRankingRepository::class)]
-#[CoversClass(VisibleRanking::class)]
 final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
@@ -95,15 +92,15 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
-     * @param array<string, int> $bounds The number that each candidate has at most, by XREF
+     * @param array<string, int> $expected The number expected for each candidate, by XREF
      *
      * @return Collection<int, stdClass> The rows as the database returns them
      */
-    private static function rows(array $bounds): Collection
+    private static function rows(array $expected): Collection
     {
         $rows = new Collection();
 
-        foreach ($bounds as $xref => $most) {
+        foreach ($expected as $xref => $most) {
             $row       = new stdClass();
             $row->xref = $xref;
             $row->most = $most;
@@ -245,9 +242,7 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
 
     /**
      * The number is the one that webtrees shows for the family, so the largest
-     * visible recorded number counts when it exceeds the children in the tree. A
-     * second recorded number is not in the tables, so it counts only for a family
-     * that the search reaches.
+     * visible recorded number counts when it exceeds the children in the tree.
      */
     #[Test]
     public function theRecordedNumberCountsAsInWebtrees(): void
