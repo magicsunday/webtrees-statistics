@@ -28,7 +28,7 @@ final readonly class VisibleChildren
      * @param int             $count      The number of visible children or the first visible recorded number, whichever is larger
      * @param EventDate|null  $wedding    The earliest wedding of the couple
      * @param EventDate|null  $firstBirth The earliest birth with a month among the children
-     * @param list<EventDate> $births     The earliest birth with a day of each child, with the XREF of the child as its id
+     * @param list<EventDate> $births     The earliest birth with a day of each child, with the XREF of the child as its id, without a child whose link names no birth family
      */
     public function __construct(
         public string $family,

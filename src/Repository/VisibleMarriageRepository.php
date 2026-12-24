@@ -30,6 +30,7 @@ use MagicSunday\Webtrees\Statistic\Model\Marriage\VisiblePartner;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\EventDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\EventDateSet;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
@@ -311,7 +312,10 @@ final class VisibleMarriageRepository
 
             $dated[] = $withMonth;
 
-            if ($birth instanceof EventDate) {
+            if (
+                ($birth instanceof EventDate)
+                && !NonBirthLinks::excludes($child, $family->xref())
+            ) {
                 $births[] = $birth;
             }
         }

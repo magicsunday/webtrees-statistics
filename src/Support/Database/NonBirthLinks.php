@@ -20,6 +20,7 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
+use function array_keys;
 use function array_slice;
 use function explode;
 use function mb_strtolower;
@@ -41,7 +42,8 @@ use function strstr;
  * not disproven. A birth event names a birth family, any other event does not. A
  * statement that webtrees hides from the viewer changes nothing, because a number
  * on a card would give it away. The container hands one instance to every
- * repository that receives it.
+ * repository that receives it. {@see excludes()} answers for the record of one
+ * child instead.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -82,7 +84,7 @@ final class NonBirthLinks
 
             foreach (TreeScope::individualGedcomRows($this->tree, ["%\n2 PEDI %", "%\n2 STAT %", "%\n2 FAMC @%"]) as $row) {
                 $child    = RowCast::string($row, 'xref');
-                $families = $this->nonBirthFamilies($child, RowCast::string($row, 'gedcom'));
+                $families = self::nonBirthFamilies($this->tree, $child, RowCast::string($row, 'gedcom'));
 
                 if ($families !== []) {
                     $this->links[$child] = $families;
@@ -104,13 +106,25 @@ final class NonBirthLinks
      */
     public function contains(string $child, string $family): bool
     {
-        foreach ($this->links()[$child] ?? [] as $named => $excluded) {
-            if (strcasecmp((string) $named, $family) === 0) {
-                return $excluded;
-            }
-        }
+        return self::names($this->links()[$child] ?? [], $family);
+    }
 
-        return false;
+    /**
+     * Whether the record of the child, as the viewer sees it, names the family
+     * without a birth link. A change that awaits approval counts for a viewer who
+     * sees it, unlike in {@see links()}.
+     *
+     * @param Individual $child  The child
+     * @param string     $family The XREF of the family
+     *
+     * @return bool True when the link does not count
+     */
+    public static function excludes(Individual $child, string $family): bool
+    {
+        return self::names(
+            self::nonBirthFamilies($child->tree(), $child->xref(), $child->gedcom()),
+            $family,
+        );
     }
 
     /**
@@ -159,17 +173,37 @@ final class NonBirthLinks
     }
 
     /**
+     * Whether a set of families holds the one with the XREF, in any letter case.
+     *
+     * @param array<array-key, true> $families The set of XREFs
+     * @param string                 $family   The XREF to look for
+     *
+     * @return bool True when the set holds it
+     */
+    private static function names(array $families, string $family): bool
+    {
+        foreach (array_keys($families) as $named) {
+            if (strcasecmp((string) $named, $family) === 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The families that a child names without a birth link, as far as the viewer
      * may see the statement.
      *
+     * @param Tree   $tree   The tree of the child
      * @param string $child  The XREF of the child
      * @param string $gedcom The record text of the child
      *
      * @return array<array-key, true>
      */
-    private function nonBirthFamilies(string $child, string $gedcom): array
+    private static function nonBirthFamilies(Tree $tree, string $child, string $gedcom): array
     {
-        $record   = new Individual($child, '', null, $this->tree);
+        $record   = new Individual($child, '', null, $tree);
         $birth    = [];
         $nonBirth = [];
 
@@ -199,7 +233,7 @@ final class NonBirthLinks
             if (
                 self::isAnyVisible($facts)
                 && !self::isAnyVisible($birth[mb_strtolower((string) $family)] ?? [])
-                && $this->showsFamily((string) $family)
+                && self::showsFamily($tree, (string) $family)
             ) {
                 $excluded[$family] = true;
             }
@@ -209,7 +243,7 @@ final class NonBirthLinks
         // link to leave out.
         if (
             ($excluded === [])
-            || (Registry::individualFactory()->make($child, $this->tree, $gedcom)?->canShow() !== true)
+            || (Registry::individualFactory()->make($child, $tree, $gedcom)?->canShow() !== true)
         ) {
             return [];
         }
@@ -246,13 +280,14 @@ final class NonBirthLinks
      * does so for a hidden family as well when the tree shows private
      * relationships.
      *
+     * @param Tree   $tree   The tree of the family
      * @param string $family The XREF of the family
      *
      * @return bool True when the relation is shown
      */
-    private function showsFamily(string $family): bool
+    private static function showsFamily(Tree $tree, string $family): bool
     {
-        return ($this->tree->getPreference('SHOW_PRIVATE_RELATIONSHIPS') === '1')
-            || (Registry::familyFactory()->make($family, $this->tree)?->canShow() === true);
+        return ($tree->getPreference('SHOW_PRIVATE_RELATIONSHIPS') === '1')
+            || (Registry::familyFactory()->make($family, $tree)?->canShow() === true);
     }
 }

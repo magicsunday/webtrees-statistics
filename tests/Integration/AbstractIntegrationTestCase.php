@@ -690,7 +690,7 @@ abstract class AbstractIntegrationTestCase extends TestCase
      */
     final protected static function childrenRepository(Tree $tree): ChildrenRepository
     {
-        return new ChildrenRepository(new VisibleMarriageRepository($tree), new NonBirthLinks($tree));
+        return new ChildrenRepository(new VisibleMarriageRepository($tree));
     }
 
     /**

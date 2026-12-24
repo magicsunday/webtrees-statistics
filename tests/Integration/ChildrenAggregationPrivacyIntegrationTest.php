@@ -318,6 +318,42 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     }
 
     /**
+     * A person whom an editor adds to the family as an adopted child is no sibling for
+     * the editor while the change awaits approval, and unknown to a visitor.
+     */
+    #[Test]
+    public function aPendingAdoptedChildIsNoSibling(): void
+    {
+        $gedcom = str_replace("1 CHIL @B0@\n", '', self::families([[]]), $replaced);
+
+        self::assertSame(1, $replaced, 'precondition: the family names one child');
+
+        $tree = $this->importGedcomTree('children-pending-adoption', $gedcom);
+
+        preg_match('/^0 @F0@ .*?(?=\n0 )/ms', $gedcom, $match);
+
+        $family = $match[0] ?? self::fail('The family does not exist.');
+        $child  = "0 @N0@ INDI\n1 NAME Nora /Test/\n1 SEX F\n1 BIRT\n2 DATE 10 APR 1834\n1 DEAT\n2 DATE 1890\n1 FAMC @F0@";
+
+        $this->addPendingChange($tree, 'F0', $family, $family . "\n1 CHIL @N0@");
+        $this->addPendingChange($tree, 'N0', '', $child . "\n2 PEDI adopted");
+
+        self::assertSame(['2' => 1], self::sizes($tree));
+        self::assertSame(0, $this->counts($tree)['three years apart'] ?? null);
+
+        // The control is the same change with a birth link.
+        $control = $this->importGedcomTree('children-pending-birth-link', $gedcom);
+
+        $this->addPendingChange($control, 'F0', $family, $family . "\n1 CHIL @N0@");
+        $this->addPendingChange($control, 'N0', '', $child);
+
+        self::assertSame(1, $this->counts($control)['three years apart'] ?? null);
+
+        Auth::logout();
+        self::assertSame(['1' => 1], self::sizes($tree));
+    }
+
+    /**
      * What a pending change removes does not count for a viewer who sees the change.
      * A family whose whole record awaits deletion keeps its numbers until the change
      * is approved.
