@@ -16,8 +16,8 @@ namespace MagicSunday\Webtrees\Statistic\Model\Family;
  * the year, the total number of those siblings summed across every qualifying
  * family that year, and how many families contributed — so a year driven by a
  * single large family reads differently from one where several families lost
- * children at once. A plain aggregate value object; it names no individual and
- * no family, so it exposes nothing webtrees' privacy filtering would withhold.
+ * children at once. A plain aggregate value object. The caller counts only what
+ * the viewer may see.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0

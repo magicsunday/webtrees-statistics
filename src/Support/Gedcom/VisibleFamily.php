@@ -20,6 +20,7 @@ use Fisharebest\Webtrees\GedcomRecord;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
+use InvalidArgumentException;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 
@@ -149,7 +150,11 @@ final readonly class VisibleFamily
         );
 
         foreach ($rows as $row) {
-            $mapper($row);
+            try {
+                $mapper($row);
+            } catch (InvalidArgumentException) {
+                // The host builds the members with the family, so collect() leaves it out.
+            }
         }
     }
 
@@ -174,7 +179,9 @@ final readonly class VisibleFamily
      * families are read and resolved in blocks of {@see CHUNK_SIZE}, each with its
      * members read together, see {@see preloadMembers()}, and in the record cache
      * that {@see withinScope()} chooses. The lookup checks the links itself and
-     * returns null for a family that gives no value.
+     * returns null for a family that gives no value. The host reads relatives for
+     * the visibility checks, so a family gives no value either when its own text or
+     * the one of a record that these checks need is malformed.
      *
      * @template T
      *
@@ -203,13 +210,12 @@ final readonly class VisibleFamily
                     $values = [];
 
                     foreach ($chunk as $xref) {
-                        $family = self::find($tree, $xref, $gedcoms[$xref] ?? '');
-
-                        if (!$family instanceof Family) {
+                        try {
+                            $family = self::find($tree, $xref, $gedcoms[$xref] ?? '');
+                            $value  = ($family instanceof Family) ? $lookup($family) : null;
+                        } catch (InvalidArgumentException) {
                             continue;
                         }
-
-                        $value = $lookup($family);
 
                         if ($value !== null) {
                             $values[] = $value;
@@ -236,13 +242,83 @@ final readonly class VisibleFamily
      */
     public static function showsSpouse(Family $family, string $tag, string $xref): bool
     {
-        if (!self::showsLink($family, $tag, $xref)) {
+        return self::showsRelation($family, $tag, $xref, 'FAMS');
+    }
+
+    /**
+     * Whether the viewer may see a person as a child of a family. Neither the child
+     * link of the family nor the family link of the person is restricted, and the
+     * viewer may see at least one statement that names the relation. An adoption or
+     * a birth can name the family as well, and it can be the only one that does.
+     *
+     * @param Family $family The family
+     * @param string $xref   The XREF of the child
+     *
+     * @return bool True when no restriction hides the relation and a visible
+     *              statement names it
+     */
+    public static function showsChild(Family $family, string $xref): bool
+    {
+        if (!self::showsRelation($family, 'CHIL', $xref, 'FAMC')) {
+            return false;
+        }
+
+        if (self::statesLink($family, 'CHIL', $xref)) {
+            return true;
+        }
+
+        $individual = Registry::individualFactory()->make($xref, $family->tree());
+
+        return ($individual instanceof Individual) && self::statesLink($individual, 'FAMC', $family->xref());
+    }
+
+    /**
+     * Whether a fact that the viewer may see links one record to another, with its
+     * own value or on the level below, as an adoption names its family.
+     *
+     * @param GedcomRecord $record The record that holds the link
+     * @param string       $tag    The tag of the link
+     * @param string       $target The XREF the link points at
+     *
+     * @return bool True when a visible fact holds the link
+     */
+    private static function statesLink(GedcomRecord $record, string $tag, string $target): bool
+    {
+        $pointer = '/^[12] ' . $tag . ' @' . preg_quote($target, '/') . '@/mi';
+
+        foreach ($record->facts() as $fact) {
+            if (preg_match($pointer, $fact->gedcom()) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether neither side of the relation between a family and a person is
+     * restricted.
+     *
+     * @param Family $family    The family
+     * @param string $memberTag The tag of the link in the family record
+     * @param string $xref      The XREF of the person
+     * @param string $familyTag The tag of the link in the record of the person
+     *
+     * @return bool True when no restriction hides the relation
+     */
+    private static function showsRelation(
+        Family $family,
+        string $memberTag,
+        string $xref,
+        string $familyTag,
+    ): bool {
+        if (!self::showsLink($family, $memberTag, $xref)) {
             return false;
         }
 
         $individual = Registry::individualFactory()->make($xref, $family->tree());
 
-        return (!$individual instanceof Individual) || self::showsLink($individual, 'FAMS', $family->xref());
+        return (!$individual instanceof Individual) || self::showsLink($individual, $familyTag, $family->xref());
     }
 
     /**

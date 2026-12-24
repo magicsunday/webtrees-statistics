@@ -48,6 +48,8 @@ use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleGedcomRow;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\HistoricalEventCatalog;
 use MagicSunday\Webtrees\Statistic\Support\Locale\MonthName;
@@ -184,10 +186,12 @@ final class LifeSpanRepository
     private ?array $livingBirthDays = null;
 
     /**
-     * @param Tree           $tree        The tree the statistics are computed for
-     * @param StatisticsData $data        Core accessor that already exposes the queries we need
-     * @param IsoCountryMap  $isoMap      Resolves death-place strings to ISO-3166-1 alpha-2 country codes
-     * @param DatedEvents    $datedEvents The dated events of the tree, read once per request
+     * @param Tree              $tree              The tree the statistics are computed for
+     * @param StatisticsData    $data              Core accessor that already exposes the queries we need
+     * @param IsoCountryMap     $isoMap            Resolves death-place strings to ISO-3166-1 alpha-2 country codes
+     * @param DatedEvents       $datedEvents       The dated events of the tree, read once per request
+     * @param LivingIds         $livingIds         The living individuals of the tree, read once per request
+     * @param VisibleDeathYears $visibleDeathYears The death years that the viewer may see, read once per request
      */
     public function __construct(
         private readonly Tree $tree,
@@ -195,6 +199,7 @@ final class LifeSpanRepository
         private readonly IsoCountryMap $isoMap,
         private readonly DatedEvents $datedEvents,
         private readonly LivingIds $livingIds,
+        private readonly VisibleDeathYears $visibleDeathYears,
     ) {
     }
 
@@ -272,9 +277,9 @@ final class LifeSpanRepository
     /**
      * Years whose recorded death count stands out against the surrounding
      * baseline — the statistical fingerprint of an epidemic, war or famine
-     * year. Each person counts for one year of death, a Julian year as it is
-     * written, a date in another calendar for its Gregorian year and an imprecise
-     * date for the year of its lower bound. Then
+     * year. Each person whose death the viewer may see counts for one year, a
+     * Julian year as it is written, a date in another calendar for its Gregorian
+     * year and an imprecise date for the year of its lower bound. Then
      * {@see MortalityAnomalies::detect()} compares each year against its
      * rolling 11-year window: the window median is the expected baseline, and a
      * year is flagged when its standard score reaches `$zScoreThreshold`. Only
@@ -298,7 +303,7 @@ final class LifeSpanRepository
     {
         // One entry per person, so an imprecise date or a date in two calendars
         // counts for one year.
-        $deathYears = $this->datedEvents->commonEraYears('DEAT');
+        $deathYears = $this->visibleDeathYears->all();
         $detected   = MortalityAnomalies::detect(array_count_values($deathYears), $zScoreThreshold, $topN);
         $flagged    = array_fill_keys(array_column($detected, 'year'), true);
 
@@ -331,9 +336,9 @@ final class LifeSpanRepository
      * The ISO-3166-1 alpha-2 countries in which the given people died, by the
      * year of their death. A country needs at least {@see MIN_DEATHS_PER_COUNTRY}
      * people of one year whose death place resolves to it. Death places are read
-     * from each individual's GEDCOM (the `dates` table does not carry the place)
-     * and resolved via {@see IsoCountryMap::resolveFromPlace()}. Years with no
-     * qualifying country are omitted.
+     * from the facts that the viewer may see (the `dates` table does not carry the
+     * place) and resolved via {@see IsoCountryMap::resolveFromPlace()}. Years with
+     * no qualifying country are omitted.
      *
      * Resolution relies on the death place carrying a recognisable country
      * segment ("…, Germany"). A place recorded as bare "City, State" without a
@@ -352,7 +357,8 @@ final class LifeSpanRepository
         $deaths = [];
 
         foreach ($deathYears as $xref => $year) {
-            $place = GedcomScanner::extractEventPlace($gedcoms[$xref] ?? '', 'DEAT');
+            $visible = VisibleGedcomRow::text($this->tree, (string) $xref, $gedcoms[$xref] ?? '', ['DEAT']);
+            $place   = GedcomScanner::extractEventPlace($visible, 'DEAT');
 
             if ($place === null) {
                 continue;

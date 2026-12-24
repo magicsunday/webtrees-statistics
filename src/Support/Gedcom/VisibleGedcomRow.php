@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Support\Gedcom;
 
+use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use InvalidArgumentException;
@@ -96,27 +97,40 @@ final readonly class VisibleGedcomRow
             return $header;
         }
 
-        try {
-            $individual = Registry::individualFactory()->new($xref, $gedcom, null, $tree);
+        $visible = $header;
 
-            $visible = $header;
+        foreach (self::facts($tree, $xref, $gedcom, $tags) as $fact) {
+            $factGedcom = $fact->gedcom();
 
-            foreach ($individual->facts($tags) as $fact) {
-                $factGedcom = $fact->gedcom();
-
-                // A tag can occur as a pointer and with an inline value, so the
-                // pointer facts are dropped per fact and not per tag.
-                if (self::hasPointerValue($factGedcom)) {
-                    continue;
-                }
-
-                $visible .= "\n" . $factGedcom;
+            // A tag can occur as a pointer and with an inline value, so the
+            // pointer facts are dropped per fact and not per tag.
+            if (self::hasPointerValue($factGedcom)) {
+                continue;
             }
-        } catch (InvalidArgumentException) {
-            return $header;
+
+            $visible .= "\n" . $factGedcom;
         }
 
         return $visible;
+    }
+
+    /**
+     * The facts of one individual row that the current viewer may see.
+     *
+     * @param Tree         $tree   The tree the individual belongs to
+     * @param string       $xref   The individual's XREF
+     * @param string       $gedcom The raw `i_gedcom` text of the row
+     * @param list<string> $tags   The level-1 tags to read, an empty list reads every fact
+     *
+     * @return iterable<Fact> The facts, none when the host rejects the row
+     */
+    public static function facts(Tree $tree, string $xref, string $gedcom, array $tags): iterable
+    {
+        try {
+            return Registry::individualFactory()->new($xref, $gedcom, null, $tree)->facts($tags);
+        } catch (InvalidArgumentException) {
+            return [];
+        }
     }
 
     /**
