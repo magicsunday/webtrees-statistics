@@ -22,6 +22,7 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 
 use function array_slice;
 use function explode;
+use function mb_strtolower;
 use function preg_match_all;
 use function sprintf;
 use function str_contains;
@@ -69,7 +70,8 @@ final class NonBirthLinks
      *
      * Only the records with a pedigree, a status or a family below an event are
      * loaded. A child that names the same family twice keeps it when one of the
-     * two links counts and the viewer may see it.
+     * two links counts and the viewer may see it, in whatever letter case it writes
+     * them.
      *
      * @return array<array-key, array<array-key, true>> The families that do not count, keyed by child
      */
@@ -184,7 +186,7 @@ final class NonBirthLinks
 
             foreach (self::families($fact) as $family) {
                 if ($isBirth) {
-                    $birth[$family][] = $fact;
+                    $birth[mb_strtolower($family)][] = $fact;
                 } else {
                     $nonBirth[$family][] = $fact;
                 }
@@ -196,7 +198,7 @@ final class NonBirthLinks
         foreach ($nonBirth as $family => $facts) {
             if (
                 self::isAnyVisible($facts)
-                && !self::isAnyVisible($birth[$family] ?? [])
+                && !self::isAnyVisible($birth[mb_strtolower((string) $family)] ?? [])
                 && $this->showsFamily((string) $family)
             ) {
                 $excluded[$family] = true;
