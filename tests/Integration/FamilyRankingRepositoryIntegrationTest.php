@@ -148,9 +148,7 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     /**
      * The `$limit` caps the result to the highest-ranked families. With the
      * fixture's three qualifying families ranked 6 / 5 / 1, a limit of two keeps
-     * G2 and G1 (the two highest by grandchild count) and drops G3 — proving the
-     * cap is applied after the descending COUNT order, not in XREF order (which
-     * would wrongly keep G1, G2).
+     * G2 and G1 (the two highest by grandchild count) and drops G3.
      */
     #[Test]
     public function topGrandchildFamiliesRespectsTheLimit(): void
@@ -229,5 +227,64 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
 
         self::assertTrue(Registry::familyFactory()->make('GP', $tree)?->canShow(), 'precondition: the grandparents stay visible');
         self::assertSame([], $this->repository($tree)->topGrandchildFamilies(1));
+    }
+
+    /**
+     * The search ends at the first family below the last place, so the families have
+     * to come with the highest number first. Here a family with fewer grandchildren
+     * stands between the first one and the winner in XREF order.
+     */
+    #[Test]
+    public function topGrandchildFamiliesFindsTheWinnerBehindASmallerFamily(): void
+    {
+        $records = '';
+
+        foreach (['1' => 2, '2' => 1, '3' => 3] as $number => $grandchildren) {
+            $children = '';
+
+            for ($child = 1; $child <= $grandchildren; ++$child) {
+                $xref = 'K' . $number . $child;
+                $children .= '1 CHIL @' . $xref . "@\n";
+                $records  .= '0 @' . $xref . "@ INDI\n1 FAMC @M" . $number . "@\n";
+            }
+
+            $records .= '0 @C' . $number . "@ INDI\n1 FAMC @G" . $number . "@\n1 FAMS @M" . $number . "@\n"
+                . '0 @G' . $number . "@ FAM\n1 CHIL @C" . $number . "@\n"
+                . '0 @M' . $number . "@ FAM\n1 HUSB @C" . $number . "@\n" . $children;
+        }
+
+        $tree   = $this->importGedcomTree('grandchild-order', "0 HEAD\n1 CHAR UTF-8\n" . $records . "0 TRLR\n");
+        $result = $this->repository($tree)->topGrandchildFamilies(1);
+
+        self::assertCount(1, $result);
+        self::assertSame('G3', $result[0]->xref);
+        self::assertSame(3, $result[0]->value);
+    }
+
+    /**
+     * The person with the most children has them in two families that are smaller
+     * than the largest one, and a person with fewer children stands in front of the
+     * holder in XREF order.
+     */
+    #[Test]
+    public function mostChildrenPerPersonAddsTheFamiliesOfAPerson(): void
+    {
+        $tree = $this->importGedcomTree(
+            'most-children-sum',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @P1@ INDI\n1 FAMS @F1@\n"
+            . "0 @P2@ INDI\n1 FAMS @F2@\n"
+            . "0 @P3@ INDI\n1 FAMS @F3@\n1 FAMS @F4@\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 NCHI 3\n"
+            . "0 @F2@ FAM\n1 HUSB @P2@\n1 NCHI 1\n"
+            . "0 @F3@ FAM\n1 HUSB @P3@\n1 NCHI 2\n"
+            . "0 @F4@ FAM\n1 HUSB @P3@\n1 NCHI 2\n"
+            . "0 TRLR\n",
+        );
+
+        $holder = $this->repository($tree)->mostChildrenPerPersonRecord();
+
+        self::assertSame('P3', $holder?->individual->xref());
+        self::assertSame(4, $holder->count);
     }
 }
