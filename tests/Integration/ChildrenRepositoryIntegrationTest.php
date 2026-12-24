@@ -663,6 +663,38 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * An adopted child born on the birthday of a child of the family makes no twins,
+     * and it does not raise the number of children that the rate is a share of.
+     */
+    #[Test]
+    public function multipleBirthRateByCenturyLeavesOutAnAdoptedChild(): void
+    {
+        $records = [];
+
+        for ($index = 0; $index < 197; ++$index) {
+            $day       = 1 + ($index % 27);
+            $records[] = "0 @C{$index}@ INDI\n1 BIRT\n2 DATE {$day} MAR 1950\n1 FAMC @F{$index}@\n";
+            $records[] = "0 @F{$index}@ FAM\n1 CHIL @C{$index}@\n";
+        }
+
+        $records[] = "0 @TA@ INDI\n1 BIRT\n2 DATE 5 JUN 1950\n1 FAMC @FA@\n";
+        $records[] = "0 @TB@ INDI\n1 BIRT\n2 DATE 5 JUN 1950\n1 FAMC @FA@\n";
+        $records[] = "0 @FA@ FAM\n1 CHIL @TA@\n1 CHIL @TB@\n";
+        $records[] = "0 @TC@ INDI\n1 BIRT\n2 DATE 9 JUL 1950\n1 FAMC @FB@\n";
+        $records[] = "0 @TD@ INDI\n1 BIRT\n2 DATE 9 JUL 1950\n1 FAMC @FB@\n2 PEDI adopted\n";
+        $records[] = "0 @FB@ FAM\n1 CHIL @TC@\n1 CHIL @TD@\n";
+
+        $tree   = $this->importGedcomTree('multi-birth-adopted', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
+
+        $twins = PayloadNarrowing::firstSeries($result);
+
+        self::assertSame(['20th cent.'], $result->categories);
+        self::assertSame([1.0], $twins->values, 'two children of 200');
+        self::assertStringContainsString('1 twin set', $twins->tooltips[0] ?? '');
+    }
+
+    /**
      * A twin pair born either side of a century boundary puts each child into
      * the century of its own birth, the bucket of the denominator, so the rate
      * of neither century can exceed the share of the children it describes.
