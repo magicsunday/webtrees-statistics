@@ -305,6 +305,29 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     }
 
     /**
+     * The month of the first birth is the one of the oldest child, also when the
+     * link of that child names no birth family.
+     */
+    #[Test]
+    public function anAdoptedFirstChildGivesTheMonthOfTheFirstBirth(): void
+    {
+        $gedcom = str_replace(
+            "1 FAMC @F0@\n0 @B0@ INDI\n",
+            "1 FAMC @F0@\n2 PEDI adopted\n0 @B0@ INDI\n",
+            self::families([[]]),
+            $replaced
+        );
+
+        self::assertSame(1, $replaced, 'precondition: the first child names the family');
+
+        $counts = $this->counts($this->importGedcomTree('children-adopted-first', $gedcom));
+
+        self::assertSame(1, $counts['first child born in March'] ?? null);
+        self::assertSame(0, $counts['first child born in April'] ?? null);
+        self::assertSame(0, $counts['three years apart'] ?? null);
+    }
+
+    /**
      * The spellings of the link beside the record `F0` of the family.
      *
      * @return array<string, array{string}> The pointer to the family

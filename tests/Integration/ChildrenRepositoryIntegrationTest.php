@@ -690,7 +690,8 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $twins = PayloadNarrowing::firstSeries($result);
 
         self::assertSame(['20th cent.'], $result->categories);
-        self::assertSame([1.0], $twins->values, 'two children of 200');
+        self::assertSame([1.0], $twins->values);
+        self::assertStringContainsString('2 of 200 children', $twins->tooltips[0] ?? '');
         self::assertStringContainsString('1 twin set', $twins->tooltips[0] ?? '');
     }
 
