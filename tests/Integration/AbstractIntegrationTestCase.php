@@ -30,6 +30,7 @@ use Fisharebest\Webtrees\Session;
 use Fisharebest\Webtrees\Site;
 use Fisharebest\Webtrees\StatisticsData;
 use Fisharebest\Webtrees\Tree;
+use Fisharebest\Webtrees\User;
 use Fisharebest\Webtrees\View;
 use Fisharebest\Webtrees\Webtrees;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -145,8 +146,7 @@ abstract class AbstractIntegrationTestCase extends TestCase
         // n_givn = "Private". Log in as an admin so the import path sees
         // the real names — production trees run the same code path for
         // their own admin during import.
-        $userService = new UserService();
-        $admin       = $userService->create('admin', 'Admin', 'admin@example.test', 'secret');
+        $admin = self::createUser('admin', 'Admin');
         $admin->setPreference(UserInterface::PREF_IS_ADMINISTRATOR, '1');
         Auth::login($admin);
     }
@@ -609,7 +609,7 @@ abstract class AbstractIntegrationTestCase extends TestCase
      */
     final protected function loginAsMember(Tree $tree): void
     {
-        $member = (new UserService())->create('member', 'Member', 'member@example.test', 'secret');
+        $member = self::createUser('member', 'Member');
         $tree->setUserPreference($member, UserInterface::PREF_TREE_ROLE, UserInterface::ROLE_MEMBER);
         Auth::login($member);
     }
@@ -622,7 +622,7 @@ abstract class AbstractIntegrationTestCase extends TestCase
      */
     final protected function loginAsEditor(Tree $tree): void
     {
-        $editor = (new UserService())->create('editor', 'Editor', 'editor@example.test', 'secret');
+        $editor = self::createUser('editor', 'Editor');
         $tree->setUserPreference($editor, UserInterface::PREF_TREE_ROLE, UserInterface::ROLE_EDITOR);
         Auth::login($editor);
     }
@@ -637,6 +637,29 @@ abstract class AbstractIntegrationTestCase extends TestCase
     final protected static function statisticsData(Tree $tree): StatisticsData
     {
         return new StatisticsData($tree, new UserService());
+    }
+
+    /**
+     * Create a user without a usable password. The tests log a user in directly, and
+     * the password hash of the host is slow on purpose, which every test would pay for.
+     *
+     * @param string $name     The login name
+     * @param string $realName The real name
+     *
+     * @return User The user
+     */
+    private static function createUser(string $name, string $realName): User
+    {
+        $email = $name . '@example.test';
+
+        DB::table('user')->insert([
+            'user_name' => $name,
+            'real_name' => $realName,
+            'email'     => $email,
+            'password'  => '',
+        ]);
+
+        return new User(DB::lastInsertId(), $name, $realName, $email);
     }
 
     /**
