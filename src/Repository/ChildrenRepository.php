@@ -701,16 +701,17 @@ final readonly class ChildrenRepository
     }
 
     /**
-     * Distribution of gaps (in years) between consecutive siblings across every
-     * family. Within each family the children are sorted by BIRT julian-day;
-     * consecutive pairs contribute one positive gap each. Families with < 2
-     * dated children contribute nothing.
+     * Distribution of gaps (in years) between consecutive siblings of the families
+     * in {@see VisibleMarriageRepository::children()}. Within each family the
+     * children are sorted by the julian day of the birth, and each consecutive pair
+     * contributes one gap, which is zero for siblings born less than a year apart.
+     * Families with fewer than two such births contribute nothing.
      *
-     * A child whose birth names no day is left out. The host gives such a date a
-     * default julian day, and two births of the same year alone would read as a gap
-     * of zero years. A range that names its days counts with its lower bound. When a
-     * child between two others is left out, the gap runs between its neighbors and is
-     * larger than the real one.
+     * A child whose link names no birth family is no sibling and is left out. A
+     * child whose birth names no day is left out as well, and the gap then runs
+     * between its neighbors. The host gives such a date a default julian day, and
+     * two births of the same year alone would read as a gap of zero years. A range
+     * that names its days counts with its lower bound.
      *
      * @return array<string, int>
      */

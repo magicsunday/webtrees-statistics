@@ -106,9 +106,10 @@ final class VisibleMarriageRepository
 
     /**
      * The children of the families that the viewer may see. A family whose children
-     * cannot be read because of a malformed record is missing from the list. The
-     * families are resolved for {@see couples()} as well, so a request that needs both
-     * asks for the children first and reads each family once.
+     * cannot be read because of a malformed record is missing from the list, and so
+     * is a family that only a change awaiting approval adds. The families are
+     * resolved for {@see couples()} as well, so a request that needs both asks for
+     * the children first and reads each family once.
      *
      * @return list<VisibleChildren>
      */
