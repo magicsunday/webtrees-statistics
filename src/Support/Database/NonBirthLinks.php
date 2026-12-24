@@ -26,6 +26,7 @@ use function preg_match_all;
 use function sprintf;
 use function str_contains;
 use function str_starts_with;
+use function strcasecmp;
 use function strstr;
 
 /**
@@ -91,7 +92,8 @@ final class NonBirthLinks
     }
 
     /**
-     * Whether the link of the child to the family does not name a birth family.
+     * Whether the link of the child to the family does not name a birth family. The
+     * child may write the pointer in another letter case than the record of the family.
      *
      * @param string $child  The XREF of the child
      * @param string $family The XREF of the family
@@ -100,7 +102,13 @@ final class NonBirthLinks
      */
     public function contains(string $child, string $family): bool
     {
-        return isset($this->links()[$child][$family]);
+        foreach ($this->links()[$child] ?? [] as $named => $excluded) {
+            if (strcasecmp((string) $named, $family) === 0) {
+                return $excluded;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -280,6 +280,44 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     }
 
     /**
+     * A child that its own link names as adopted is a child of the family and no
+     * sibling, in whatever letter case the link is written.
+     *
+     * @param string $pointer The pointer to the family as the child writes it
+     */
+    #[Test]
+    #[DataProvider('familyPointerProvider')]
+    public function anAdoptedChildIsNoSibling(string $pointer): void
+    {
+        $gedcom = str_replace(
+            "1 FAMC @F0@\n0 @F0@ FAM\n",
+            "1 FAMC {$pointer}\n2 PEDI adopted\n0 @F0@ FAM\n",
+            self::families([[]]),
+            $replaced
+        );
+
+        self::assertSame(1, $replaced, 'precondition: the second child names the family');
+
+        $tree = $this->importGedcomTree('children-adopted', $gedcom);
+
+        self::assertSame(['2' => 1], self::sizes($tree));
+        self::assertSame(0, $this->counts($tree)['three years apart'] ?? null);
+    }
+
+    /**
+     * The spellings of the link beside the record `F0` of the family.
+     *
+     * @return array<string, array{string}> The pointer to the family
+     */
+    public static function familyPointerProvider(): array
+    {
+        return [
+            'as the record'     => ['@F0@'],
+            'other letter case' => ['@f0@'],
+        ];
+    }
+
+    /**
      * What a pending change removes does not count for a viewer who sees the change.
      * A family whose whole record awaits deletion keeps its numbers until the change
      * is approved.
