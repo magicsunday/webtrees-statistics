@@ -763,14 +763,14 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * The multiple-birth rate and the sibling age gaps read the dated children
-     * of the tree once between them. The second card after the first costs no
-     * query, and both cards give on a shared repository what they give on a
-     * repository of their own. In this fixture, F1's children were born in
+     * The multiple-birth rate and the sibling age gaps read the families of the
+     * tree once between them. The second card after the first costs no query, and
+     * both cards give on a shared repository what they give on a repository of
+     * their own. In this fixture, F1's children were born in
      * 1900, 1902 and 1905, giving one two-year gap and one three-year gap.
      */
     #[Test]
-    public function theTwoCardsReadTheDatedChildrenOnlyOnce(): void
+    public function theTwoCardsReadTheFamiliesOnlyOnce(): void
     {
         $tree       = $this->importFixtureTree('children.ged');
         $repository = self::childrenRepository($tree);

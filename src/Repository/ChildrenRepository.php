@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Fisharebest\Webtrees\I18N;
+use Generator;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Model\StackedBar\StackedBarSeries;
 use MagicSunday\Webtrees\Statistic\Payload\LineChartPayload;
@@ -51,7 +52,7 @@ use function usort;
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
  * @link    https://github.com/magicsunday/webtrees-statistics/
  */
-final class ChildrenRepository
+final readonly class ChildrenRepository
 {
     /**
      * Children-per-family histogram is integer-bucketed: 0 child, 1 child, 2
@@ -103,20 +104,12 @@ final class ChildrenRepository
     private const int MULTI_BIRTH_MAX_DAY_GAP = 1;
 
     /**
-     * The lower-bound birth of every dated birth child by family and child, read
-     * once for the multiple-birth rate and the sibling age gaps.
-     *
-     * @var array<string, array<string, array{jd: int, type: string, year: int}>>|null
-     */
-    private ?array $datedChildren = null;
-
-    /**
      * @param VisibleMarriageRepository $visibleMarriages The families the viewer may see, read once per request
      * @param NonBirthLinks             $nonBirthLinks    The links that name no birth family, read once per request
      */
     public function __construct(
-        private readonly VisibleMarriageRepository $visibleMarriages,
-        private readonly NonBirthLinks $nonBirthLinks,
+        private VisibleMarriageRepository $visibleMarriages,
+        private NonBirthLinks $nonBirthLinks,
     ) {
     }
 
@@ -430,19 +423,19 @@ final class ChildrenRepository
         $perFamily = [];
 
         foreach ($this->datedChildren() as $famId => $births) {
-            foreach ($births as $childId => $birth) {
+            foreach ($births as $birth) {
                 // Bucket by the GREGORIAN birth year: native d_year for
                 // Gregorian/Julian, the julian day converted otherwise. Only the
                 // degenerate unparseable year 0 is then dropped — BCE (negative)
                 // years fold into negative centuries through CenturyName::fromYear().
-                $year = GregorianDate::year($birth['type'], $birth['year'], $birth['jd']);
+                $year = GregorianDate::year($birth->type, $birth->year, $birth->julianDay);
 
                 if ($year === 0) {
                     continue;
                 }
 
-                $yearByChild[$childId]       = $year;
-                $perFamily[$famId][$childId] = $birth['jd'];
+                $yearByChild[$birth->id]       = $year;
+                $perFamily[$famId][$birth->id] = $birth->julianDay;
             }
         }
 
@@ -734,7 +727,7 @@ final class ChildrenRepository
                 continue;
             }
 
-            $jds = array_column($births, 'jd');
+            $jds = array_column($births, 'julianDay');
             sort($jds);
             $counter = count($jds);
 
@@ -809,34 +802,24 @@ final class ChildrenRepository
     }
 
     /**
-     * The earliest visible birth with a full date of each child by family and child.
+     * The earliest visible births with a full date, one per child, by family.
      * A child is a sibling in the families that name it, without those that its own
      * link names as no birth family. A family that only the child names does not have
      * it as a child, as in webtrees.
      *
-     * @return array<string, array<string, array{jd: int, type: string, year: int}>>
+     * The families are handed out one at a time, because a second map of all births
+     * would stay in memory beside the one of {@see VisibleMarriageRepository}.
+     *
+     * @return Generator<string, array<int, EventDate>> The births by the XREF of the family
      */
-    private function datedChildren(): array
+    private function datedChildren(): Generator
     {
-        if ($this->datedChildren !== null) {
-            return $this->datedChildren;
-        }
-
-        $perFamily = [];
-
         foreach ($this->visibleMarriages->children() as $family) {
-            foreach ($family->births as $birth) {
-                if (!$this->nonBirthLinks->contains($birth->id, $family->family)) {
-                    $perFamily[$family->family][$birth->id] = [
-                        'jd'   => $birth->julianDay,
-                        'type' => $birth->type,
-                        'year' => $birth->year,
-                    ];
-                }
-            }
+            yield $family->family => array_filter(
+                $family->births,
+                fn (EventDate $birth): bool => !$this->nonBirthLinks->contains($birth->id, $family->family),
+            );
         }
-
-        return $this->datedChildren = $perFamily;
     }
 
     /**
