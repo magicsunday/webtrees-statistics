@@ -62,22 +62,9 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * Year-only BIRT records, BEF/AFT/ABT modifiers, and BET..AND / FROM..TO
-     * ranges all land in the `dates` table with `d_day = 0` and `d_mon = 0`,
-     * and webtrees still synthesises a default julian-day (typically
-     * 01.01.YYYY) so the row passes the `d_julianday1 <> 0` sentinel filter.
-     * Without explicitly gating on `d_day > 0 AND d_mon > 0` the distribution
-     * picks up three pathologies:
-     *
-     * * two year-only siblings of the same year collide in the `0y`
-     *   bucket (phantom twins) — the distribution must NOT confuse
-     *   them with real same-day siblings;
-     * * a `BET..AND` child shows up as two rows in the JOIN, so the
-     *   JD-sorted run produces a self-gap with the same `i_id` on
-     *   both sides;
-     * * `BEF` and `ABT` collapse onto their bare year, then compete
-     *   with neighbouring full-date siblings via a default-JD anchor
-     *   that ignores the actual GEDCOM modifier.
+     * A birth that names no day, such as a year alone or a year behind BEF, AFT, ABT,
+     * BET..AND or FROM..TO, still has a default julian day. Such a child must not
+     * count, because it would form a gap that the record does not state.
      *
      * The fixture carries:
      *
@@ -101,11 +88,9 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
      * * F6 — ABT discriminator: 10 MAR 1830, ABT 1832, 5 DEC 1838 →
      *   ABT child dropped, surviving pair gaps 1830→1838 ≈ 8.74 years
      *   into `8y`;
-     * * F7 — BET..AND discriminator: 20 APR 1840, BET 1843 AND 1845
-     *   (writes TWO rows!), 10 DEC 1849 → BET..AND child dropped
-     *   (both rows), surviving pair gaps 1840→1849 ≈ 9.64 years into
-     *   `9y`. Without the filter the BET..AND child would also
-     *   produce a phantom self-gap with itself.
+     * * F7 — BET..AND discriminator: 20 APR 1840, BET 1843 AND 1845,
+     *   10 DEC 1849 → BET..AND child dropped, surviving pair gaps
+     *   1840→1849 ≈ 9.64 years into `9y`.
      *
      * The per-modifier buckets (7y / 8y / 9y) are intentionally distinct so a
      * regression that lets one modifier slip through the filter flips exactly
@@ -124,19 +109,15 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(1, $result['5y'] ?? 0, 'F3: 1853→1859 is the next surviving consecutive pair');
         self::assertSame(1, $result['7y'] ?? 0, 'F5: BEF 1822 dropped, 15 JAN 1820 → 15 JUN 1827 ≈ 7y overshoot');
         self::assertSame(1, $result['8y'] ?? 0, 'F6: ABT 1832 dropped, 10 MAR 1830 → 5 DEC 1838 ≈ 8y overshoot');
-        self::assertSame(1, $result['9y'] ?? 0, 'F7: BET..AND 1843-1845 dropped (both rows), 20 APR 1840 → 10 DEC 1849 ≈ 9y overshoot');
+        self::assertSame(1, $result['9y'] ?? 0, 'F7: BET..AND 1843-1845 dropped, 20 APR 1840 → 10 DEC 1849 ≈ 9y overshoot');
         self::assertSame(8, array_sum($result), 'F2 modifier-only contributes 0; F1=2 + F3=2 + F4=1 + F5=1 + F6=1 + F7=1 = 8');
     }
 
     /**
-     * A DAY-precise `BET … AND` range (`BET 30 DEC 1850 AND 31 DEC 1850`) writes
-     * a lower- and an upper-bound row that BOTH carry a non-zero day, so unlike
-     * the year-imprecise modifiers above neither is dropped by the
-     * `d_day > 0 AND d_mon > 0` gate. Without a per-child collapse the JD-sorted
-     * gap walk reads that one child's two rows as a phantom self-gap (a 0-year
-     * pair) and double-counts the gap to the real sibling. The ranged child must
-     * count once, at its lower-bound julian day: F1's two children (I1 ranged
-     * end-1850, I2 born 1854) form exactly ONE gap of three years.
+     * A birth given as a day-precise range (`BET 30 DEC 1850 AND 31 DEC 1850`) counts
+     * once, at its lower bound. Counting both bounds would read one child as two
+     * siblings. F1's children, I1 with the range and I2 born 1854, form exactly one
+     * gap of three years.
      */
     #[Test]
     public function siblingAgeGapDistributionCollapsesADayPreciseRangedChild(): void
@@ -170,10 +151,9 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
     /**
      * Fixture has 2 families and 3 children → average 1.5 per family.
-     * Pass-through over core's accessor.
      */
     #[Test]
-    public function averageChildrenPerFamilyMatchesCoreAccessor(): void
+    public function averageChildrenPerFamilyDividesTheChildrenByTheFamilies(): void
     {
         $tree   = $this->importFixtureTree('children.ged');
         $result = self::childrenRepository($tree)->averageChildrenPerFamily();
@@ -182,8 +162,8 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * `firstChildrenByMonth` returns the GEDCOM month-keyed counts. F1's three
-     * children all born in JAN → JAN ×3. F2 has no children, contributes
+     * `firstChildrenByMonth` returns the counts by GEDCOM month. F1 counts once,
+     * in the month of its first child (JAN). F2 has no children and contributes
      * nothing.
      */
     #[Test]
@@ -200,14 +180,8 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
     /**
      * The first child's birth may itself be an imprecise `BET 25 DEC 1899 AND
-     * 5 JAN 1900` range, stored as two `dates` rows that straddle the December
-     * / January month boundary. The card must count that first child once, in
-     * its lower-bound month (December), not once per stored bound. webtrees'
-     * own first-child query already collapses the range — it picks each
-     * family's earliest child by `MIN(d_julianday1)` and joins back on that
-     * single lower bound — so the pass-through stays range-safe; this test
-     * locks that contract so a future re-implementation cannot silently
-     * reintroduce the split.
+     * 5 JAN 1900` range that straddles the December / January month boundary. The card must count that first child once, in
+     * its lower-bound month (December), not once per bound.
      */
     #[Test]
     public function firstChildrenByMonthCountsARangedFirstBirthOnce(): void
@@ -279,10 +253,8 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
      * The family must be anchored on the month of its earliest-born child, not
      * on the lowest month number across all its children. The Mixed family's
      * first child is born June 1900; two later twins are born March 1905. The
-     * join-back keys the family on the earliest julian day (June), so a
-     * regression that aggregated the month across every child — or that dropped
-     * the `min_birth_jd` correlation and tallied the later twins — would surface
-     * March instead. A no-op double-count of the later twins would likewise
+     * earliest birth decides (June), so a regression that took the month across every
+     * child would surface March instead. A no-op double-count of the later twins would likewise
      * break the single-family total.
      */
     #[Test]
@@ -621,20 +593,16 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * A single child carrying more than one dated BIRT row — a day-precise
-     * `BET … AND` range writes a lower- and an upper-bound row, both surviving
-     * the full-date gate — must contribute to the multiple-birth detection
-     * exactly ONCE. Without a per-child collapse the cluster walk reads that
-     * one child's two near-adjacent rows as two separate siblings and fabricates
-     * a multiple birth out of a singleton.
+     * A birth given as a day-precise range counts once, at its lower bound. Counting
+     * both bounds would read one child as two siblings and make a multiple birth out
+     * of a single one.
      *
      * The fixture seeds 202 nineteenth-century children (clearing the 200-child
      * cohort floor): 199 singletons, one genuine same-day twin pair (F200), and
      * one single child (I202, F202) whose birth is `BET 30 DEC 1855 AND 31 DEC
-     * 1855` — two rows one day apart. The only real multiple birth is the F200
-     * pair, so the Twins rate must be 2 / 202 ≈ 0.99 %. Under the per-row bug
-     * I202's two range rows form a second (spurious) twin set, doubling the
-     * figure to 4 / 202 ≈ 1.98 %.
+     * 1855`. The only real multiple birth is the F200 pair, so the Twins rate must be
+     * 2 / 202 ≈ 0.99 %. With both bounds counted, I202 would form a second twin set and
+     * double the figure to 4 / 202 ≈ 1.98 %.
      */
     #[Test]
     public function multipleBirthRateByCenturyCountsAMultiRowChildBirthOnce(): void

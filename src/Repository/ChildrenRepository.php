@@ -410,9 +410,9 @@ final class ChildrenRepository
      * Each series carries the per-century share of children that landed in a
      * set of that size.
      *
-     * Detection: children of the same FAM by a birth link whose BIRT julian-days
-     * sit within {@see MULTI_BIRTH_MAX_DAY_GAP} of each other form a multiple-birth
-     * set.
+     * Detection: children that the same FAM names, without a child whose link names
+     * no birth family, form a multiple-birth set when their BIRT julian-days sit
+     * within {@see MULTI_BIRTH_MAX_DAY_GAP} of each other.
      * That subsumes exact same-day twin / triplet sets and the cross-midnight
      * case (e.g. 31 DEC / 1 JAN): a single mother cannot place two separate
      * pregnancies a calendar day apart, so the FAM membership plus date
@@ -464,8 +464,7 @@ final class ChildrenRepository
         $clusters = [];
 
         foreach ($perFamily as $childJds) {
-            // One entry per child (the per-child collapse of {@see datedChildren()}), reshaped into
-            // the {id, jd} pairs the walk sorts on.
+            // One entry per child, reshaped into the {id, jd} pairs the walk sorts on.
             $children = [];
 
             foreach ($childJds as $id => $jd) {
@@ -718,18 +717,11 @@ final class ChildrenRepository
      * consecutive pairs contribute one positive gap each. Families with < 2
      * dated children contribute nothing.
      *
-     * Children whose BIRT is year-only or carries a `BEF` / `AFT` / `ABT` /
-     * year-imprecise `BET..AND` / `FROM..TO` modifier are skipped: webtrees
-     * still synthesises a default julian-day for those rows (usually 01.01.YYYY)
-     * with `d_day = 0`, so two year-only siblings of the same year would collide
-     * at JD = same → phantom 0-year bucket entry. Filtering on `d_day > 0 AND
-     * d_mon > 0` cuts those out. A DAY-precise range (`BET 30 DEC 1850 AND 31
-     * DEC 1850`), however, writes two rows that BOTH carry a non-zero day and
-     * therefore survive that gate; the per-child collapse of {@see datedChildren()} keeps only that
-     * child's lower-bound row, so its two rows cannot form a phantom self-gap or
-     * double-count the gaps to real siblings. Mixed families (some full-date,
-     * some not) still contribute the surviving pairs — those overshoot the real
-     * consecutive distance, which is the documented trade-off.
+     * A child whose birth names no day is left out. The host gives such a date a
+     * default julian day, and two births of the same year alone would read as a gap
+     * of zero years. A range that names its days counts with its lower bound. When a
+     * child between two others is left out, the gap runs between its neighbors and is
+     * larger than the real one.
      *
      * @return array<string, int>
      */
@@ -818,7 +810,9 @@ final class ChildrenRepository
 
     /**
      * The earliest visible birth with a full date of each child by family and child.
-     * A child is a sibling only in the families that a birth link names.
+     * A child is a sibling in the families that name it, without those that its own
+     * link names as no birth family. A family that only the child names does not have
+     * it as a child, as in webtrees.
      *
      * @return array<string, array<string, array{jd: int, type: string, year: int}>>
      */

@@ -972,7 +972,7 @@ final readonly class Statistic
     }
 
     /**
-     * Average number of children per family across the whole tree.
+     * Average number of children per family that the viewer may see.
      */
     public function getAverageChildrenPerFamily(): float
     {

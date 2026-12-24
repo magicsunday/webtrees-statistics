@@ -175,9 +175,9 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * The first death of each person in the record, before the one of 1916.
+     * The deaths that stand in the record before the one of 1916 without a place.
      *
-     * @return array<string, array{string, list<string>}> The death and the events next to the year 1916
+     * @return array<string, array{string, list<string>}> The deaths and the events next to the year 1916
      */
     public static function firstDeathProvider(): array
     {
@@ -207,7 +207,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
      * The country of a death counts for the year of that death only. Two people have
      * other deaths that stand before the one of 1916 without a place.
      *
-     * @param string       $firstDeath The death that stands first in the record
+     * @param string       $firstDeath The deaths that stand before the last one in the record
      * @param list<string> $events     The events next to the year 1916
      */
     #[Test]

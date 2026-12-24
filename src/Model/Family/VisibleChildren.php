@@ -25,10 +25,10 @@ final readonly class VisibleChildren
 {
     /**
      * @param string          $family     The XREF of the family
-     * @param int             $count      The number of children, at least the recorded one
+     * @param int             $count      The number of visible children or the first visible recorded number, whichever is larger
      * @param EventDate|null  $wedding    The earliest wedding of the couple
      * @param EventDate|null  $firstBirth The earliest birth with a month among the children
-     * @param list<EventDate> $births     The earliest birth with a day of each child, by the XREF of the child
+     * @param list<EventDate> $births     The earliest birth with a day of each child, with the XREF of the child as its id
      */
     public function __construct(
         public string $family,
