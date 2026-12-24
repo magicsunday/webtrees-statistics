@@ -17,7 +17,6 @@ use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\GedcomRecord;
 use Fisharebest\Webtrees\Individual;
-use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
@@ -121,6 +120,7 @@ final class VisibleMarriageRepository
             $families   = VisibleFamily::collect($this->tree, $xrefs, $this->coupleWithChildren(...));
             $candidates = array_fill_keys($this->candidates(), true);
 
+            $this->children = array_column($families, 1);
             $this->couples  = [];
 
             foreach ($families as [$couple, $children]) {
@@ -128,7 +128,6 @@ final class VisibleMarriageRepository
                     $this->couples[] = $couple;
                 }
             }
-            $this->children = array_column($families, 1);
         }
 
         return $this->children;
@@ -266,14 +265,12 @@ final class VisibleMarriageRepository
      */
     private function coupleWithChildren(Family $family): array
     {
-        $couple = $this->couple($family);
-        $xrefs  = VisibleFamily::children($family);
-        $dated  = [];
-        $births = [];
+        $couple   = $this->couple($family);
+        $children = VisibleFamily::children($family);
+        $dated    = [];
+        $births   = [];
 
-        foreach ($xrefs as $xref) {
-            $child = Registry::individualFactory()->make($xref, $this->tree);
-
+        foreach ($children as $child) {
             if (!$child instanceof Individual) {
                 continue;
             }
@@ -300,7 +297,7 @@ final class VisibleMarriageRepository
             $couple,
             new VisibleChildren(
                 $family->xref(),
-                max(count($xrefs), (int) $recorded?->value()),
+                max(count($children), (int) $recorded?->value()),
                 $couple->wedding,
                 $this->firstDate($family, (new Collection($dated))->flatten(1)),
                 $births,

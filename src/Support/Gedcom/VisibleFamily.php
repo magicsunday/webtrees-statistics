@@ -29,7 +29,6 @@ use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_values;
-use function mb_strtoupper;
 use function preg_match;
 use function preg_match_all;
 use function preg_quote;
@@ -276,11 +275,12 @@ final readonly class VisibleFamily
     /**
      * The children that the family names and that the viewer may see as its children,
      * see {@see showsChild()}. The child links of the family are read once for all of
-     * them. A child without a record in the tree is among them.
+     * them. A child without a record in the tree is among them. The pointers are read
+     * as they are written, as the host reads them.
      *
      * @param Family $family The family
      *
-     * @return list<string> The XREFs of the children, each one once
+     * @return array<array-key, Individual|null> The children by XREF, null for one without a record
      */
     public static function children(Family $family): array
     {
@@ -291,19 +291,17 @@ final readonly class VisibleFamily
                 continue;
             }
 
-            // The host stores a link with its target in upper case.
-            $xref  = mb_strtoupper($match[1], 'UTF-8');
-            $child = Registry::individualFactory()->make($xref, $family->tree());
+            $child = Registry::individualFactory()->make($match[1], $family->tree());
 
             if (
                 (!$child instanceof Individual)
                 || ($child->canShow() && self::showsLink($child, 'FAMC', $family->xref()))
             ) {
-                $children[$xref] = $xref;
+                $children[$child?->xref() ?? $match[1]] = $child;
             }
         }
 
-        return array_values($children);
+        return $children;
     }
 
     /**

@@ -118,8 +118,8 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     /**
      * Every card leaves out what the viewer may not see. A hidden family and a
      * family with a hidden child count nowhere, a hidden link takes the child out
-     * of its family, and a hidden birth or wedding takes the family out of the cards
-     * that need the date. The member also sees the family with the `privacy`
+     * of its family. A hidden first birth passes the month to the next child, and a
+     * hidden wedding takes the family out of the cards by decade. The member also sees the family with the `privacy`
      * restriction, and the administrator sees everything.
      */
     #[Test]
@@ -228,9 +228,39 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
         $tree = $this->importGedcomTree('children-pointers', $gedcom);
 
         self::assertSame(['2' => 1], self::sizes($tree));
+        self::assertSame(1, $this->counts($tree)['three years apart'] ?? null);
 
         Auth::logout();
         self::assertSame(['1' => 1], self::sizes($tree));
+        self::assertSame(0, $this->counts($tree)['three years apart'] ?? null);
+    }
+
+    /**
+     * A child counts when the family names it, also when the record of the child does
+     * not name the family. A family that only the child names does not have it as a
+     * child, as in webtrees.
+     */
+    #[Test]
+    public function theFamilyRecordDecidesWhoIsAChild(): void
+    {
+        $family = self::families([[]]);
+        $named  = str_replace("1 FAMC @F0@\n", '', $family, $links);
+
+        self::assertSame(2, $links, 'precondition: both children named the family');
+
+        $tree = $this->importGedcomTree('children-family-link-only', $named);
+
+        self::assertSame(['2' => 1], self::sizes($tree));
+        self::assertSame(1, $this->counts($tree)['three years apart'] ?? null);
+
+        $unnamed = str_replace(["1 CHIL @A0@\n", "1 CHIL @B0@\n"], '', $family, $links);
+
+        self::assertSame(2, $links, 'precondition: the family named both children');
+
+        $tree = $this->importGedcomTree('children-own-link-only', $unnamed);
+
+        self::assertSame(['0' => 1], self::sizes($tree));
+        self::assertSame(0, $this->counts($tree)['three years apart'] ?? null);
     }
 
     /**
@@ -239,9 +269,69 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     public static function pointerProvider(): array
     {
         return [
-            'lower case'  => [['1 CHIL @A0@' => '1 CHIL @a0@', '1 CHIL @B0@' => '1 CHIL @b0@']],
+            'lower case'  => [['@A0@' => '@a0@', '@B0@' => '@b0@', '@F0@' => '@f0@']],
             'digits only' => [['@A0@' => '@10@', '@B0@' => '@11@', '@F0@' => '@12@']],
             'named twice' => [['1 CHIL @B0@' => "1 CHIL @B0@\n1 CHIL @B0@"]],
+        ];
+    }
+
+    /**
+     * What a pending change removes does not count for a viewer who sees the change.
+     * A family whose whole record awaits deletion keeps its numbers until the change
+     * is approved.
+     *
+     * @param string                     $xref   The XREF of the changed record
+     * @param string                     $number The recorded number of children of the family, empty for none
+     * @param array{string, string}|null $edit   The text to search for and its replacement, null to delete the record
+     * @param array<array-key, int>      $sizes  The families by the number of children
+     * @param string                     $month  The month of the first birth
+     */
+    #[Test]
+    #[DataProvider('pendingChangeProvider')]
+    public function aPendingChangeCountsAsTheViewerSeesIt(
+        string $xref,
+        string $number,
+        ?array $edit,
+        array $sizes,
+        string $month,
+    ): void {
+        $gedcom = str_replace("1 CHIL @B0@\n", "1 CHIL @B0@\n" . $number, self::families([[]]));
+        $tree   = $this->importGedcomTree('children-pending', $gedcom);
+
+        preg_match("/^0 @{$xref}@ .*?(?=\n0 )/ms", $gedcom, $match);
+
+        $accepted = $match[0] ?? self::fail('The record does not exist.');
+        $pending  = '';
+
+        if ($edit !== null) {
+            $pending = str_replace($edit[0], $edit[1], $accepted, $replaced);
+
+            self::assertSame(1, $replaced, 'precondition: the record holds the text');
+        }
+
+        $this->addPendingChange($tree, $xref, $accepted, $pending);
+
+        self::assertSame($sizes, self::sizes($tree));
+        self::assertSame(
+            [$month => 1],
+            array_filter(
+                self::childrenRepository($tree)->firstChildrenByMonth(),
+                static fn (int $families): bool => $families > 0,
+            ),
+        );
+    }
+
+    /**
+     * @return array<string, array{string, string, array{string, string}|null, array<array-key, int>, string}>
+     */
+    public static function pendingChangeProvider(): array
+    {
+        return [
+            'a removed child'                    => ['F0', '', ["\n1 CHIL @A0@", ''], ['1' => 1], 'APR'],
+            'a removed number'                   => ['F0', "1 NCHI 4\n", ["\n1 NCHI 4", ''], ['2' => 1], 'MAR'],
+            'a moved birth'                      => ['A0', '', ['10 MAR 1831', '10 JUN 1831'], ['2' => 1], 'JUN'],
+            'a family that awaits deletion'      => ['F0', '', null, ['2' => 1], 'MAR'],
+            'a number in a family to be deleted' => ['F0', "1 NCHI 4\n", null, ['4' => 1], 'MAR'],
         ];
     }
 
