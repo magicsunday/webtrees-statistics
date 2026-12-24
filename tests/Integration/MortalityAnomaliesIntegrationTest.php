@@ -193,7 +193,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
                 ['First World War (1914–1918)'],
             ],
             'a later death before one in the same year' => [
-                "1 DEAT\n2 DATE 1945\n2 PLAC Paris, France\n1 DEAT\n2 DATE NOV 1916\n2 PLAC Berlin, Germany\n",
+                "1 DEAT\n2 DATE 1945\n2 PLAC Oslo, Norway\n1 DEAT\n2 DATE NOV 1916\n2 PLAC Berlin, Germany\n",
                 ['First World War (1914–1918)'],
             ],
             'two places in the same year' => [
