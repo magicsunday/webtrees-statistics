@@ -424,18 +424,20 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     }
 
     /**
-     * The accepted record of a living child is one that the host hides from some
-     * viewers, so the living rows pin that the whole record is read.
+     * The host hides the record of a living child from visitors and a confidential
+     * link from members. The adopted child with either of them pins that the accepted
+     * link is read all the same, the birth children are the control.
      *
      * @return array<string, array{string, bool, int}> The accepted detail of the link, whether the children live and the sibling gaps
      */
     public static function deletedFamilyProvider(): array
     {
         return [
-            'adopted child'        => ["\n2 PEDI adopted", false, 0],
-            'birth child'          => ['', false, 1],
-            'living adopted child' => ["\n2 PEDI adopted", true, 0],
-            'living birth child'   => ['', true, 1],
+            'adopted child'                    => ["\n2 PEDI adopted", false, 0],
+            'adopted child, confidential link' => ["\n2 PEDI adopted\n2 RESN confidential", false, 0],
+            'birth child'                      => ['', false, 1],
+            'living adopted child'             => ["\n2 PEDI adopted", true, 0],
+            'living birth child'               => ['', true, 1],
         ];
     }
 
