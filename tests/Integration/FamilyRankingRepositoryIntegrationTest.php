@@ -25,8 +25,7 @@ use function preg_match;
 
 /**
  * Integration tests for {@see FamilyRankingRepository}, the rankings of the
- * families and the holders of a record. Each test names the layout of the families
- * that it needs.
+ * families and the holders of a record.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0

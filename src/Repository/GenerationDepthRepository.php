@@ -230,7 +230,8 @@ final readonly class GenerationDepthRepository
      * for. The graph preparation still visits every individual.
      *
      * An ancestor whom the viewer may not see keeps the row, and
-     * `Individual::fullName()` puts the "Private" placeholder in place of the name.
+     * `Individual::fullName()` puts the "Private" placeholder in place of the name
+     * when the viewer may not read the name either.
      *
      * @param int $topN Maximum number of rows to return (default 10)
      *

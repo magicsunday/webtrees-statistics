@@ -22,7 +22,7 @@ use Fisharebest\Webtrees\Individual;
  * here once.
  *
  * Privacy: the label is the record's own `fullName()` (markup stripped,
- * entities decoded), so a non-visible person already reads as "Private" without
+ * entities decoded), so a person whose name the viewer may not read is "Private" without
  * any caller-side gate. The DERIVED facts are NOT privatised by `fullName()`,
  * though. `sex()` reads the unprivatised record and `url()` is an xref deep-link, so a
  * `!canShow()` (typically living) person keeps a positionally-identifiable node in a
