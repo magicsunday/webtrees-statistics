@@ -131,7 +131,7 @@ final class NonBirthLinks
             : $child->gedcom();
 
         return self::names(
-            self::nonBirthFamilies($child->tree(), $child->xref(), $gedcom),
+            self::nonBirthFamilies($child->tree(), $child->xref(), $gedcom, $family),
             $family->xref(),
         );
     }
@@ -204,14 +204,19 @@ final class NonBirthLinks
      * The families that a child names without a birth link, as far as the viewer
      * may see the statement.
      *
-     * @param Tree   $tree   The tree of the child
-     * @param string $child  The XREF of the child
-     * @param string $gedcom The record text of the child
+     * @param Tree        $tree   The tree of the child
+     * @param string      $child  The XREF of the child
+     * @param string      $gedcom The record text of the child
+     * @param Family|null $loaded A family that the caller has loaded
      *
      * @return array<array-key, true>
      */
-    private static function nonBirthFamilies(Tree $tree, string $child, string $gedcom): array
-    {
+    private static function nonBirthFamilies(
+        Tree $tree,
+        string $child,
+        string $gedcom,
+        ?Family $loaded = null,
+    ): array {
         $record   = new Individual($child, '', null, $tree);
         $birth    = [];
         $nonBirth = [];
@@ -242,7 +247,7 @@ final class NonBirthLinks
             if (
                 self::isAnyVisible($facts)
                 && !self::isAnyVisible($birth[mb_strtolower((string) $family)] ?? [])
-                && self::showsFamily($tree, (string) $family)
+                && self::showsFamily($tree, (string) $family, $loaded)
             ) {
                 $excluded[$family] = true;
             }
@@ -287,16 +292,25 @@ final class NonBirthLinks
     /**
      * Whether webtrees shows the viewer that a child belongs to the family. It
      * does so for a hidden family as well when the tree shows private
-     * relationships.
+     * relationships. The database may tell the letter cases of an XREF apart, so a
+     * family that the caller has loaded is not looked up in the spelling of the child.
      *
-     * @param Tree   $tree   The tree of the family
-     * @param string $family The XREF of the family
+     * @param Tree        $tree   The tree of the family
+     * @param string      $family The XREF of the family as the child writes it
+     * @param Family|null $loaded A family that the caller has loaded
      *
      * @return bool True when the relation is shown
      */
-    private static function showsFamily(Tree $tree, string $family): bool
+    private static function showsFamily(Tree $tree, string $family, ?Family $loaded): bool
     {
-        return ($tree->getPreference('SHOW_PRIVATE_RELATIONSHIPS') === '1')
-            || (Registry::familyFactory()->make($family, $tree)?->canShow() === true);
+        if ($tree->getPreference('SHOW_PRIVATE_RELATIONSHIPS') === '1') {
+            return true;
+        }
+
+        $record = (strcasecmp($loaded?->xref() ?? '', $family) === 0)
+            ? $loaded
+            : Registry::familyFactory()->make($family, $tree);
+
+        return $record?->canShow() === true;
     }
 }

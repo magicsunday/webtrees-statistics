@@ -283,14 +283,18 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
 
     /**
      * A child that its own link names as adopted is a child of the family and no
-     * sibling, in whatever letter case the link is written.
+     * sibling, in whatever letter case the link is written and whether or not the
+     * tree shows private relationships.
      *
-     * @param string $pointer The pointer to the family as the child writes it
+     * @param string $pointer              The pointer to the family as the child writes it
+     * @param string $privateRelationships The value of the tree setting `SHOW_PRIVATE_RELATIONSHIPS`
      */
     #[Test]
     #[DataProvider('familyPointerProvider')]
-    public function anAdoptedChildIsNoSibling(string $pointer): void
-    {
+    public function anAdoptedChildIsNoSibling(
+        string $pointer,
+        string $privateRelationships,
+    ): void {
         $gedcom = str_replace(
             "1 FAMC @F0@\n0 @F0@ FAM\n",
             "1 FAMC {$pointer}\n2 PEDI adopted\n0 @F0@ FAM\n",
@@ -301,6 +305,8 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
         self::assertSame(1, $replaced, 'precondition: the second child names the family');
 
         $tree = $this->importGedcomTree('children-adopted', $gedcom);
+
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', $privateRelationships);
 
         self::assertSame(['2' => 1], self::sizes($tree));
         self::assertSame(0, $this->counts($tree)['three years apart'] ?? null);
@@ -330,15 +336,18 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     }
 
     /**
-     * The spellings of the link beside the record `F0` of the family.
+     * The spellings of the link beside the record `F0` of the family, each with both
+     * values of the setting for private relationships.
      *
-     * @return array<string, array{string}> The pointer to the family
+     * @return array<string, array{string, string}> The pointer to the family and the setting
      */
     public static function familyPointerProvider(): array
     {
         return [
-            'as the record'     => ['@F0@'],
-            'other letter case' => ['@f0@'],
+            'as the record'                                   => ['@F0@', '1'],
+            'as the record, private relationships hidden'     => ['@F0@', '0'],
+            'other letter case'                               => ['@f0@', '1'],
+            'other letter case, private relationships hidden' => ['@f0@', '0'],
         ];
     }
 
