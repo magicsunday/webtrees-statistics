@@ -172,6 +172,40 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
+     * A hidden person does not hold the record, although the family with the most
+     * children stays visible.
+     */
+    #[Test]
+    public function aHiddenPersonLeavesTheRecordOfTheMostChildren(): void
+    {
+        $ranking = new FamilyRankingRepository($this->tree(
+            'ranking-hidden-person',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 RESN confidential\n1 SEX M\n1 DEAT Y\n1 FAMS @F1@\n"
+            . "0 @H2@ INDI\n1 SEX M\n1 DEAT Y\n1 FAMS @F2@\n"
+            . "0 @C1@ INDI\n1 DEAT Y\n1 FAMC @F1@\n"
+            . "0 @C2@ INDI\n1 DEAT Y\n1 FAMC @F1@\n"
+            . "0 @C3@ INDI\n1 DEAT Y\n1 FAMC @F2@\n"
+            . "0 @F1@ FAM\n1 RESN none\n1 HUSB @H1@\n1 CHIL @C1@\n1 CHIL @C2@\n"
+            . "0 @F2@ FAM\n1 HUSB @H2@\n1 CHIL @C3@\n"
+            . "0 TRLR\n",
+        ));
+
+        $holder = $ranking->mostChildrenPerPersonRecord();
+
+        self::assertSame('H1', $holder?->individual->xref());
+        self::assertSame(2, $holder->count);
+
+        Auth::logout();
+
+        $holder = $ranking->mostChildrenPerPersonRecord();
+
+        self::assertSame('H2', $holder?->individual->xref());
+        self::assertSame(1, $holder->count);
+        self::assertSame(['F1' => 2], self::numbers($ranking->topLargestFamilies(1)));
+    }
+
+    /**
      * A tree that shows the relationships of hidden records counts a hidden child,
      * as webtrees does on the page of the family. The family has a rule of its own,
      * because it would be hidden along with the child otherwise.
