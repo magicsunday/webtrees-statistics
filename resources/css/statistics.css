@@ -197,12 +197,12 @@
 }
 
 /* ----------------------------------------------------------------------
-   Editorial shell — paper background, theme typography
+   Editorial shell — background and typography of the theme
    ----------------------------------------------------------------------
    The outer `.wt-statistics-chart` becomes the design-system root.
-   Page-wide background switches to `var(--paper)`, body text keeps
-   the theme's font, and `.wt-stat-app` provides the centred 1400 px Heritage
-   container. Existing chart classes inside continue to consume the
+   The page keeps the background and the font of the theme, and
+   `.wt-stat-app` provides the centred 1400 px Heritage container.
+   Existing chart classes inside continue to consume the
    `--wmstats-*` tokens above.
    -------------------------------------------------------------------- */
 
@@ -210,9 +210,8 @@
     /* No `background-color` — the webtrees-core page background
        shines through so themes that paint their own backdrop
        (Clouds, Colors, FAB, …) stay visible behind the cards.
-       The cards themselves carry `--paper` (see
-       `.wt-stat-card`) so they keep the warm paper-on-paper
-       feel without painting the whole tab pane. */
+       The cards paint their own surface with `--card` (see
+       `.wt-stat-card`). */
     color:                var(--ink);
     font-variant-numeric: tabular-nums;
 }
@@ -714,8 +713,8 @@
     /* Reserve a baseline height for the header block so cards in
        the same grid row stay aligned at the body — a longer sub
        on one card won't push its chart lower than its neighbours.
-       The height covers eyebrow, title and a 3-line sub, enough
-       for every card-head text in the module. */
+       The height covers eyebrow, a one-line title and a two-line
+       sub. A longer head grows past it. */
     min-height: 96px;
     margin:     0 0 22px;
 }
@@ -1119,8 +1118,8 @@
     color:       var(--ink-3);
 }
 
-/* On the narrow breakpoint the bar slides under the name, which then keeps the
-   whole row width and wraps instead of being cut. */
+/* On the narrow breakpoint the bar slides under the name, which takes over the
+   width of the bar and wraps instead of being cut. */
 @media (max-width: 760px) {
     .wt-statistics-chart .wt-stat-podium-row {
         grid-template-columns: 30px minmax(0, 1fr) auto;
@@ -2235,13 +2234,9 @@
    -------------------------------------------------------------------- */
 
 /*
- * Tooltip lives on document.body, OUTSIDE `.wt-statistics-chart`, so
- * the Editorial design-system tokens (--card, --ink, --border,
- * --card-radius) don't cascade down here. Each var() therefore
- * carries a literal fallback that mirrors the light-mode token
- * value — without it, the property collapses to its initial value
- * (transparent / currentColor / 0) and the tooltip surface
- * disappears.
+ * Tooltip lives on document.body, OUTSIDE `.wt-statistics-chart`. It gets
+ * the design tokens because the token block at the top of this file names
+ * its class. The literal fallbacks mirror the light-mode values.
  */
 .msc-chart-tooltip {
     position:             fixed;
@@ -2996,9 +2991,9 @@
     font-size: 11px;
 }
 
-/* The header eyebrows (MÄNNER · AGE · FRAUEN) share an uppercase tracking set
-   on the header group; only the per-cell fill (and the slightly smaller,
-   neutral axis title) differs. */
+/* The header eyebrows (MÄNNER · AGE · FRAUEN) share the uppercase look set on
+   the header group. The cells set their own fill, the axis title its size, and
+   the phone rule below the size and tracking of the side labels. */
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg .msc-diverging-bar-chart-header {
     font-size:      12px;
     font-weight:    600;
@@ -3402,8 +3397,8 @@
    Convention (mirrors the line-chart / bar-chart / box-plot
    established earlier in this file):
 
-     numeric ticks / values / per-row labels → 12 px tabular-nums
-     prose legend labels / axis captions     → 12 px
+     numeric ticks / values / per-row labels → small, tabular-nums
+     prose legend labels / axis captions     → small
      display values (donut centre, gauge)    → large, weight 500
      uppercase eyebrows / SECTION-style      → small, letter-
                                               spacing 0.14em, uppercase
