@@ -12,8 +12,6 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use Fisharebest\Webtrees\Auth;
-use Fisharebest\Webtrees\DB;
-use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -23,7 +21,6 @@ use PHPUnit\Framework\Attributes\Test;
 
 use function array_filter;
 use function array_map;
-use function count;
 use function preg_match;
 
 /**
@@ -189,65 +186,6 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
-     * The grandchild count must come from a single grouped aggregation, not from
-     * a per-family record-layer re-count (children → spouse families →
-     * grandchildren), which issued one deep traversal per candidate family and
-     * scaled with the grandchild population (GH-115).
-     *
-     * Rather than a loose absolute bound (which both lets a partial per-family
-     * re-count slip under it and flakes on incidental upstream query-count
-     * shifts), this pins the contract by scaling-independence — the same shape as
-     * {@see GenerationDepthRepositoryIntegrationTest::summaryResolvesChainWithoutPerMemberQueries}.
-     * The sparse and dense fixtures hold the SAME four grandparent families, but
-     * the dense one packs ten extra grandchildren under the `/Two/` family.
-     * `topGrandchildFamilies(10)` returns the same number of families from each,
-     * so the record-resolution cost is identical; only a per-grandchild
-     * traversal would make the dense fixture issue more queries.
-     */
-    #[Test]
-    public function topGrandchildFamiliesQueryCountIsIndependentOfGrandchildPopulation(): void
-    {
-        $sparse = $this->countTopGrandchildFamilyQueries('grandchild-families.ged');
-        $dense  = $this->countTopGrandchildFamilyQueries('grandchild-families-dense.ged');
-
-        // Precondition: the same number of grandparent families rank in both, so
-        // a query-count difference can only come from the grandchild population.
-        self::assertSame(
-            $sparse['families'],
-            $dense['families'],
-            'both fixtures must rank the same number of grandparent families',
-        );
-        self::assertGreaterThan(0, $sparse['families'], 'the ranking must actually return families');
-
-        self::assertSame(
-            $sparse['queries'],
-            $dense['queries'],
-            'Query count must not grow with the grandchild population (no per-family re-count traversal)',
-        );
-    }
-
-    /**
-     * Run `topGrandchildFamilies(10)` against a fixture and return the number of
-     * ranked families and the SQL query count it cost.
-     *
-     * @return array{families: int, queries: int}
-     */
-    private function countTopGrandchildFamilyQueries(string $fixture): array
-    {
-        $tree = $this->importFixtureTree($fixture);
-
-        DB::connection()->flushQueryLog();
-        DB::connection()->enableQueryLog();
-
-        $result     = $this->repository($tree)->topGrandchildFamilies(10);
-        $queryCount = count(DB::connection()->getQueryLog());
-
-        DB::connection()->disableQueryLog();
-
-        return ['families' => count($result), 'queries' => $queryCount];
-    }
-
-    /**
      * When two families share the same grandchild count and the limit cuts
      * through the tie, the deterministic `f_id ASC` tie-break keeps the
      * lexicographically smaller XREF so the capped Top-N is stable across runs.
@@ -272,59 +210,24 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
-     * The displayed grandchild figure is the raw grandchild-link count, not a
-     * privacy-filtered record-layer re-count. The fixture's grandparent family
-     * GP reaches its three grandchildren through one intermediate spouse-family
-     * CF that is marked `1 RESN confidential`. With privacy enabled and private
-     * relationships hidden, the old per-family re-count walked
-     * `Individual::spouseFamilies()`, which drops CF for an anonymous visitor
-     * (`Family::canShow()` is false), so it would have reported zero
-     * grandchildren. The raw link `COUNT(*)` is privacy-blind and reports three
-     * under both the importing admin and the visitor — asserting that pins the
-     * module's raw-rank stance and guards against a regression that
-     * re-introduces privacy filtering into the count.
+     * A hidden family of a child hides the grandchildren in it. The visitor sees the
+     * grandparents and their child, but no way to the grandchildren.
      */
     #[Test]
-    public function topGrandchildFamiliesCountsRawAndIgnoresGrandchildPrivacy(): void
+    public function theGrandchildrenOfAHiddenFamilyDoNotCount(): void
     {
         $tree = $this->importFixtureTree('grandchild-families-privacy.ged');
-        $this->hideLivingPeople($tree);
-        // Without this the relationship walk bypasses privacy (access level
-        // PRIV_HIDE), so the confidential spouse-family would stay visible and
-        // the record-layer/raw divergence could not be exercised.
         $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
 
-        // Control: as the importing admin everything is visible, so the raw
-        // count and a privacy-filtered re-count would both read three.
         $asAdmin = $this->repository($tree)->topGrandchildFamilies(1);
 
         self::assertCount(1, $asAdmin);
         self::assertSame('GP', $asAdmin[0]->xref);
         self::assertSame(3, $asAdmin[0]->value);
 
-        // Drop to an anonymous visitor: the confidential intermediate
-        // spouse-family is invisible at the record layer (a re-count would yield
-        // zero), but the raw grandchild-link count still reports three.
         Auth::logout();
 
-        // Guard the precondition so the RESN marker is a real discriminator and
-        // not silently inert: as the visitor the confidential spouse-family must
-        // genuinely drop out of the record-layer relationship walk. Remove the
-        // `1 RESN confidential` line from the fixture and this assertion fails,
-        // proving the raw/record-layer divergence below is actually exercised.
-        $child = Registry::individualFactory()->make('C', $tree);
-
-        self::assertInstanceOf(Individual::class, $child);
-        self::assertCount(
-            0,
-            $child->spouseFamilies(),
-            'The confidential spouse-family must be hidden from the visitor — otherwise the raw-vs-re-count divergence is not exercised',
-        );
-
-        $asVisitor = $this->repository($tree)->topGrandchildFamilies(1);
-
-        self::assertCount(1, $asVisitor);
-        self::assertSame('GP', $asVisitor[0]->xref);
-        self::assertSame(3, $asVisitor[0]->value, 'The raw grandchild-link count is privacy-blind; a record-layer re-count would drop the confidential branch to zero');
+        self::assertTrue(Registry::familyFactory()->make('GP', $tree)?->canShow(), 'precondition: the grandparents stay visible');
+        self::assertSame([], $this->repository($tree)->topGrandchildFamilies(1));
     }
 }

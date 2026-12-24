@@ -229,13 +229,8 @@ final readonly class GenerationDepthRepository
      * component first, and the children of a row only when the next row is asked
      * for. The graph preparation still visits every individual.
      *
-     * Privacy: follows the webtrees convention used by
-     * {@see FamilyRankingRepository::topLargestFamilies()} and core's
-     * `StatisticsData::familiesWithTheMostChildren()` — the podium row stays in
-     * place for every ancestor, and `Individual::fullName()` substitutes the
-     * "Private" placeholder when the current user lacks access. Filtering by
-     * `canShow()` would shift downstream ranks and surface a smaller-than-N
-     * podium, which the module does not do anywhere else.
+     * A row stays in place for every ancestor, and `Individual::fullName()` puts the
+     * "Private" placeholder in place of a name that the viewer may not see.
      *
      * @param int $topN Maximum number of rows to return (default 10)
      *

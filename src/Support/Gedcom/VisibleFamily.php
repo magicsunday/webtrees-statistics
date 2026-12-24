@@ -305,6 +305,35 @@ final readonly class VisibleFamily
     }
 
     /**
+     * The families that a person belongs to as a spouse, as far as the viewer may
+     * see the person, the family and the link between them.
+     *
+     * @param Tree   $tree The tree the person belongs to
+     * @param string $xref The XREF of the person
+     *
+     * @return list<Family> The families
+     */
+    public static function ofSpouse(Tree $tree, string $xref): array
+    {
+        $families = [];
+
+        foreach (Registry::individualFactory()->make($xref, $tree)?->facts(['FAMS'], ignore_deleted: true) ?? [] as $fact) {
+            $family = $fact->target();
+
+            if (
+                ($family instanceof Family)
+                && $family->canShow()
+                && self::showsLink($family, 'HUSB', $xref)
+                && self::showsLink($family, 'WIFE', $xref)
+            ) {
+                $families[$family->xref()] = $family;
+            }
+        }
+
+        return array_values($families);
+    }
+
+    /**
      * Whether a fact that the viewer may see links one record to another, with its
      * own value or on the level below, as an adoption names its family.
      *
