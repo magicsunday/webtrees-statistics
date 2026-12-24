@@ -20,6 +20,7 @@ use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Family\VisibleChildren;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\EndedMarriage;
@@ -38,6 +39,7 @@ use function array_column;
 use function array_filter;
 use function array_keys;
 use function array_map;
+use function array_values;
 use function count;
 use function in_array;
 use function max;
@@ -120,11 +122,11 @@ final class VisibleMarriageRepository
             $families   = VisibleFamily::collect($this->tree, $xrefs, $this->coupleWithChildren(...));
             $candidates = array_fill_keys($this->candidates(), true);
 
-            $this->children = array_column($families, 1);
+            $this->children = array_values(array_filter(array_column($families, 2)));
             $this->couples  = [];
 
-            foreach ($families as [$couple, $children]) {
-                if (isset($candidates[$children->family])) {
+            foreach ($families as [$xref, $couple]) {
+                if (isset($candidates[$xref])) {
                     $this->couples[] = $couple;
                 }
             }
@@ -257,15 +259,39 @@ final class VisibleMarriageRepository
     }
 
     /**
-     * The dates and the children of one visible family.
+     * The dates and the children of one visible family. The visibility checks of the
+     * children read further relatives. When they meet a malformed record, the family
+     * gives no children and keeps its couple, as {@see couples()} alone does.
      *
      * @param Family $family The family
      *
-     * @return array{VisibleCouple, VisibleChildren} The couple and the children
+     * @return array{string, VisibleCouple, VisibleChildren|null} The XREF, the couple and the children
      */
     private function coupleWithChildren(Family $family): array
     {
-        $couple   = $this->couple($family);
+        $couple = $this->couple($family);
+
+        try {
+            $children = $this->visibleChildren($family, $couple->wedding);
+        } catch (InvalidArgumentException) {
+            $children = null;
+        }
+
+        return [$family->xref(), $couple, $children];
+    }
+
+    /**
+     * The children of one visible family.
+     *
+     * @param Family         $family  The family
+     * @param EventDate|null $wedding The earliest visible wedding of the family
+     *
+     * @return VisibleChildren The number and the births of the children
+     */
+    private function visibleChildren(
+        Family $family,
+        ?EventDate $wedding,
+    ): VisibleChildren {
         $children = VisibleFamily::children($family);
         $dated    = [];
         $births   = [];
@@ -293,16 +319,13 @@ final class VisibleMarriageRepository
         // visible one counts here.
         $recorded = $family->facts(['NCHI'], ignore_deleted: !$family->isPendingDeletion())->first();
 
-        return [
-            $couple,
-            new VisibleChildren(
-                $family->xref(),
-                max(count($children), (int) $recorded?->value()),
-                $couple->wedding,
-                $this->firstDate($family, (new Collection($dated))->flatten(1)),
-                $births,
-            ),
-        ];
+        return new VisibleChildren(
+            $family->xref(),
+            max(count($children), (int) $recorded?->value()),
+            $wedding,
+            $this->firstDate($family, (new Collection($dated))->flatten(1)),
+            $births,
+        );
     }
 
     /**

@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\EndedMarriage;
@@ -18,6 +19,7 @@ use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
 use function array_map;
 
 /**
@@ -189,6 +191,58 @@ final class VisibleMarriageRepositoryIntegrationTest extends AbstractIntegration
         self::assertNotNull($shared->children()[0]->wedding, 'precondition: the viewer sees the pending wedding');
         self::assertCount(1, $alone->couples());
         self::assertCount(1, $shared->couples());
+    }
+
+    /**
+     * Texts of a family and its child, whose visibility checks lead to a malformed
+     * family record.
+     *
+     * @return array<string, array{string, string, bool}> The lines of the child, the lines of the family, whether a visitor looks at the tree
+     */
+    public static function malformedFamilyProvider(): array
+    {
+        return [
+            'another family of the child'                                     => ["1 DEAT\n2 DATE 1890\n1 FAMC @F1@\n1 FAMC @F9@\n", '', false],
+            'a marriage of an undated child of an open family, for a visitor' => [
+                "1 FAMC @F1@\n1 FAMS @F9@\n",
+                "1 RESN none\n",
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * A family whose children cannot be read keeps its couple, whether or not the
+     * children were read first. The other family shows that the reading works.
+     *
+     * @param string $child     The lines of the child
+     * @param string $family    The lines of the family
+     * @param bool   $asVisitor Whether a visitor looks at the tree
+     */
+    #[Test]
+    #[DataProvider('malformedFamilyProvider')]
+    public function childrenThatCannotBeReadDoNotTakeOutTheCouple(
+        string $child,
+        string $family,
+        bool $asVisitor,
+    ): void {
+        $tree = $this->importGedcomTree(
+            'marriage-malformed-family-of-a-child',
+            "0 HEAD\n1 CHAR UTF-8\n0 @C1@ INDI\n{$child}"
+            . "0 @F1@ FAM\n{$family}1 MARR\n2 DATE 1 JAN 1850\n1 CHIL @C1@\n"
+            . "0 @F2@ FAM\n1 MARR\n2 DATE 1 JAN 1905\n0 @F9@ FAM\n1 9FOO x\n0 TRLR\n",
+        );
+
+        if ($asVisitor) {
+            Auth::logout();
+        }
+
+        $alone  = new VisibleMarriageRepository($tree);
+        $shared = new VisibleMarriageRepository($tree);
+
+        self::assertSame(['F2'], array_column($shared->children(), 'family'));
+        self::assertCount(2, $alone->couples());
+        self::assertCount(2, $shared->couples());
     }
 
     /**
