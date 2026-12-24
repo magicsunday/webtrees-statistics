@@ -12,12 +12,10 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use Fisharebest\Webtrees\DB;
-use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Model\StackedBar\StackedBarSeries;
 use MagicSunday\Webtrees\Statistic\Repository\ChildrenRepository;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
-use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
@@ -48,15 +46,6 @@ use function range;
  */
 final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
-    private function repository(Tree $tree): ChildrenRepository
-    {
-        return new ChildrenRepository(
-            $tree,
-            self::statisticsData($tree),
-            new NonBirthLinks($tree),
-        );
-    }
-
     /**
      * children-per-family histogram puts F2 in the "0" bucket and F1 in the "3"
      * bucket. No families ≥ 10 children, so the 10+ overflow stays empty.
@@ -65,7 +54,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function childrenPerFamilyDistributionCountsByFamilyChildCount(): void
     {
         $tree   = $this->importFixtureTree('children.ged');
-        $result = $this->repository($tree)->childrenPerFamilyDistribution();
+        $result = self::childrenRepository($tree)->childrenPerFamilyDistribution();
 
         PayloadNarrowing::assertValueAt(1, $result, '0', 'F2 has zero children');
         PayloadNarrowing::assertValueAt(1, $result, '3', 'F1 has three children');
@@ -127,7 +116,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function siblingAgeGapDistributionExcludesYearOnlyAndModifierSiblings(): void
     {
         $tree   = $this->importFixtureTree('sibling-age-gap-edge-cases.ged');
-        $result = $this->repository($tree)->siblingAgeGapDistribution();
+        $result = self::childrenRepository($tree)->siblingAgeGapDistribution();
 
         self::assertSame(1, $result['0y'] ?? 0, 'F4: real twins (identical full-date BIRT) stay in 0y');
         self::assertSame(2, $result['2y'] ?? 0, 'F1: 1900→1902 and 1902→1905 are both 2-year gaps');
@@ -153,7 +142,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function siblingAgeGapDistributionCollapsesADayPreciseRangedChild(): void
     {
         $tree   = $this->importFixtureTree('sibling-age-gap-day-range-dedup.ged');
-        $result = $this->repository($tree)->siblingAgeGapDistribution();
+        $result = self::childrenRepository($tree)->siblingAgeGapDistribution();
 
         self::assertSame(0, $result['0y'] ?? 0, 'The ranged child must not produce a phantom self-gap.');
         self::assertSame(1, $result['3y'] ?? 0, 'One real gap: lower-bound end-1850 → 1 JAN 1854 is three years.');
@@ -167,7 +156,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function childlessFamiliesDistributionIsBinary(): void
     {
         $tree   = $this->importFixtureTree('children.ged');
-        $result = $this->repository($tree)->childlessFamiliesDistribution();
+        $result = self::childrenRepository($tree)->childlessFamiliesDistribution();
 
         $byLabel = [];
 
@@ -187,7 +176,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function averageChildrenPerFamilyMatchesCoreAccessor(): void
     {
         $tree   = $this->importFixtureTree('children.ged');
-        $result = $this->repository($tree)->averageChildrenPerFamily();
+        $result = self::childrenRepository($tree)->averageChildrenPerFamily();
 
         self::assertSame(1.5, $result);
     }
@@ -201,7 +190,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function firstChildrenByMonthCountsTheFirstChildPerFamily(): void
     {
         $tree   = $this->importFixtureTree('children.ged');
-        $result = $this->repository($tree)->firstChildrenByMonth();
+        $result = self::childrenRepository($tree)->firstChildrenByMonth();
 
         // The first child of F1 was born JAN 1900.
         self::assertSame(1, $result['JAN'] ?? null);
@@ -224,7 +213,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function firstChildrenByMonthCountsARangedFirstBirthOnce(): void
     {
         $tree   = $this->importFixtureTree('first-children-month-range-dedup.ged');
-        $result = $this->repository($tree)->firstChildrenByMonth();
+        $result = self::childrenRepository($tree)->firstChildrenByMonth();
 
         self::assertSame(1, $result['DEC'] ?? null, 'The ranged first birth counts once in its lower-bound month');
         self::assertSame(0, $result['JAN'] ?? null, 'The upper bound never spawns a second January tally');
@@ -243,7 +232,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function firstChildrenByMonthAnchorsOnTheBirthFactNotAnEarlierEvent(): void
     {
         $tree   = $this->importFixtureTree('first-children-month-nonbirth-anchor.ged');
-        $result = $this->repository($tree)->firstChildrenByMonth();
+        $result = self::childrenRepository($tree)->firstChildrenByMonth();
 
         self::assertSame(1, $result['JUN'] ?? null, 'The first child is anchored on its June birth fact');
         self::assertSame(0, $result['JAN'] ?? null, 'The earlier non-birth fact never anchors the family');
@@ -263,7 +252,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function firstChildrenByMonthCountsSameDayTwinsOnce(): void
     {
         $tree   = $this->importFixtureTree('first-children-month-same-day-twins.ged');
-        $result = $this->repository($tree)->firstChildrenByMonth();
+        $result = self::childrenRepository($tree)->firstChildrenByMonth();
 
         self::assertSame(1, $result['JUN'] ?? null, 'The same-day twins collapse to one June tally');
         self::assertSame(1, $result['MAR'] ?? null, 'The control family is anchored on its March birth');
@@ -279,7 +268,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function firstChildrenByMonthPrefersTheGregorianRowOnASameDayTie(): void
     {
         $tree   = $this->importFixtureTree('first-children-month-same-day-cross-calendar.ged');
-        $result = $this->repository($tree)->firstChildrenByMonth();
+        $result = self::childrenRepository($tree)->firstChildrenByMonth();
 
         self::assertSame(0, $result['JAN'] ?? null, 'The Julian month does not count.');
         self::assertSame(2, $result['FEB'] ?? null, 'Both families count, and each counts once.');
@@ -300,7 +289,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function firstChildrenByMonthAnchorsOnTheEarliestChildsMonth(): void
     {
         $tree   = $this->importFixtureTree('first-children-month-earliest-vs-later-twins.ged');
-        $result = $this->repository($tree)->firstChildrenByMonth();
+        $result = self::childrenRepository($tree)->firstChildrenByMonth();
 
         self::assertSame(1, $result['JUN'] ?? null, 'The family is anchored on its June-born first child');
         self::assertSame(0, $result['MAR'] ?? null, 'The later March twins never anchor or double-count the family');
@@ -322,7 +311,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function firstChildrenByMonthConvertsANonGregorianBirthToItsGregorianMonth(): void
     {
         $tree   = $this->importFixtureTree('first-children-month-non-gregorian.ged');
-        $result = $this->repository($tree)->firstChildrenByMonth();
+        $result = self::childrenRepository($tree)->firstChildrenByMonth();
 
         self::assertSame(1, $result['SEP'] ?? null, 'Hebrew 1 TSH 5661 converts to its Gregorian month, September.');
         self::assertSame(0, $result['JAN'] ?? null, 'It must not be filed under the native Tishri month number.');
@@ -345,7 +334,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function firstChildrenByMonthFallsThroughAYearOnlyBirthToTheNextDatedChild(): void
     {
         $tree   = $this->importFixtureTree('first-children-month-year-only-fallthrough.ged');
-        $result = $this->repository($tree)->firstChildrenByMonth();
+        $result = self::childrenRepository($tree)->firstChildrenByMonth();
 
         self::assertSame(1, $result['JUL'] ?? null, 'The family anchors on its earliest month-dated child, skipping the year-only birth');
         self::assertSame(0, $result['JAN'] ?? null, 'The year-only birth never anchors a (synthesised January) bucket');
@@ -378,7 +367,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function multipleBirthRateByCenturyEmitsOneSeriesPerMultiplicity(): void
     {
         $tree   = $this->importFixtureTree('multi-birth-rate.ged');
-        $result = $this->repository($tree)->multipleBirthRateByCentury();
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
 
         // 18th century dropped (50 < 200 floor); 19th + 20th qualify.
         self::assertSame(['19th cent.', '20th cent.'], $result->categories);
@@ -437,7 +426,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function multipleBirthRateByCenturyBucketsBceBirthsIntoNegativeCenturies(): void
     {
         $tree   = $this->importFixtureTree('multi-birth-rate-bce.ged');
-        $result = $this->repository($tree)->multipleBirthRateByCentury();
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
 
         self::assertSame(
             [CenturyName::compactLabel(-1)],
@@ -468,7 +457,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function averageFamilySizeByCenturyBucketsBceMarriagesIntoNegativeCenturies(): void
     {
         $tree   = $this->importFixtureTree('family-size-bce.ged');
-        $result = $this->repository($tree)->averageFamilySizeByCentury();
+        $result = self::childrenRepository($tree)->averageFamilySizeByCentury();
 
         // The axis spans every century between the two cohorts, without a century zero.
         self::assertSame(
@@ -495,7 +484,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function averageFamilySizeByCenturyTrimsALeadingCenturyBelowTheCohortFloor(): void
     {
         $tree   = $this->importFixtureTree('family-size-cohort-floor.ged');
-        $result = $this->repository($tree)->averageFamilySizeByCentury();
+        $result = self::childrenRepository($tree)->averageFamilySizeByCentury();
 
         self::assertSame(
             [CenturyName::compactLabel(19)],
@@ -527,7 +516,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function familySizeStackedByDecadeIncludesBceDecades(): void
     {
         $tree   = $this->importFixtureTree('family-size-bce.ged');
-        $result = $this->repository($tree)->familySizeStackedByDecade();
+        $result = self::childrenRepository($tree)->familySizeStackedByDecade();
 
         self::assertSame(
             [
@@ -563,7 +552,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function multipleBirthRateByCenturyReturnsEmptyPayloadWithoutDatedChildren(): void
     {
         $tree   = $this->importFixtureTree('empty-marriages.ged');
-        $result = $this->repository($tree)->multipleBirthRateByCentury();
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
 
         self::assertSame([], $result->categories);
         self::assertSame([], $result->series);
@@ -599,7 +588,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function multipleBirthRateByCenturyUnionsSameFamilySiblingsBornWithinOneDay(): void
     {
         $tree   = $this->importFixtureTree('multi-birth-proximity.ged');
-        $result = $this->repository($tree)->multipleBirthRateByCentury();
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
 
         // Only the 19th century clears the cohort floor (262 dated
         // births).
@@ -651,7 +640,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function multipleBirthRateByCenturyCountsAMultiRowChildBirthOnce(): void
     {
         $tree   = $this->importFixtureTree('multi-birth-per-child-dedup.ged');
-        $result = $this->repository($tree)->multipleBirthRateByCentury();
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
 
         self::assertSame(['19th cent.'], $result->categories, '202 dated births clear the 200-child floor.');
 
@@ -698,7 +687,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $records[] = "0 @FB@ FAM\n1 CHIL @TA@\n1 CHIL @TB@\n";
 
         $tree   = $this->importGedcomTree('multi-birth-two-families', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
-        $result = $this->repository($tree)->multipleBirthRateByCentury();
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
 
         $twins = PayloadNarrowing::firstSeries($result);
 
@@ -730,7 +719,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $records[] = "0 @FT@ FAM\n1 CHIL @TA@\n1 CHIL @TB@\n";
 
         $tree   = $this->importGedcomTree('multi-birth-century-boundary', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
-        $result = $this->repository($tree)->multipleBirthRateByCentury();
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
 
         $twins = PayloadNarrowing::firstSeries($result);
 
@@ -755,7 +744,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         }
 
         $tree   = $this->importGedcomTree('family-size-gap', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
-        $result = $this->repository($tree)->averageFamilySizeByCentury();
+        $result = self::childrenRepository($tree)->averageFamilySizeByCentury();
 
         self::assertSame(['17th cent.', '18th cent.', '19th cent.', '20th cent.'], $result->categories);
 
@@ -796,7 +785,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         }
 
         $tree   = $this->importGedcomTree('multi-birth-gap', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
-        $result = $this->repository($tree)->multipleBirthRateByCentury();
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
 
         self::assertSame(['17th cent.', '18th cent.', '19th cent.', '20th cent.'], $result->categories);
 
@@ -818,7 +807,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function theTwoCardsReadTheDatedChildrenOnlyOnce(): void
     {
         $tree       = $this->importFixtureTree('children.ged');
-        $repository = $this->repository($tree);
+        $repository = self::childrenRepository($tree);
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
@@ -832,9 +821,9 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         self::assertGreaterThan(0, $afterRate);
         self::assertSame($afterRate, $afterSecondOne);
-        self::assertEquals($this->repository($tree)->multipleBirthRateByCentury(), $rate);
+        self::assertEquals(self::childrenRepository($tree)->multipleBirthRateByCentury(), $rate);
 
-        $standaloneGaps = $this->repository($tree)->siblingAgeGapDistribution();
+        $standaloneGaps = self::childrenRepository($tree)->siblingAgeGapDistribution();
 
         self::assertSame($standaloneGaps, $gaps);
         self::assertSame(1, $standaloneGaps['2y'] ?? null, '1900 → 1902 is a 2-year gap');
@@ -849,7 +838,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     public function siblingAgeGapsExcludeOnlyTheDisprovenFamilyLink(): void
     {
         $tree = $this->importFixtureTree('children-disproven-family-link.ged');
-        $gaps = $this->repository($tree)->siblingAgeGapDistribution();
+        $gaps = self::childrenRepository($tree)->siblingAgeGapDistribution();
 
         self::assertSame(0, $gaps['2y'] ?? null, 'The disproven family must not count the 1902 child.');
         self::assertSame(1, $gaps['5y'] ?? null, 'The challenged link still counts in the first family.');
@@ -873,7 +862,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
             . "0 @F1@ FAM\n1 CHIL @I1@\n1 CHIL @I2@\n1 CHIL @I3@\n0 TRLR\n",
         );
 
-        $gaps = $this->repository($tree)->siblingAgeGapDistribution();
+        $gaps = self::childrenRepository($tree)->siblingAgeGapDistribution();
 
         self::assertSame(1, $gaps['5y'] ?? null);
         self::assertSame(1, array_sum($gaps));
@@ -902,7 +891,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         self::assertSame(
             [CenturyName::compactLabel(20)],
-            $this->repository($tree)->multipleBirthRateByCentury()->categories,
+            self::childrenRepository($tree)->multipleBirthRateByCentury()->categories,
         );
     }
 
@@ -927,7 +916,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
         self::assertSame(
             [CenturyName::compactLabel(20)],
-            $this->repository($tree)->averageFamilySizeByCentury()->categories,
+            self::childrenRepository($tree)->averageFamilySizeByCentury()->categories,
         );
     }
 
@@ -948,7 +937,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         }
 
         $tree       = $this->importGedcomTree('julian-alone', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
-        $repository = $this->repository($tree);
+        $repository = self::childrenRepository($tree);
         $expected   = [CenturyName::compactLabel(19)];
 
         self::assertSame($expected, $repository->multipleBirthRateByCentury()->categories);
@@ -981,7 +970,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
         $records[] = "0 @FB@ FAM\n1 CHIL @T1@\n1 CHIL @T2@\n1 CHIL @T3@\n";
 
         $tree   = $this->importGedcomTree('overlapping-multiple-births', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
-        $result = $this->repository($tree)->multipleBirthRateByCentury();
+        $result = self::childrenRepository($tree)->multipleBirthRateByCentury();
 
         self::assertCount(1, $result->series);
 

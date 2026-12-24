@@ -12,10 +12,6 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Fisharebest\Webtrees\I18N;
-use Fisharebest\Webtrees\StatisticsData;
-use Fisharebest\Webtrees\Tree;
-use Illuminate\Database\Query\JoinClause;
-use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\Statistic\Model\LineChart\LineChartSeries;
 use MagicSunday\Webtrees\Statistic\Model\StackedBar\StackedBarSeries;
 use MagicSunday\Webtrees\Statistic\Payload\LineChartPayload;
@@ -23,11 +19,8 @@ use MagicSunday\Webtrees\Statistic\Payload\StackedBarPayload;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
 use MagicSunday\Webtrees\Statistic\Support\Calc\CenturySpan;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
-use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
-use MagicSunday\Webtrees\Statistic\Support\Database\DateJoin;
+use MagicSunday\Webtrees\Statistic\Support\Database\EventDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
-use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\MonthName;
@@ -42,7 +35,6 @@ use function array_sum;
 use function count;
 use function intdiv;
 use function ksort;
-use function max;
 use function min;
 use function round;
 use function sort;
@@ -50,11 +42,10 @@ use function substr;
 use function usort;
 
 /**
- * Children-related aggregations for the Family tab. Combines core's public
- * accessors (averageChildrenPerFamily, statsChildrenQuery,
- * countFamiliesWithNoChildren) with local queries for the sibling-age-gap,
- * family-size and first-child-by-month distributions. Entity rankings and
- * record holders live in {@see FamilyRankingRepository}.
+ * Children-related aggregations for the Family tab. They count the families,
+ * children and dates that the viewer may see, see
+ * {@see VisibleMarriageRepository::children()}. Entity rankings and record holders
+ * live in {@see FamilyRankingRepository}.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -120,23 +111,35 @@ final class ChildrenRepository
     private ?array $datedChildren = null;
 
     /**
-     * @param Tree           $tree          The tree the statistics are computed for
-     * @param StatisticsData $data          Core accessor (averageChildrenPerFamily, countFamiliesWithNoChildren)
-     * @param NonBirthLinks  $nonBirthLinks The links that name no birth family, read once per request
+     * @param VisibleMarriageRepository $visibleMarriages The families the viewer may see, read once per request
+     * @param NonBirthLinks             $nonBirthLinks    The links that name no birth family, read once per request
      */
     public function __construct(
-        private readonly Tree $tree,
-        private readonly StatisticsData $data,
+        private readonly VisibleMarriageRepository $visibleMarriages,
         private readonly NonBirthLinks $nonBirthLinks,
     ) {
     }
 
     /**
-     * Average number of children per family across the whole tree.
+     * The number of children of every family that the viewer may see.
+     *
+     * @return list<int> The numbers
+     */
+    private function familySizes(): array
+    {
+        return array_column($this->visibleMarriages->children(), 'count');
+    }
+
+    /**
+     * Average number of children per family that the viewer may see.
+     *
+     * @return float The average, zero without a family
      */
     public function averageChildrenPerFamily(): float
     {
-        return $this->data->averageChildrenPerFamily();
+        $sizes = $this->familySizes();
+
+        return $sizes === [] ? 0.0 : array_sum($sizes) / count($sizes);
     }
 
     /**
@@ -147,23 +150,13 @@ final class ChildrenRepository
      */
     public function childrenPerFamilyDistribution(): array
     {
-        $rows = TreeScope::table($this->tree, 'families')
-            ->select(['f_numchil AS n'])
-            ->get();
-
         $counts = [];
 
         for ($n = 0; $n <= self::CHILDREN_HISTOGRAM_MAX; ++$n) {
             $counts[] = 0;
         }
 
-        foreach ($rows as $row) {
-            $n = RowCast::int($row, 'n');
-
-            if ($n < 0) {
-                $n = 0;
-            }
-
+        foreach ($this->familySizes() as $n) {
             $bucket          = min($n, self::CHILDREN_HISTOGRAM_MAX);
             $counts[$bucket] = ($counts[$bucket] ?? 0) + 1;
         }
@@ -191,8 +184,8 @@ final class ChildrenRepository
     }
 
     /**
-     * Reads the raw `f_numchil` per family aggregated to one row per family at
-     * the year of its earliest wedding, then groups by century. Backs the
+     * The number of children of each family by the century of its earliest visible
+     * wedding. Backs the
      * average-children-per-family line ({@see averageFamilySizeByCentury()});
      * BCE marriages fold into negative centuries through {@see
      * CenturyName::fromYear()}.
@@ -212,84 +205,28 @@ final class ChildrenRepository
     }
 
     /**
-     * Load one row per dated family carrying the year of its earliest wedding and
-     * its `f_numchil`. A Julian year stays as written, the other calendars are
-     * converted. A family with several weddings gives a single entry, so
-     * downstream bucketers see each family once.
+     * The year of the earliest visible wedding and the number of children of each
+     * family with such a wedding. A Julian year stays as written, the other calendars
+     * are converted.
      *
      * @return list<array{year: int, n: int}>
      */
     private function familiesByEarliestMarriageYear(): array
     {
-        $rows = TreeScope::table($this->tree, 'families')
-            ->leftJoin('dates AS marr', static function (JoinClause $join): void {
-                DateJoin::on($join, 'marr', 'f_file', 'f_id', 'MARR');
-            })
-            ->select([
-                'f_id',
-                'f_numchil AS n',
-                'marr.d_type AS type',
-                'marr.d_year AS year',
-                'marr.d_julianday1 AS jd',
-            ])
-            ->get();
-
-        /** @var array<string, array{n: int, jd: int|null, type: string, year: int}> $perFamily */
-        $perFamily = [];
-
-        foreach ($rows as $row) {
-            $familyId = RowCast::string($row, 'f_id');
-
-            if ($familyId === '') {
-                continue;
-            }
-
-            if (!isset($perFamily[$familyId])) {
-                $childCount           = RowCast::int($row, 'n');
-                $perFamily[$familyId] = [
-                    'n'    => max($childCount, 0),
-                    'jd'   => null,
-                    'type' => '',
-                    'year' => 0,
-                ];
-            }
-
-            // Track the chronologically earliest MARR per family by its
-            // calendar-neutral julian day, not the native d_year (a Hebrew 5784
-            // is not comparable to a Gregorian 1900). The leftJoin's no-MARR
-            // rows carry jd 0 and never compete; a matched row always has jd > 0
-            // (DateJoin filters `d_julianday1 <> 0`). Smaller julian day = earlier,
-            // across the BCE/CE boundary too. The type and the year
-            // come from the same row as the day, for the later Gregorian conversion.
-            $jd = RowCast::int($row, 'jd');
-
-            if ($jd > 0) {
-                $current = $perFamily[$familyId]['jd'];
-                $type    = RowCast::string($row, 'type');
-
-                if (
-                    ($current === null)
-                    || GregorianDate::replaces($jd, $type, $current, $perFamily[$familyId]['type'])
-                ) {
-                    $perFamily[$familyId]['jd']   = $jd;
-                    $perFamily[$familyId]['type'] = $type;
-                    $perFamily[$familyId]['year'] = RowCast::int($row, 'year');
-                }
-            }
-        }
-
         $entries = [];
 
-        foreach ($perFamily as $family) {
-            $jd = $family['jd'];
-
-            if ($jd === null) {
+        foreach ($this->visibleMarriages->children() as $family) {
+            if (!$family->wedding instanceof EventDate) {
                 continue;
             }
 
             $entries[] = [
-                'n'    => $family['n'],
-                'year' => GregorianDate::year($family['type'], $family['year'], $jd),
+                'n'    => $family->count,
+                'year' => GregorianDate::year(
+                    $family->wedding->type,
+                    $family->wedding->year,
+                    $family->wedding->julianDay,
+                ),
             ];
         }
 
@@ -827,10 +764,9 @@ final class ChildrenRepository
      */
     public function childlessFamiliesDistribution(): array
     {
-        $total = TreeScope::table($this->tree, 'families')
-            ->count();
-        $withoutKids = $this->data->countFamiliesWithNoChildren();
-        $withKids    = $total - $withoutKids;
+        $sizes       = $this->familySizes();
+        $withKids    = count(array_filter($sizes, static fn (int $size): bool => $size > 0));
+        $withoutKids = count($sizes) - $withKids;
 
         return [
             ['label' => I18N::translate('With children'), 'value' => $withKids, 'class' => 'with-children'],
@@ -844,16 +780,9 @@ final class ChildrenRepository
      * on sparse trees. Matches the empty-contract sibling repositories use for
      * `*byMonth` aggregations.
      *
-     * Reimplements webtrees core's first-child query with two corrections that
-     * the pass-through could not make: it anchors each family's earliest child
-     * on the `BIRT` fact only (core's subquery picks the minimum julian day
-     * across *every* dated fact on the child, so an erroneous earlier non-birth
-     * fact would mis-attribute the family's first-child month), and it collapses
-     * the family to a single row before the month tally (core joins back on
-     * `MIN(d_julianday1) = d_julianday1`, so two children born on the same
-     * julian day — twins — both satisfy the equality and count the family
-     * twice). A boundary-straddling `BET..AND` first birth still counts once in
-     * its lower-bound month, exactly as before.
+     * A family counts once, in the month of the earliest visible birth among its
+     * children that names a month. A birth given as a range counts in the month in
+     * which the range starts.
      *
      * @return array<string, int>
      */
@@ -862,18 +791,19 @@ final class ChildrenRepository
         $codes   = MonthName::codes();
         $buckets = array_fill_keys($codes, 0);
 
-        foreach ($this->firstChildBirthMonthByFamily() as $row) {
-            // Bucket by the GREGORIAN month: native d_mon for Gregorian/Julian,
-            // the lower-bound julian day converted otherwise, so a non-Gregorian
-            // first birth lands in the month it actually fell in. Mapping the
-            // numeric month through the canonical lookup (never the GEDCOM string
-            // column) keeps the order chronological, not lexicographic.
+        foreach ($this->visibleMarriages->children() as $family) {
+            $birth = $family->firstBirth;
+
+            if (!$birth instanceof EventDate) {
+                continue;
+            }
+
             [, $month] = GregorianDate::fromEventRow(
-                RowCast::string($row, 'birth_type'),
-                RowCast::int($row, 'birth_year'),
-                RowCast::int($row, 'birth_mon'),
-                RowCast::int($row, 'birth_day'),
-                RowCast::int($row, 'birth_jd'),
+                $birth->type,
+                $birth->year,
+                $birth->month,
+                $birth->day,
+                $birth->julianDay,
             );
 
             $abbreviation = $codes[$month] ?? null;
@@ -887,73 +817,8 @@ final class ChildrenRepository
     }
 
     /**
-     * One row per family carrying the representative `BIRT` date fields
-     * (`birth_type`, `birth_year`, `birth_mon`, `birth_day`, `birth_jd`) of that
-     * family's earliest-born child, from which the consumer derives the Gregorian
-     * month. Mirrors webtrees core's first-child query — children are reached
-     * through their family's `CHIL` links (`l_from` = family, `l_to` = child) —
-     * with two corrections: the earliest child is anchored on the `BIRT` fact
-     * only, and the join-back to that single minimum julian day is collapsed by
-     * family so same-julian-day twins contribute one row, not two. The `BIRT`
-     * predicate is repeated on the outer join on purpose — without it a non-birth
-     * row sharing the representative julian day would join back and re-introduce
-     * the very anchor defect this query exists to remove. The full numeric date
-     * fields are exposed (never the GEDCOM string `d_month`) so the consumer's
-     * {@see GregorianDate} conversion stays chronological rather than
-     * lexicographic — converting a non-Gregorian first birth to the Gregorian
-     * month it actually fell in. When that day is dated in two calendars, the
-     * Gregorian date counts.
-     *
-     * @return Collection<int, object>
-     */
-    private function firstChildBirthMonthByFamily(): Collection
-    {
-        // A BIRT fact with a known month; a year-only birth (`d_mon = 0`) is
-        // dropped on both the subquery and the join-back, exactly as in core's
-        // first-child query, so a family anchors on its earliest month-dated
-        // child rather than an undated earlier one.
-        $birthJoin = static function (JoinClause $join): void {
-            DateJoin::on($join, 'birth', 'chil.l_file', 'chil.l_to', 'BIRT');
-            $join->where('birth.d_mon', '>', 0);
-        };
-
-        $earliestBirth = TreeScope::table($this->tree, 'link', 'chil')
-            ->where('chil.l_type', '=', 'CHIL')
-            ->join('dates AS birth', $birthJoin)
-            ->groupBy('chil.l_from')
-            ->select([
-                'chil.l_from AS family_id',
-                DateAggregate::min('birth', 'd_julianday1', 'min_birth_jd'),
-            ]);
-
-        return TreeScope::table($this->tree, 'link', 'chil')
-            ->where('chil.l_type', '=', 'CHIL')
-            ->join('dates AS birth', $birthJoin)
-            ->joinSub($earliestBirth, 'first', static function (JoinClause $join): void {
-                $join
-                    ->on('first.family_id', '=', 'chil.l_from')
-                    ->on('first.min_birth_jd', '=', 'birth.d_julianday1');
-            })
-            ->groupBy('chil.l_from')
-            ->select([
-                DateAggregate::preferGregorianCalendar('birth', 'birth_type'),
-                DateAggregate::preferGregorian('birth', 'd_year', 'birth_year'),
-                DateAggregate::preferGregorian('birth', 'd_mon', 'birth_mon'),
-                DateAggregate::preferGregorian('birth', 'd_day', 'birth_day'),
-                DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
-            ])
-            ->get();
-    }
-
-    /**
-     * Read the dated children of every family once: one entry per family and
-     * child with the lower-bound birth, collapsed from the several rows that a
-     * day-precise `BET`/`FROM` range or a cross-calendar dual-dating writes. A
-     * child without a full birth date, a link without a family or a child and a
-     * date without a julian day are left out, since the julian day is the
-     * date-presence guard (positive for every real date, BCE included, and 0 for
-     * the date-less sentinel). A child is a sibling only in the families that a
-     * birth link names.
+     * The earliest visible birth with a full date of each child by family and child.
+     * A child is a sibling only in the families that a birth link names.
      *
      * @return array<string, array<string, array{jd: int, type: string, year: int}>>
      */
@@ -963,60 +828,18 @@ final class ChildrenRepository
             return $this->datedChildren;
         }
 
-        $rows = TreeScope::table($this->tree, 'link')
-            ->where('l_type', '=', 'FAMC')
-            ->join('dates AS birth', static function (JoinClause $join): void {
-                DateJoin::on($join, 'birth', 'l_file', 'l_from', 'BIRT', null, true);
-            })
-            ->select([
-                'l_from AS child_id',
-                'l_to AS family_id',
-                'birth.d_type AS birth_type',
-                'birth.d_year AS birth_year',
-                'birth.d_julianday1 AS birth_jd',
-            ])
-            ->cursor();
-
         $perFamily = [];
 
-        foreach ($rows as $row) {
-            $childId = RowCast::string($row, 'child_id');
-            $famId   = RowCast::string($row, 'family_id');
-            $birthJd = RowCast::int($row, 'birth_jd');
-
-            if ($childId === '') {
-                continue;
+        foreach ($this->visibleMarriages->children() as $family) {
+            foreach ($family->births as $birth) {
+                if (!$this->nonBirthLinks->contains($birth->id, $family->family)) {
+                    $perFamily[$family->family][$birth->id] = [
+                        'jd'   => $birth->julianDay,
+                        'type' => $birth->type,
+                        'year' => $birth->year,
+                    ];
+                }
             }
-
-            if ($famId === '') {
-                continue;
-            }
-
-            if ($birthJd <= 0) {
-                continue;
-            }
-
-            if ($this->nonBirthLinks->contains($childId, $famId)) {
-                continue;
-            }
-
-            $type = RowCast::string($row, 'birth_type');
-            $kept = $perFamily[$famId][$childId] ?? null;
-
-            // Keep the lower-bound (minimum julian day) row of each child, so a
-            // second row of the same child cannot read as a separate sibling.
-            if (
-                ($kept !== null)
-                && !GregorianDate::replaces($birthJd, $type, $kept['jd'], $kept['type'])
-            ) {
-                continue;
-            }
-
-            $perFamily[$famId][$childId] = [
-                'jd'   => $birthJd,
-                'type' => $type,
-                'year' => RowCast::int($row, 'birth_year'),
-            ];
         }
 
         return $this->datedChildren = $perFamily;

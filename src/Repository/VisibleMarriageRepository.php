@@ -15,11 +15,14 @@ use Fisharebest\Webtrees\Date;
 use Fisharebest\Webtrees\Date\AbstractCalendarDate;
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
+use Fisharebest\Webtrees\GedcomRecord;
 use Fisharebest\Webtrees\Individual;
+use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
+use MagicSunday\Webtrees\Statistic\Model\Family\VisibleChildren;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\EndedMarriage;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\VisibleCouple;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\VisibleMarriage;
@@ -36,6 +39,7 @@ use function array_column;
 use function array_filter;
 use function array_keys;
 use function array_map;
+use function count;
 use function in_array;
 use function max;
 use function min;
@@ -45,7 +49,8 @@ use const PHP_INT_MIN;
 
 /**
  * Reads the families that the viewer may see once per request and hands their
- * dates to {@see MarriageRepository} and {@see DivorceRepository}. The host
+ * dates to {@see MarriageRepository} and {@see DivorceRepository} and their
+ * children to {@see ChildrenRepository}. The host
  * resolves a family together with its members, so a second walk over the families
  * of a large tree would cost as much as the first one.
  *
@@ -68,6 +73,13 @@ final class VisibleMarriageRepository
     private ?array $couples = null;
 
     /**
+     * The children by family, null until they are read.
+     *
+     * @var list<VisibleChildren>|null
+     */
+    private ?array $children = null;
+
+    /**
      * @param Tree $tree The tree whose marriages to read
      */
     public function __construct(
@@ -88,6 +100,31 @@ final class VisibleMarriageRepository
     public function couples(): array
     {
         return $this->couples ??= VisibleFamily::collect($this->tree, $this->candidates(), $this->couple(...));
+    }
+
+    /**
+     * The children of every family that the viewer may see. The families are resolved
+     * for the couples as well, so a request that needs both asks for the children
+     * first and reads each family once.
+     *
+     * @return list<VisibleChildren>
+     */
+    public function children(): array
+    {
+        if ($this->children === null) {
+            $xrefs = [];
+
+            foreach (TreeScope::table($this->tree, 'families')->select(['f_id AS xref'])->get() as $row) {
+                $xrefs[] = RowCast::string($row, 'xref');
+            }
+
+            $families = VisibleFamily::collect($this->tree, $xrefs, $this->coupleWithChildren(...));
+
+            $this->couples  = array_column($families, 0);
+            $this->children = array_column($families, 1);
+        }
+
+        return $this->children;
     }
 
     /**
@@ -214,6 +251,57 @@ final class VisibleMarriageRepository
     }
 
     /**
+     * The dates and the children of one visible family.
+     *
+     * @param Family $family The family
+     *
+     * @return array{VisibleCouple, VisibleChildren} The couple and the children
+     */
+    private function coupleWithChildren(Family $family): array
+    {
+        $couple = $this->couple($family);
+        $xrefs  = VisibleFamily::children($family);
+        $dated  = [];
+        $births = [];
+
+        foreach ($xrefs as $xref) {
+            $child = Registry::individualFactory()->make($xref, $this->tree);
+
+            if (!$child instanceof Individual) {
+                continue;
+            }
+
+            $withMonth = $child->facts(['BIRT'], ignore_deleted: true)
+                ->filter(static fn (Fact $birth): bool => $birth->date()->minimumDate()->month > 0);
+            $birth = $this->firstDate(
+                $child,
+                $withMonth->filter(static fn (Fact $birth): bool => $birth->date()->minimumDate()->day > 0),
+            );
+
+            $dated[] = $withMonth;
+
+            if ($birth instanceof EventDate) {
+                $births[] = $birth;
+            }
+        }
+
+        // The host stores the first recorded number of children, so the first
+        // visible one counts here.
+        $recorded = $family->facts(['NCHI'], ignore_deleted: !$family->isPendingDeletion())->first();
+
+        return [
+            $couple,
+            new VisibleChildren(
+                $family->xref(),
+                max(count($xrefs), (int) $recorded?->value()),
+                $couple->wedding,
+                $this->firstDate($family, (new Collection($dated))->flatten(1)),
+                $births,
+            ),
+        ];
+    }
+
+    /**
      * One spouse of a visible family, or null when the family names none or the
      * viewer may not see the person or the link to the person.
      *
@@ -255,20 +343,20 @@ final class VisibleMarriageRepository
     }
 
     /**
-     * The earliest date of the facts of a family.
+     * The earliest date of facts.
      *
-     * @param Family                $family The family
+     * @param GedcomRecord          $record The record that the date stands for
      * @param Collection<int, Fact> $facts  The facts that the viewer may see
      *
      * @return EventDate|null The lower bound of the date
      */
-    private function firstDate(Family $family, Collection $facts): ?EventDate
+    private function firstDate(GedcomRecord $record, Collection $facts): ?EventDate
     {
         $date = EarliestFact::date($facts);
 
         return $date instanceof AbstractCalendarDate
             ? new EventDate(
-                $family->xref(),
+                $record->xref(),
                 $date->format('%@'),
                 $date->year,
                 $date->month,

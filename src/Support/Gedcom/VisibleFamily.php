@@ -29,6 +29,7 @@ use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_values;
+use function mb_strtoupper;
 use function preg_match;
 use function preg_match_all;
 use function preg_quote;
@@ -270,6 +271,39 @@ final readonly class VisibleFamily
         $individual = Registry::individualFactory()->make($xref, $family->tree());
 
         return ($individual instanceof Individual) && self::statesLink($individual, 'FAMC', $family->xref());
+    }
+
+    /**
+     * The children that the family names and that the viewer may see as its children,
+     * see {@see showsChild()}. The child links of the family are read once for all of
+     * them. A child without a record in the tree is among them.
+     *
+     * @param Family $family The family
+     *
+     * @return list<string> The XREFs of the children, each one once
+     */
+    public static function children(Family $family): array
+    {
+        $children = [];
+
+        foreach ($family->facts(['CHIL'], ignore_deleted: !$family->isPendingDeletion()) as $link) {
+            if (preg_match('/^@(' . Gedcom::REGEX_XREF . ')@/', $link->value(), $match) !== 1) {
+                continue;
+            }
+
+            // The host stores a link with its target in upper case.
+            $xref  = mb_strtoupper($match[1], 'UTF-8');
+            $child = Registry::individualFactory()->make($xref, $family->tree());
+
+            if (
+                (!$child instanceof Individual)
+                || ($child->canShow() && self::showsLink($child, 'FAMC', $family->xref()))
+            ) {
+                $children[$xref] = $xref;
+            }
+        }
+
+        return array_values($children);
     }
 
     /**
