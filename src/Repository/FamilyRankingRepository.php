@@ -32,8 +32,9 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleRanking;
  * individual / family record holders. They rank what the viewer may see. The
  * accepted records decide who is checked and in which order, see
  * {@see VisibleRanking}, so a child that only a pending change adds counts for a
- * family that is checked but brings no family in. The distributions over all
- * families are in {@see ChildrenRepository}.
+ * family that is checked but brings no family in. The same holds for a second
+ * `NCHI` line and a repeated `CHIL` line, which the tables of webtrees do not hold.
+ * The distributions over all families are in {@see ChildrenRepository}.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -66,8 +67,9 @@ final readonly class FamilyRankingRepository
 
     /**
      * The families with the most grandchildren that the viewer may see. The number
-     * counts the children in the families of the children, as webtrees does. A
-     * family without a visible grandchild is left out.
+     * counts the children in the families of the children, as webtrees does, so a
+     * hidden grandchild counts when the tree shows the relationships of hidden
+     * records. A family without a counted grandchild is left out.
      *
      * @param int $limit Maximum number of rows
      *

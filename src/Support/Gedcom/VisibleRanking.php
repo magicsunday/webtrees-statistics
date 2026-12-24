@@ -22,8 +22,9 @@ use function usort;
 
 /**
  * The search for the records with the highest numbers that the viewer may see. The
- * database gives every candidate an upper bound without a check of the viewer, and
- * only the candidates that can still reach the ranking are resolved.
+ * database gives every candidate the number expected from the accepted records. It
+ * decides the order in which the candidates are resolved and where the search ends,
+ * so a candidate whose visible number is higher than the expected one can be missed.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -40,13 +41,13 @@ final readonly class VisibleRanking
 
     /**
      * The records with the highest visible numbers, on a tie the one with the
-     * smaller XREF first. The search ends when no further candidate can reach the
-     * last place. A candidate that meets a malformed record is left out.
+     * smaller XREF first. The search ends when the expected number of the next
+     * candidate is below the last place. A candidate that meets a malformed record is left out.
      *
      * @param Tree                         $tree  The tree the records belong to
-     * @param Collection<int, stdClass>    $rows  The candidates as rows with `xref` and `most`, the number they have at most, highest first
+     * @param Collection<int, stdClass>    $rows  The candidates as rows with `xref` and `most`, the expected number, highest first
      * @param int                          $limit The number of places
-     * @param callable(string): (int|null) $count The number of a record as far as the viewer may see it, null for a hidden record
+     * @param callable(string): (int|null) $count The number of a record as far as the viewer may see it, null to leave the record out
      *
      * @return list<array{xref: string, count: int}> The records in the order of the ranking
      */
@@ -79,9 +80,9 @@ final readonly class VisibleRanking
      * Put the candidates of one block into the ranking.
      *
      * @param list<array{xref: string, count: int}> $best  The ranking so far
-     * @param Collection<int, stdClass>             $chunk The candidates of the block, highest bound first
+     * @param Collection<int, stdClass>             $chunk The candidates of the block, highest expected number first
      * @param int                                   $limit The number of places
-     * @param callable(string): (int|null)          $count The number of a record, null for a hidden record
+     * @param callable(string): (int|null)          $count The number of a record, null to leave the record out
      *
      * @return list<array{xref: string, count: int}> The ranking with the candidates of the block
      */
