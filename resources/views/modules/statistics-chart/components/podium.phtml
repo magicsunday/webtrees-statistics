@@ -21,12 +21,12 @@ use MagicSunday\Webtrees\Statistic\View\ProgressBarAccent;
  * picks the accent colour via the {@see ProgressBarAccent} map.
  * Unlike `progress-list.phtml` the value column renders the number
  * itself in bold at 16 px with the unit suffix
- * detached in a small sans label — the layout the mockup uses for
+ * detached in a small label — the layout the mockup uses for
  * Longevity and Largest families.
  *
  * @var list<MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry> $data         Ranked entries (largest first)
  * @var string                                                          $class        Accent-key (e.g. `progress-oldest-deceased`)
- * @var string                                                          $suffix       Unit appended to every value in the small sans column (e.g. "yr" / "J.")
+ * @var string                                                          $suffix       Unit appended to every value in the small column (e.g. "yr" / "J.")
  * @var string                                                          $emptyMessage Optional override for the "no data" placeholder
  */
 $suffix       ??= '';

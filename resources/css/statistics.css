@@ -10,8 +10,8 @@
  * and the section titles alone are set in Marmelad, whose @font-face rules
  * live in page.phtml because the woff2 URLs need `Module::assetUrl()`. Inside
  * the cards hierarchy comes from size and weight, columns of digits line up
- * through `font-variant-numeric: tabular-nums`, which is set once per root
- * (chart page, popover, chart tooltip) and inherited.
+ * through `font-variant-numeric: tabular-nums`, which the roots (chart page,
+ * popover, chart tooltip) set for the text below them.
  */
 
 /* ----------------------------------------------------------------------
@@ -35,12 +35,8 @@
  * place tokens need to be exposed. */
 :where(.wt-statistics-chart, .popover.wt-stat-popover, .msc-chart-tooltip) {
     /*
-     * The full Editorial-Modern token block ships in S1 even though
-     * a subset of the tokens (hero-*, shadow-card,
-     * border-soft, *-soft accents) has no consumer in this cluster
-     * yet. They land here together so the palette stays coherent in
-     * one place; each upcoming cluster (S2 hero, S3 nav, S4 cards)
-     * picks up its slice without re-shaping the token surface.
+     * The full Editorial-Modern token block lives in one place, so
+     * the palette stays coherent.
      */
 
     /* Surface + text */
@@ -718,8 +714,8 @@
     /* Reserve a baseline height for the header block so cards in
        the same grid row stay aligned at the body — a longer sub
        on one card won't push its chart lower than its neighbours.
-       96 px covers eyebrow (≈22) + title (≈38) + 3-line sub
-       (≈36), enough for every card-head text in the module. */
+       The height covers eyebrow, title and a 3-line sub, enough
+       for every card-head text in the module. */
     min-height: 96px;
     margin:     0 0 22px;
 }
@@ -1331,7 +1327,7 @@
 
 .wt-statistics-chart .wt-stat-gauge-arc-container {
     /* viewBox is 200×124 — cap the rendered width at 200 px so the
-       value text sits at its native 56 px font-size and stays in
+       value text keeps its native font size and stays in
        the upper half of the arc. Above 200 the SVG scales up via
        preserveAspectRatio, blowing the text size + pushing it
        toward the arc baseline. */
@@ -2537,8 +2533,8 @@
 
 /* Axis tick numbers match the design mockup's `.gs-axis-text` —
    tabular so digits line up across rows + columns. The legend
-   carries prose (series names), so it stays on the card's sans
-   stack. Without these explicit rules, the legend <text> falls
+   carries prose (series names) and only needs its size set.
+   Without these explicit rules, the legend <text> falls
    back to the browser default 16 px while only the axis-tick
    inline-rules sat at 0.7 rem, visibly mixing two scales inside
    the same widget. */
@@ -2963,7 +2959,7 @@
     color:                var(--ink);
 }
 
-/* Pyramid text inherits the sans family from the SVG root; the numeric and
+/* Pyramid text inherits the font of the theme. The numeric and
    eyebrow groups below override only what differs (size, tracking,
    per-cell fill) rather than re-declaring the shared base on every class. */
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg {
@@ -3050,8 +3046,8 @@
 }
 
 /* Row labels are numeric period-start years ("1900"), so they share the
-   tabular system the other axis ticks use; the abbreviated month
-   column labels stay in the proportional sans because they are words. */
+   tabular system the other axis ticks use. The abbreviated month
+   column labels are words and need no tabular figures. */
 .wt-statistics-chart svg.msc-heatmap-svg text.msc-heatmap-row {
     fill:                 var(--ink-2);
     font-size:            12px;
@@ -3427,7 +3423,7 @@
     text-transform: uppercase;
 }
 
-/* Gauge-arc centre value (display) + percent suffix (italic accent). */
+/* Gauge-arc centre value (display) + smaller, muted percent suffix. */
 .wt-statistics-chart svg .msc-gauge-arc-value {
     fill:           var(--ink);
     font-size:      44px;
@@ -3452,8 +3448,8 @@
 }
 
 /* Name-bubbles labels — the font-SIZE is a per-bubble function of
-   the radius (computed in JS) and stays inline; the family + weight
-   are constant and live here. */
+   the radius (computed in JS) and stays inline. The weight is
+   constant and lives here. */
 .wt-statistics-chart svg .msc-name-bubbles-label-text {
     font-weight: 500;
 }
