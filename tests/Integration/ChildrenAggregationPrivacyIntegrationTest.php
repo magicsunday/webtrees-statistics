@@ -13,6 +13,8 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
+use Fisharebest\Webtrees\Factories\CacheFactory;
+use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -419,6 +421,56 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
 
         Auth::logout();
         self::assertSame($visitor, $this->counts($tree)['three years apart'] ?? null);
+    }
+
+    /**
+     * @return array<string, array{string, int}> The accepted detail of the link and the sibling gaps
+     */
+    public static function deletedFamilyProvider(): array
+    {
+        return [
+            'adopted child' => ["\n2 PEDI adopted", 0],
+            'birth child'   => ['', 1],
+        ];
+    }
+
+    /**
+     * The host takes the links to a family out of the records of the children when an
+     * editor deletes the family. Until the change is approved the family keeps its
+     * numbers, so the accepted link decides.
+     *
+     * @param string $detail The accepted detail of the link of the second child
+     * @param int    $gaps   The sibling gaps
+     */
+    #[Test]
+    #[DataProvider('deletedFamilyProvider')]
+    public function aFamilyThatAwaitsDeletionKeepsItsSiblings(
+        string $detail,
+        int $gaps,
+    ): void {
+        $gedcom = str_replace("1 FAMC @F0@\n0 @F0@ FAM\n", "1 FAMC @F0@{$detail}\n0 @F0@ FAM\n", self::families([[]]));
+        $tree   = $this->importGedcomTree('children-deleted-family', $gedcom);
+
+        self::assertSame($gaps, $this->counts($tree)['three years apart'] ?? null, 'before the deletion');
+
+        foreach (['A0' => '', 'B0' => $detail] as $xref => $linkDetail) {
+            preg_match("/^0 @{$xref}@ .*?(?=\n0 )/ms", $gedcom, $match);
+
+            $accepted = $match[0] ?? self::fail('The child does not exist.');
+            $pending  = str_replace("\n1 FAMC @F0@" . $linkDetail, '', $accepted, $replaced);
+
+            self::assertSame(1, $replaced, 'precondition: the child names the family');
+
+            $this->addPendingChange($tree, $xref, $accepted, $pending);
+        }
+
+        $this->addPendingChange($tree, 'F0', '0 @F0@ FAM', '');
+
+        // A new request reads the records with their pending changes.
+        Registry::cache(new CacheFactory());
+
+        self::assertSame(['2' => 1], self::sizes($tree));
+        self::assertSame($gaps, $this->counts($tree)['three years apart'] ?? null);
     }
 
     /**

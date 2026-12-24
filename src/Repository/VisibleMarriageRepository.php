@@ -314,7 +314,7 @@ final class VisibleMarriageRepository
 
             if (
                 ($birth instanceof EventDate)
-                && !NonBirthLinks::excludes($child, $family->xref())
+                && !NonBirthLinks::excludes($child, $family)
             ) {
                 $births[] = $birth;
             }

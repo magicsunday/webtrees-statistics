@@ -11,9 +11,11 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Support\Database;
 
+use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Elements\ChildLinkageStatus;
 use Fisharebest\Webtrees\Elements\PedigreeLinkageType;
 use Fisharebest\Webtrees\Fact;
+use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
@@ -112,18 +114,25 @@ final class NonBirthLinks
     /**
      * Whether the record of the child, as the viewer sees it, names the family
      * without a birth link. A change that awaits approval counts for a viewer who
-     * sees it, unlike in {@see links()}.
+     * sees it, unlike in {@see links()}. The deletion of a family also takes the
+     * links out of the records of its children, so the accepted record answers for a
+     * family that awaits deletion.
      *
      * @param Individual $child  The child
-     * @param string     $family The XREF of the family
+     * @param Family     $family The family
      *
      * @return bool True when the link does not count
      */
-    public static function excludes(Individual $child, string $family): bool
+    public static function excludes(Individual $child, Family $family): bool
     {
+        // For this access level the host returns the accepted record as it is.
+        $gedcom = $family->isPendingDeletion()
+            ? $child->privatizeGedcom(Auth::PRIV_HIDE)
+            : $child->gedcom();
+
         return self::names(
-            self::nonBirthFamilies($child->tree(), $child->xref(), $child->gedcom()),
-            $family,
+            self::nonBirthFamilies($child->tree(), $child->xref(), $gedcom),
+            $family->xref(),
         );
     }
 
