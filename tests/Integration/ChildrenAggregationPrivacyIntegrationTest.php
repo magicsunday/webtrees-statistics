@@ -55,6 +55,7 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
 
         return [
             'families'                  => array_sum($sizes),
+            'with children'             => $childless[0]['value'] ?? 0,
             'without children'          => $childless[1]['value'] ?? 0,
             'one child'                 => $sizes['1'] ?? 0,
             'two children'              => $sizes['2'] ?? 0,
@@ -141,6 +142,7 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
 
         $visitor = [
             'families'                  => 5,
+            'with children'             => 5,
             'without children'          => 0,
             'one child'                 => 2,
             'two children'              => 3,
@@ -154,6 +156,7 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
 
         $member = array_replace($visitor, [
             'families'                  => 6,
+            'with children'             => 6,
             'two children'              => 4,
             'average'                   => 10 / 6,
             'two children, by decade'   => 3,
@@ -163,6 +166,7 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
 
         $administrator = [
             'families'                  => 8,
+            'with children'             => 8,
             'without children'          => 0,
             'one child'                 => 0,
             'two children'              => 8,
