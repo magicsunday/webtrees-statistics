@@ -265,6 +265,31 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A child whose recorded sex the viewer may not see counts for neither sex, so
+     * the family of the visitor is too small for the card.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesLeavesOutAHiddenSex(): void
+    {
+        $gedcom = self::ratioGedcom([
+            'F1' => [...array_fill(0, 5, ['M', '']), ["M\n2 RESN confidential", '']],
+        ]);
+
+        $tree = $this->importGedcomTree('hidden-sex-ratio', $gedcom);
+
+        self::assertSame([['F1', 6, 0]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+
+        Auth::logout();
+
+        self::assertSame([], self::familyRepository($tree)->getSexRatioAnomalies());
+        self::assertSame(
+            [['F1', 5, 0]],
+            $this->triples(self::familyRepository($tree)->getSexRatioAnomalies(5)),
+            'the family and the other children stay visible',
+        );
+    }
+
+    /**
      * An adopted child does not count, in whatever letter case it writes the
      * pointer to the family.
      */

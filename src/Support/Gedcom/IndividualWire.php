@@ -96,7 +96,7 @@ final readonly class IndividualWire
      *
      * @return string One of `M`, `F`, `X` or `U`
      */
-    private static function visibleSex(Individual $individual): string
+    public static function visibleSex(Individual $individual): string
     {
         $value = $individual->facts(['SEX'])->first()?->value();
 

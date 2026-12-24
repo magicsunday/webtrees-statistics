@@ -34,6 +34,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\EventDateSet;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\IndividualWire;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
@@ -319,7 +320,7 @@ final class VisibleMarriageRepository
                 continue;
             }
 
-            $sexes[] = $child->sex();
+            $sexes[] = IndividualWire::visibleSex($child);
 
             if ($birth instanceof EventDate) {
                 $births[] = $birth;
