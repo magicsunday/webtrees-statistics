@@ -227,10 +227,7 @@
     padding:   16px 0;
 }
 
-/* Phone viewports — collapse the outer padding so the cards have
-   real estate to render in. Without this rule a 414-px viewport
-   would dedicate 128 px to side gutters. Mirrors design2's
-   760-px breakpoint on `.gs-app`. */
+/* On a phone the cards keep a small distance to the edges of the page. */
 @media (max-width: 760px) {
     .wt-statistics-chart .wt-stat-app {
         padding: 12px;
@@ -386,9 +383,10 @@
     }
 }
 
-/* Phone viewports — shrink hero title further, drop the radial
-   ornament (the 720×720 SVG only crowds the small hero), tighten
-   the hero padding so the dark frame doesn't dwarf its content. */
+/* Phone viewports: hold the hero title at its smallest size, shrink
+   the stat numbers, drop the radial ornament (it only crowds the small
+   hero) and tighten the hero padding so the dark frame doesn't dwarf
+   its content. */
 @media (max-width: 760px) {
     .wt-statistics-chart .wt-stat-hero {
         padding:       28px 20px;
@@ -1325,11 +1323,8 @@
 }
 
 .wt-statistics-chart .wt-stat-gauge-arc-container {
-    /* viewBox is 200×124 — cap the rendered width at 200 px so the
-       value text keeps its native font size and stays in
-       the upper half of the arc. Above 200 the SVG scales up via
-       preserveAspectRatio, blowing the text size + pushing it
-       toward the arc baseline. */
+    /* The cap equals the width of the viewBox. A wider SVG would scale
+       the value text beyond the font size its rule sets. */
     width:     100%;
     max-width: 200px;
 }
@@ -2526,13 +2521,11 @@
     fill: var(--sage);
 }
 
-/* Axis tick numbers match the design mockup's `.gs-axis-text` —
-   tabular so digits line up across rows + columns. The legend
-   carries prose (series names) and only needs its size set.
-   Without these explicit rules, the legend <text> falls
-   back to the browser default 16 px while only the axis-tick
-   inline-rules sat at 0.7 rem, visibly mixing two scales inside
-   the same widget. */
+/* Axis tick numbers are tabular so digits line up across rows and
+   columns. The legend carries prose (series names) and needs no tabular
+   figures. Without these rules the legend inherits the text size of
+   the page while the ticks keep the size d3-axis writes, which mixes
+   two scales inside the same widget. */
 .wt-statistics-chart svg.msc-line-chart .msc-line-chart-x-axis text,
 .wt-statistics-chart svg.msc-line-chart .msc-line-chart-y-axis text {
     fill:                 var(--ink-2);
@@ -2955,8 +2948,7 @@
 }
 
 /* Pyramid text inherits the font of the theme. The numeric and
-   eyebrow groups below override only what differs (size, tracking,
-   per-cell fill) rather than re-declaring the shared base on every class. */
+   eyebrow groups below set only what differs from it. */
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg {
     width:       100%;
     height:      auto;
