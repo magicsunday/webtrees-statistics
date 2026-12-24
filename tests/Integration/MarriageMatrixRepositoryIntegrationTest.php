@@ -343,8 +343,9 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * A visitor sees the marriages whose family and partners webtrees shows. The
-     * manager sees every one of them.
+     * A visitor sees the marriages whose family and partners webtrees shows, and so
+     * does a member, who may read the name of a hidden person. The manager sees
+     * every one of them.
      *
      * @param array<string, string> $replacements The restricted text by the text it replaces
      */
@@ -375,6 +376,10 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
 
         self::assertSame(['Delta', 'Gamma'], $result->labels);
         self::assertSame([[0, 1], [1, 0]], $result->matrix);
+
+        $this->loginAsMember($tree);
+
+        self::assertSame(['Delta', 'Gamma'], $this->repository($tree)->surnameMarriageMatrix(8)->labels);
     }
 
     /**
@@ -397,7 +402,8 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
                 $family                 => $family . "1 RESN none\n",
                 "1 NAME Wilma /Beta/\n" => "1 NAME Wilma /Beta/\n1 RESN confidential\n",
             ]],
-            'the link to the wife' => [["1 WIFE @W1@\n" => "1 WIFE @W1@\n2 RESN confidential\n"]],
+            'the link to the husband' => [["1 HUSB @H1@\n" => "1 HUSB @H1@\n2 RESN confidential\n"]],
+            'the link to the wife'    => [["1 WIFE @W1@\n" => "1 WIFE @W1@\n2 RESN confidential\n"]],
         ];
     }
 }

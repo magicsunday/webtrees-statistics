@@ -224,6 +224,27 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
+     * The largest family is hidden and its children are still named, because the
+     * tree shows the relationships of hidden records. The next family takes its
+     * place.
+     */
+    #[Test]
+    public function aHiddenFamilyMakesRoomInTheRankingBySize(): void
+    {
+        $tree = $this->tree('ranking-hidden-largest', self::gedcom(3, ['F1' => 'confidential']));
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '1');
+
+        $ranking = new FamilyRankingRepository($tree);
+
+        self::assertSame(['F1' => 3], self::numbers($ranking->topLargestFamilies(1)));
+
+        Auth::logout();
+
+        self::assertSame(['F2' => 1], self::numbers($ranking->topLargestFamilies(1)));
+        self::assertSame(['F2', 1], self::holders($ranking));
+    }
+
+    /**
      * A tree that shows the relationships of hidden records still names the children
      * of a hidden family. The family leaves the ranking all the same and the next
      * one takes its place.
