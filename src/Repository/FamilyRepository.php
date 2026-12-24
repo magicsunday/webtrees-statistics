@@ -175,10 +175,10 @@ final readonly class FamilyRepository
     /**
      * Families whose recorded children are heavily skewed toward one sex.
      *
-     * Counts the sons and daughters whom a birth link connects to each family
-     * (children carrying `i_sex` M or F; a child with no recorded sex is
+     * Counts the sons and daughters of each family, without a child whose link
+     * names no birth family. A child without a visible sex of M or F is
      * excluded from both the dominant count and the total, so it cannot pull a
-     * family below the threshold). A family qualifies when it has at least
+     * family below the threshold. A family qualifies when it has at least
      * `$minChildren` sexed children AND the dominant sex makes up at least
      * `$skewThreshold` of them. The result is ranked by skew descending, then
      * child count descending, then family XREF as a stable final tie-break, and
