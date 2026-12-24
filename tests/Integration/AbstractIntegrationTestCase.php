@@ -30,11 +30,19 @@ use Fisharebest\Webtrees\Session;
 use Fisharebest\Webtrees\Site;
 use Fisharebest\Webtrees\StatisticsData;
 use Fisharebest\Webtrees\Tree;
+use Fisharebest\Webtrees\User;
 use Fisharebest\Webtrees\View;
 use Fisharebest\Webtrees\Webtrees;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Normalization\Contract\OccupationNormalizerInterface;
+use MagicSunday\Webtrees\Statistic\Repository\FamilyRepository;
+use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Statistic;
+use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
+use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNormalizer;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestFactoryInterface;
@@ -138,8 +146,7 @@ abstract class AbstractIntegrationTestCase extends TestCase
         // n_givn = "Private". Log in as an admin so the import path sees
         // the real names — production trees run the same code path for
         // their own admin during import.
-        $userService = new UserService();
-        $admin       = $userService->create('admin', 'Admin', 'admin@example.test', 'secret');
+        $admin = self::createUser('admin', 'Admin');
         $admin->setPreference(UserInterface::PREF_IS_ADMINISTRATOR, '1');
         Auth::login($admin);
     }
@@ -602,7 +609,7 @@ abstract class AbstractIntegrationTestCase extends TestCase
      */
     final protected function loginAsMember(Tree $tree): void
     {
-        $member = (new UserService())->create('member', 'Member', 'member@example.test', 'secret');
+        $member = self::createUser('member', 'Member');
         $tree->setUserPreference($member, UserInterface::PREF_TREE_ROLE, UserInterface::ROLE_MEMBER);
         Auth::login($member);
     }
@@ -615,20 +622,112 @@ abstract class AbstractIntegrationTestCase extends TestCase
      */
     final protected function loginAsEditor(Tree $tree): void
     {
-        $editor = (new UserService())->create('editor', 'Editor', 'editor@example.test', 'secret');
+        $editor = self::createUser('editor', 'Editor');
         $tree->setUserPreference($editor, UserInterface::PREF_TREE_ROLE, UserInterface::ROLE_EDITOR);
         Auth::login($editor);
     }
 
     /**
-     * Build a {@see StatisticsData} accessor scoped to the imported tree —
-     * every Integration test that wires a repository depending on core's stats
-     * facade needs this exact construction, so it lives here once instead of
-     * being re-rolled in seven sibling test classes.
+     * Build a {@see StatisticsData} accessor of the host for the imported tree.
+     *
+     * @param Tree $tree The tree the statistics are computed for
+     *
+     * @return StatisticsData The statistics accessor of the host
      */
-    final protected function statisticsData(Tree $tree): StatisticsData
+    final protected static function statisticsData(Tree $tree): StatisticsData
     {
         return new StatisticsData($tree, new UserService());
+    }
+
+    /**
+     * Create a user without a usable password. The tests log a user in directly, and
+     * the password hash of the host is slow on purpose, which every test would pay for.
+     *
+     * @param string $name     The login name
+     * @param string $realName The real name
+     *
+     * @return User The user
+     */
+    private static function createUser(string $name, string $realName): User
+    {
+        $email = $name . '@example.test';
+
+        DB::table('user')->insert([
+            'user_name' => $name,
+            'real_name' => $realName,
+            'email'     => $email,
+            'password'  => '',
+        ]);
+
+        return new User(DB::lastInsertId(), $name, $realName, $email);
+    }
+
+    /**
+     * Build a {@see FamilyRepository} with collaborators of its own.
+     *
+     * @param Tree $tree The tree the statistics are computed for
+     *
+     * @return FamilyRepository The repository
+     */
+    final protected static function familyRepository(Tree $tree): FamilyRepository
+    {
+        return new FamilyRepository(
+            $tree,
+            new VisibleDeathYears($tree, new DatedEvents($tree)),
+            new LivingIds($tree),
+            new NonBirthLinks($tree),
+        );
+    }
+
+    /**
+     * Build a {@see LifeSpanRepository} with collaborators of its own.
+     *
+     * @param Tree                $tree The tree the statistics are computed for
+     * @param StatisticsData|null $data The statistics accessor of the host, null for a new one
+     *
+     * @return LifeSpanRepository The repository
+     */
+    final protected static function lifeSpanRepository(
+        Tree $tree,
+        ?StatisticsData $data = null,
+    ): LifeSpanRepository {
+        return new LifeSpanRepository(
+            $tree,
+            $data ?? self::statisticsData($tree),
+            new IsoCountryMap(),
+            new DatedEvents($tree),
+            new LivingIds($tree),
+            new VisibleDeathYears($tree, new DatedEvents($tree)),
+        );
+    }
+
+    /**
+     * Import a tree with one person for each of the given death records, and two more
+     * people without a place of death for each of the baseline years.
+     *
+     * @param string       $name          The name of the tree
+     * @param list<string> $deaths        The GEDCOM lines of the death of each person
+     * @param list<int>    $baselineYears The years with two more deaths each
+     *
+     * @return Tree The imported tree
+     */
+    final protected function treeWithDeaths(
+        string $name,
+        array $deaths,
+        array $baselineYears = [],
+    ): Tree {
+        foreach ($baselineYears as $year) {
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
+        }
+
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach ($deaths as $index => $death) {
+            $gedcom .= "0 @I{$index}@ INDI\n" . $death;
+        }
+
+        return $this->importGedcomTree($name, $gedcom . "0 TRLR\n");
     }
 
     /**

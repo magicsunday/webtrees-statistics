@@ -17,7 +17,6 @@ use Fisharebest\Webtrees\Services\TreeService;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Model\Record\IndividualCountRecord;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
-use MagicSunday\Webtrees\Statistic\Repository\FamilyRepository;
 use MagicSunday\Webtrees\Statistic\Repository\GivenNameTrendsRepository;
 use MagicSunday\Webtrees\Statistic\Repository\IslandRepository;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageMatrixRepository;
@@ -25,8 +24,6 @@ use MagicSunday\Webtrees\Statistic\Repository\NameRepository;
 use MagicSunday\Webtrees\Statistic\Repository\TreeHealthRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
-use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -193,7 +190,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'living marital status' => [
                 'marital-status.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree, new VisibleDeathYears($tree, new DatedEvents($tree)), new LivingIds($tree), new NonBirthLinks($tree)))->classifyLivingIndividuals();
+                    $result = self::familyRepository($tree)->classifyLivingIndividuals();
 
                     return self::outcome($result, array_sum($result) > 0);
                 },
@@ -206,7 +203,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'sex ratio anomalies' => [
                 'sex-ratio-anomalies.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree, new VisibleDeathYears($tree, new DatedEvents($tree)), new LivingIds($tree), new NonBirthLinks($tree)))->getSexRatioAnomalies();
+                    $result = self::familyRepository($tree)->getSexRatioAnomalies();
 
                     return self::outcome($result, $result !== []);
                 },
@@ -214,7 +211,7 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
             'sibling death clusters' => [
                 'sibling-death-clusters.ged',
                 static function (Tree $tree): array {
-                    $result = (new FamilyRepository($tree, new VisibleDeathYears($tree, new DatedEvents($tree)), new LivingIds($tree), new NonBirthLinks($tree)))->getSiblingDeathClusters();
+                    $result = self::familyRepository($tree)->getSiblingDeathClusters();
 
                     return self::outcome($result, $result !== []);
                 },

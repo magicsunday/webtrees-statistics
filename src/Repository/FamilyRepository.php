@@ -376,7 +376,7 @@ final readonly class FamilyRepository
      * mortality, as opposed to an isolated single-family tragedy.
      *
      * For every family, the children reachable through its `FAMC` links are
-     * resolved to a single visible death year each — taken from the lower bound of the
+     * resolved to a single visible death year each, taken from the lower bound of the
      * death date, so an imprecise date, which webtrees stores as two bound rows
      * (and as two rows in *different* years when the range crosses a year
      * boundary), counts a child once rather than in both bound years. A date in
@@ -430,23 +430,29 @@ final readonly class FamilyRepository
             }
         }
 
-        // Only a family that can contribute is resolved for the privacy check.
+        // Only the years and families that can contribute go through the privacy
+        // check, which can lower a count but never raise it.
         $candidates = array_filter(
-            $children,
-            static fn (array $byYear): bool => array_filter(
-                $byYear,
-                static fn (array $childIds): bool => count($childIds) >= self::MIN_SIBLINGS_PER_FAMILY,
-            ) !== [],
+            array_map(
+                static fn (array $byYear): array => array_filter(
+                    $byYear,
+                    static fn (array $childIds): bool => count($childIds) >= self::MIN_SIBLINGS_PER_FAMILY,
+                ),
+                $children,
+            ),
+            static fn (array $byYear): bool => $byYear !== [],
         );
 
         $perFamily = VisibleFamily::collect(
             $this->tree,
             array_map(strval(...), array_keys($candidates)),
             static fn (Family $family): array => array_map(
-                static fn (array $childIds): int => count(array_filter(
-                    $childIds,
-                    static fn (string $childId): bool => VisibleFamily::showsChild($family, $childId),
-                )),
+                static fn (array $childIds): int => count(
+                    array_filter(
+                        $childIds,
+                        static fn (string $childId): bool => VisibleFamily::showsChild($family, $childId),
+                    ),
+                ),
                 $candidates[$family->xref()] ?? [],
             ),
         );

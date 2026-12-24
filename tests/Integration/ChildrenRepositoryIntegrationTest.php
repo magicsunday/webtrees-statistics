@@ -52,7 +52,7 @@ final class ChildrenRepositoryIntegrationTest extends AbstractIntegrationTestCas
     {
         return new ChildrenRepository(
             $tree,
-            $this->statisticsData($tree),
+            self::statisticsData($tree),
             new NonBirthLinks($tree),
         );
     }

@@ -11,12 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
-use Fisharebest\Webtrees\Tree;
-use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
-use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
-use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use MagicSunday\Webtrees\Statistic\Support\Locale\HistoricalEventCatalog;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -38,21 +33,6 @@ use function range;
 final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
-     * Build a {@see LifeSpanRepository} bound to the given fixture tree.
-     */
-    private function repository(Tree $tree): LifeSpanRepository
-    {
-        return new LifeSpanRepository(
-            $tree,
-            $this->statisticsData($tree),
-            new IsoCountryMap(),
-            new DatedEvents($tree),
-            new LivingIds($tree),
-            new VisibleDeathYears($tree, new DatedEvents($tree)),
-        );
-    }
-
-    /**
      * The spike year is reported with the rolling-window median as its baseline
      * and the deaths-over-baseline multiplier.
      */
@@ -60,7 +40,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     public function detectsTheSpikeYearWithBaselineAndMultiplier(): void
     {
         $tree   = $this->importFixtureTree('mortality-anomalies.ged');
-        $result = $this->repository($tree)->mortalityAnomalies();
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
 
         self::assertCount(1, $result);
 
@@ -85,7 +65,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     public function annotatesAnomalyYearWithCoincidingHistoricalEvent(): void
     {
         $tree   = $this->importFixtureTree('mortality-events.ged');
-        $result = $this->repository($tree)->mortalityAnomalies();
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
 
         self::assertCount(1, $result);
 
@@ -109,7 +89,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     public function singleImpreciseDeathDoesNotReachCountryThreshold(): void
     {
         $tree   = $this->importFixtureTree('mortality-events-approx.ged');
-        $result = $this->repository($tree)->mortalityAnomalies();
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
 
         self::assertCount(1, $result);
         self::assertSame(1580, $result[0]->year);
@@ -152,7 +132,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     {
         $tree = $this->importFixtureTree('mortality-anomalies.ged');
 
-        self::assertSame([], $this->repository($tree)->mortalityAnomalies(4.0));
+        self::assertSame([], self::lifeSpanRepository($tree)->mortalityAnomalies(4.0));
     }
 
     /**
@@ -164,33 +144,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     {
         $tree = $this->importFixtureTree('empty-tree.ged');
 
-        self::assertSame([], $this->repository($tree)->mortalityAnomalies());
-    }
-
-    /**
-     * Import a tree with one person for each of the given death records, and two more
-     * people without a place of death for each of the baseline years.
-     *
-     * @param string       $name          The name of the tree
-     * @param list<string> $deaths        The GEDCOM lines of the death of each person
-     * @param list<int>    $baselineYears The years with two more deaths each
-     *
-     * @return Tree The imported tree
-     */
-    private function treeWithDeaths(string $name, array $deaths, array $baselineYears = []): Tree
-    {
-        foreach ($baselineYears as $year) {
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-            $deaths[] = "1 DEAT\n2 DATE {$year}\n";
-        }
-
-        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
-
-        foreach ($deaths as $index => $death) {
-            $gedcom .= "0 @I{$index}@ INDI\n" . $death;
-        }
-
-        return $this->importGedcomTree($name, $gedcom . "0 TRLR\n");
+        self::assertSame([], self::lifeSpanRepository($tree)->mortalityAnomalies());
     }
 
     /**
@@ -212,12 +166,57 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
         }
 
         $tree   = $this->treeWithDeaths('death-both-calendars', $deaths, range(1908, 1928));
-        $result = $this->repository($tree)->mortalityAnomalies();
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
 
         self::assertCount(1, $result);
         self::assertSame(1918, $result[0]->year);
         self::assertSame(12, $result[0]->deaths);
         self::assertSame([], $result[0]->events);
+    }
+
+    /**
+     * The first death of each person in the record, before the one of 1916.
+     *
+     * @return array<string, array{string, list<string>}>
+     */
+    public static function firstDeathProvider(): array
+    {
+        return [
+            'a later death'                  => ["1 DEAT\n2 DATE 1945\n2 PLAC Berlin, Germany\n", []],
+            'a death without a date'         => ["1 DEAT\n2 PLAC Berlin, Germany\n", []],
+            'a later death in the same year' => [
+                "1 DEAT\n2 DATE DEC 1916\n2 PLAC Berlin, Germany\n",
+                ['First World War (1914–1918)'],
+            ],
+            'a later death in the same year behind one without a place' => [
+                "1 DEAT\n2 DATE NOV 1916\n1 DEAT\n2 DATE DEC 1916\n2 PLAC Berlin, Germany\n",
+                ['First World War (1914–1918)'],
+            ],
+        ];
+    }
+
+    /**
+     * The country of a death counts for the year of that death only. Two people have
+     * a death in Germany that stands before the one of 1916 without a place.
+     *
+     * @param string       $firstDeath The death that stands first in the record
+     * @param list<string> $events     The events next to the year 1916
+     */
+    #[Test]
+    #[DataProvider('firstDeathProvider')]
+    public function theCountryComesFromADeathInTheYearThatCounts(string $firstDeath, array $events): void
+    {
+        $deaths = [
+            ...array_fill(0, 10, "1 DEAT\n2 DATE 1916\n"),
+            ...array_fill(0, 2, $firstDeath . "1 DEAT\n2 DATE 1916\n"),
+        ];
+
+        $tree   = $this->treeWithDeaths('death-place-other-year', $deaths, range(1906, 1926));
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
+
+        self::assertCount(1, $result);
+        self::assertSame(1916, $result[0]->year);
+        self::assertSame($events, $result[0]->events);
     }
 
     /**
@@ -232,7 +231,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
         $deaths[] = "1 DEAT\n2 DATE 1916\n2 PLAC Berlin, Germany\n";
 
         $tree   = $this->treeWithDeaths('death-two-in-country', $deaths, range(1906, 1926));
-        $result = $this->repository($tree)->mortalityAnomalies();
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
 
         self::assertCount(1, $result);
         self::assertSame(1916, $result[0]->year);
@@ -255,7 +254,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
         }
 
         $tree   = $this->treeWithDeaths('death-one-per-year', $deaths, range(1900, 1960));
-        $result = $this->repository($tree)->mortalityAnomalies();
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
 
         self::assertCount(2, $result);
         self::assertSame([1916, 1942], [$result[0]->year, $result[1]->year]);
@@ -278,7 +277,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
         ];
 
         $tree   = $this->treeWithDeaths('death-range', $deaths, range(1900, 1960));
-        $result = $this->repository($tree)->mortalityAnomalies();
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
 
         self::assertCount(2, $result);
         self::assertSame([1916, 1942], [$result[0]->year, $result[1]->year]);
@@ -297,7 +296,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
         $deaths = array_fill(0, 10, "1 DEAT\n2 DATE @#DHEBREW@ 10 TSH 5661\n");
 
         $tree   = $this->treeWithDeaths('death-hebrew', $deaths, range(1890, 1910));
-        $result = $this->repository($tree)->mortalityAnomalies();
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
 
         self::assertCount(1, $result);
         self::assertSame(1900, $result[0]->year);
@@ -319,7 +318,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
 
         self::assertSame(
             [],
-            $this->repository($this->treeWithDeaths('death-bce', $deaths))->mortalityAnomalies(),
+            self::lifeSpanRepository($this->treeWithDeaths('death-bce', $deaths))->mortalityAnomalies(),
         );
     }
 }
