@@ -194,9 +194,9 @@ final readonly class Component
     }
 
     /**
-     * Start a new sibling-death-clusters component: the textual list of years
-     * in which one or more families lost several children, paired beneath the
-     * event-timeline chart on the family tab.
+     * Start a new sibling-death-clusters component, the textual list of years
+     * in which several families each lost more than one child. It stands beneath
+     * the event-timeline chart on the life-span tab.
      */
     public static function siblingDeathClusters(string $module): self
     {

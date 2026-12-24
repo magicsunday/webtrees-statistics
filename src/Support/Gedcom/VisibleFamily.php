@@ -180,8 +180,8 @@ final readonly class VisibleFamily
      * members read together, see {@see preloadMembers()}, and in the record cache
      * that {@see withinScope()} chooses. The lookup checks the links itself and
      * returns null for a family that gives no value. The host reads relatives for
-     * the visibility checks, so a family gives no value either when its own text or
-     * the one of a record that these checks need is malformed.
+     * the visibility checks, so a family gives no value either when its own text, the
+     * one of a member or the one of a record that these checks need is malformed.
      *
      * @template T
      *
