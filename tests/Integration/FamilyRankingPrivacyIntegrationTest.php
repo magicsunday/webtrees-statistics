@@ -155,11 +155,10 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
-     * A hidden child or a hidden link to a child lowers the number of the family and
-     * of the parent.
+     * A hidden link to a child lowers the number of the family and of the parent.
      */
     #[Test]
-    public function aHiddenChildDoesNotCount(): void
+    public function aHiddenLinkToAChildDoesNotCount(): void
     {
         $tree = $this->tree('ranking-hidden-child', self::gedcom(4, ['link 2' => 'confidential']));
 
@@ -246,7 +245,9 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
 
     /**
      * The number is the one that webtrees shows for the family, so the largest
-     * visible recorded number counts when it exceeds the children in the tree.
+     * visible recorded number counts when it exceeds the children in the tree. A
+     * second recorded number is not in the tables, so it counts only for a family
+     * that the search reaches.
      */
     #[Test]
     public function theRecordedNumberCountsAsInWebtrees(): void

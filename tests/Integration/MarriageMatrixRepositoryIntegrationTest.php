@@ -187,11 +187,8 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
     /**
      * A spouse carrying an alternate name form on the primary record — a `ROMN`
      * transliteration here, representative of the `FONE`/`_HEB`/`_AKA` family —
-     * must contribute exactly one surname to the matrix. webtrees stores each
-     * name form as its own `name` row sharing the individual's `n_id`, so the
-     * surname join must restrict to the primary `NAME` row rather than merely
-     * excluding `_MARNM`; otherwise the single marriage fans out across every
-     * name form and is double-counted.
+     * must contribute exactly one surname to the matrix. webtrees lists each name
+     * form as a name of its own, so only the first name may count.
      *
      * The fixture marries Iwan /Roman/ (primary) — who also carries the `ROMN`
      * surname /Romanov/ — to Olga /Petrov/. The matrix must hold only the two
@@ -218,10 +215,8 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
 
     /**
      * A spouse carrying two top-level `1 NAME` lines with different surnames must
-     * still contribute exactly one surname. webtrees writes one `name` row per
-     * `1 NAME` line, all with `n_type = 'NAME'` and an incrementing `n_num`, so
-     * restricting to `n_type = 'NAME'` alone keeps both rows; the surname join
-     * must pin the primary name via `n_num = 0`.
+     * still contribute exactly one surname. webtrees lists one name per `1 NAME`
+     * line, so only the first one may count.
      *
      * The fixture marries Hans /Alpha/ — who also carries a second `1 NAME`
      * /Beta/ — to Olga /Gamma/. The matrix must hold only the primary surnames

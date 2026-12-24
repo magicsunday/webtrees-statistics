@@ -72,10 +72,9 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
-     * The cut-off keeps the same families on every run only when equal sizes
-     * are ordered by XREF in the query itself. The test reads the ORDER BY
-     * clause of the executed query, so it turns red when that tie order is
-     * missing.
+     * The query hands over equal sizes in XREF order, so the families that win a
+     * tie are resolved first. The test reads the ORDER BY clause of the executed
+     * query.
      */
     #[Test]
     public function theLargestFamiliesQueryOrdersEqualSizesByXref(): void
@@ -164,9 +163,7 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     /**
      * A grandparent family whose only child marries but stays childless (G4 /
      * child C5 / childless spouse-family C5F) contributes zero grandchildren and
-     * must not appear at all — the families → CHIL → FAMS → CHIL inner join
-     * yields no row for it. Guards against an accidental switch to a LEFT join
-     * that would surface such families with a count of zero.
+     * must not appear at all.
      */
     #[Test]
     public function topGrandchildFamiliesExcludesFamiliesWithoutGrandchildren(): void
@@ -174,8 +171,6 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
         $tree   = $this->importFixtureTree('grandchild-families.ged');
         $result = $this->repository($tree)->topGrandchildFamilies(10);
 
-        // A LEFT-join regression would surface G4 as a fourth, count-zero row,
-        // so anchor both the cardinality and the specific absence.
         self::assertCount(3, $result);
 
         $xrefs = array_map(static fn (RankingEntry $entry): string => $entry->xref, $result);
@@ -185,16 +180,8 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
 
     /**
      * When two families share the same grandchild count and the limit cuts
-     * through the tie, the deterministic `f_id ASC` tie-break keeps the
-     * lexicographically smaller XREF so the capped Top-N is stable across runs.
-     * The fixture declares family FB before FA, both with exactly two
-     * grandchildren, and a limit of one cuts the tie; the ASC ordering keeps FA.
-     *
-     * Note on engine coverage: this asserts the tie-break DIRECTION (flipping it
-     * to `f_id DESC` surfaces FB and fails here). It cannot prove a fully removed
-     * tie-break on the SQLite test engine, whose `GROUP BY` happens to emit rows
-     * in grouping-key (`f_id`) order; on MySQL an absent `ORDER BY f_id` is the
-     * real non-determinism the production clause guards against.
+     * through the tie, the smaller XREF stays. The fixture declares family FB
+     * before FA, both with the same number of grandchildren.
      */
     #[Test]
     public function topGrandchildFamiliesBreaksCountTiesByXref(): void
@@ -203,7 +190,7 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
         $result = $this->repository($tree)->topGrandchildFamilies(1);
 
         self::assertCount(1, $result);
-        self::assertSame('FA', $result[0]->xref, 'The f_id ASC tie-break keeps the smaller XREF despite FB being declared first');
+        self::assertSame('FA', $result[0]->xref, 'the smaller XREF wins the tie although FB is declared first');
         self::assertSame(2, $result[0]->value);
     }
 
