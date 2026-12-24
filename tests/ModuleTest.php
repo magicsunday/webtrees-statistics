@@ -199,7 +199,7 @@ final class ModuleTest extends TestCase
     {
         $module  = new Module();
         $request = (new ServerRequest('GET', '/'))
-            ->withQueryParams(['asset' => 'fonts/Philosopher-Bold-latin.woff2']);
+            ->withQueryParams(['asset' => 'fonts/Marmelad-Regular-latin.woff2']);
 
         $response = $module->getAssetAction($request);
 

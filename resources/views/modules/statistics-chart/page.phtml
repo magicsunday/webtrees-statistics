@@ -43,11 +43,14 @@ use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
  * browsers tolerate it). The input is safe — `assetUrl()` builds the
  * URL from server-controlled paths plus a `filemtime` integer hash,
  * no user input is in scope.
+ *
+ * Marmelad has a single weight. The range up to 700 keeps the browser
+ * from thickening it, while a title in the font of the theme is bold.
  */
 @font-face {
-    font-family:  'Philosopher';
+    font-family:  'Marmelad';
     font-style:   normal;
-    font-weight:  700;
+    font-weight:  400 700;
     font-display: swap;
     src:          url('<?php echo $fontUrls['latin']; ?>') format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
@@ -55,9 +58,9 @@ use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
                    U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-    font-family:  'Philosopher';
+    font-family:  'Marmelad';
     font-style:   normal;
-    font-weight:  700;
+    font-weight:  400 700;
     font-display: swap;
     src:          url('<?php echo $fontUrls['latinExt']; ?>') format('woff2');
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
@@ -65,9 +68,9 @@ use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
                    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-    font-family:  'Philosopher';
+    font-family:  'Marmelad';
     font-style:   normal;
-    font-weight:  700;
+    font-weight:  400 700;
     font-display: swap;
     src:          url('<?php echo $fontUrls['cyrillic']; ?>') format('woff2');
     unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;

@@ -7,7 +7,7 @@
 
 /*
  * Every text inherits the font of the active webtrees theme. The page title
- * and the section titles alone are set in Philosopher, whose @font-face rules
+ * and the section titles alone are set in Marmelad, whose @font-face rules
  * live in page.phtml because the woff2 URLs need `Module::assetUrl()`. Inside
  * the cards hierarchy comes from size and weight, columns of digits line up
  * through `font-variant-numeric: tabular-nums`, which is set once per root
@@ -211,8 +211,6 @@
    -------------------------------------------------------------------- */
 
 .wt-statistics-chart {
-    --title-font: 'Philosopher', var(--bs-body-font-family), sans-serif;
-
     /* No `background-color` — the webtrees-core page background
        shines through so themes that paint their own backdrop
        (Clouds, Colors, FAB, …) stay visible behind the cards.
@@ -294,7 +292,7 @@
 
 .wt-statistics-chart .wt-stat-hero-title {
     margin:         0 0 18px;
-    font-family:    var(--title-font);
+    font-family:    'Marmelad', var(--bs-body-font-family), sans-serif;
     font-size:      clamp(2.25rem, 5vw, 4rem);
     font-weight:    700;
     line-height:    1.05;
@@ -437,13 +435,6 @@
    Statistics widgets never overflow the page width, so we override
    both — `:has(.wt-statistics-chart)` keeps the override scoped to
    the statistics route. */
-/* Philosopher has no č ě ř ů and no ą ę ł ś. A browser would take these letters
-   from another font in the middle of a word, so all titles of a page in such a
-   language use the font of the theme. */
-.wt-statistics-chart:is(:lang(cs), :lang(pl)) {
-    --title-font: var(--bs-body-font-family), sans-serif;
-}
-
 .wt-chart.wt-statistics-chart {
     overflow: visible;
 }
@@ -608,7 +599,7 @@
 
 .wt-statistics-chart .wt-stat-section-title {
     margin:         0 0 6px;
-    font-family:    var(--title-font);
+    font-family:    'Marmelad', var(--bs-body-font-family), sans-serif;
     font-size:      29px;
     font-weight:    700;
     line-height:    1.2;

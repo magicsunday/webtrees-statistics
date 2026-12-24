@@ -207,9 +207,9 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
                 // The typeface of the titles, one file per subset. `page.phtml`
                 // needs the final URLs for its `@font-face` rules.
                 'fontUrls' => [
-                    'latin'    => $this->assetUrl('fonts/Philosopher-Bold-latin.woff2'),
-                    'latinExt' => $this->assetUrl('fonts/Philosopher-Bold-latin-ext.woff2'),
-                    'cyrillic' => $this->assetUrl('fonts/Philosopher-Bold-cyrillic.woff2'),
+                    'latin'    => $this->assetUrl('fonts/Marmelad-Regular-latin.woff2'),
+                    'latinExt' => $this->assetUrl('fonts/Marmelad-Regular-latin-ext.woff2'),
+                    'cyrillic' => $this->assetUrl('fonts/Marmelad-Regular-cyrillic.woff2'),
                 ],
             ]
         );
