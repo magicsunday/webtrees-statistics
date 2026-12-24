@@ -424,13 +424,18 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
     }
 
     /**
-     * @return array<string, array{string, int}> The accepted detail of the link and the sibling gaps
+     * The accepted record of a living child is one that the host hides from some
+     * viewers, so the living rows pin that the whole record is read.
+     *
+     * @return array<string, array{string, bool, int}> The accepted detail of the link, whether the children live and the sibling gaps
      */
     public static function deletedFamilyProvider(): array
     {
         return [
-            'adopted child' => ["\n2 PEDI adopted", 0],
-            'birth child'   => ['', 1],
+            'adopted child'        => ["\n2 PEDI adopted", false, 0],
+            'birth child'          => ['', false, 1],
+            'living adopted child' => ["\n2 PEDI adopted", true, 0],
+            'living birth child'   => ['', true, 1],
         ];
     }
 
@@ -440,16 +445,26 @@ final class ChildrenAggregationPrivacyIntegrationTest extends AbstractIntegratio
      * numbers, so the accepted link decides.
      *
      * @param string $detail The accepted detail of the link of the second child
+     * @param bool   $living Whether the children live
      * @param int    $gaps   The sibling gaps
      */
     #[Test]
     #[DataProvider('deletedFamilyProvider')]
     public function aFamilyThatAwaitsDeletionKeepsItsSiblings(
         string $detail,
+        bool $living,
         int $gaps,
     ): void {
         $gedcom = str_replace("1 FAMC @F0@\n0 @F0@ FAM\n", "1 FAMC @F0@{$detail}\n0 @F0@ FAM\n", self::families([[]]));
-        $tree   = $this->importGedcomTree('children-deleted-family', $gedcom);
+
+        if ($living) {
+            $gedcom = str_replace(["1 DEAT\n2 DATE 1890\n", ' 1831', ' 1834'], ['', ' 2011', ' 2014'], $gedcom);
+
+            self::assertStringNotContainsString('1 DEAT', $gedcom, 'precondition: nobody has a death');
+            self::assertStringContainsString(' 2014', $gedcom, 'precondition: the births are recent');
+        }
+
+        $tree = $this->importGedcomTree('children-deleted-family', $gedcom);
 
         self::assertSame($gaps, $this->counts($tree)['three years apart'] ?? null, 'before the deletion');
 
