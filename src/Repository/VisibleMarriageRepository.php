@@ -104,7 +104,7 @@ final class VisibleMarriageRepository
 
     /**
      * The children of every family that the viewer may see. The families are resolved
-     * for the couples as well, so a request that needs both asks for the children
+     * for {@see couples()} as well, so a request that needs both asks for the children
      * first and reads each family once.
      *
      * @return list<VisibleChildren>
@@ -118,9 +118,16 @@ final class VisibleMarriageRepository
                 $xrefs[] = RowCast::string($row, 'xref');
             }
 
-            $families = VisibleFamily::collect($this->tree, $xrefs, $this->coupleWithChildren(...));
+            $families   = VisibleFamily::collect($this->tree, $xrefs, $this->coupleWithChildren(...));
+            $candidates = array_fill_keys($this->candidates(), true);
 
-            $this->couples  = array_column($families, 0);
+            $this->couples  = [];
+
+            foreach ($families as [$couple, $children]) {
+                if (isset($candidates[$children->family])) {
+                    $this->couples[] = $couple;
+                }
+            }
             $this->children = array_column($families, 1);
         }
 
@@ -180,7 +187,7 @@ final class VisibleMarriageRepository
     }
 
     /**
-     * The XREFs of the families that {@see couples()} has to read.
+     * The XREFs of the families that {@see couples()} holds when the viewer may see them.
      *
      * @return list<string>
      */

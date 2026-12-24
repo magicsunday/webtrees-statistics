@@ -166,6 +166,32 @@ final class VisibleMarriageRepositoryIntegrationTest extends AbstractIntegration
     }
 
     /**
+     * A wedding that only a change awaiting approval adds does not count, whether or
+     * not the children were read first. The accepted wedding of the other family shows
+     * that the reading works.
+     */
+    #[Test]
+    public function aPendingWeddingDoesNotCountAfterTheChildrenWereRead(): void
+    {
+        $family = "0 @F1@ FAM\n1 HUSB @I1@";
+        $tree   = $this->importGedcomTree(
+            'marriage-pending-wedding',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 FAMS @F1@\n{$family}\n"
+            . "0 @F2@ FAM\n1 MARR\n2 DATE 1 JAN 1905\n0 TRLR\n",
+        );
+
+        $this->addPendingChange($tree, 'F1', $family, $family . "\n1 MARR\n2 DATE 1 JAN 1900");
+
+        $alone  = new VisibleMarriageRepository($tree);
+        $shared = new VisibleMarriageRepository($tree);
+
+        self::assertCount(2, $shared->children());
+        self::assertNotNull($shared->children()[0]->wedding, 'precondition: the viewer sees the pending wedding');
+        self::assertCount(1, $alone->couples());
+        self::assertCount(1, $shared->couples());
+    }
+
+    /**
      * The marriages are read once. The same instance answers every later request
      * without a query, also for a tree without any marriage.
      */
