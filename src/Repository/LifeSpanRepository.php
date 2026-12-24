@@ -46,6 +46,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\GedcomByXref;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
@@ -357,8 +358,7 @@ final class LifeSpanRepository
         $deaths = [];
 
         foreach ($deathYears as $xref => $year) {
-            $visible = VisibleGedcomRow::text($this->tree, (string) $xref, $gedcoms[$xref] ?? '', ['DEAT']);
-            $place   = GedcomScanner::extractEventPlace($visible, 'DEAT');
+            $place = $this->deathPlace((string) $xref, $gedcoms[$xref] ?? '', $year);
 
             if ($place === null) {
                 continue;
@@ -389,6 +389,34 @@ final class LifeSpanRepository
         }
 
         return $countriesByYear;
+    }
+
+    /**
+     * The place of the first visible death of a person that has one and happened in
+     * the given year. A record can hold several deaths, and the place of another
+     * year does not belong to the count of this one.
+     *
+     * @param string $xref   The XREF of the person
+     * @param string $gedcom The raw `i_gedcom` text of the person
+     * @param int    $year   The year the death counts for
+     *
+     * @return string|null The place as recorded, or null without one
+     */
+    private function deathPlace(string $xref, string $gedcom, int $year): ?string
+    {
+        foreach (VisibleGedcomRow::facts($this->tree, $xref, $gedcom, ['DEAT']) as $death) {
+            if (EarliestFact::year([$death]) !== $year) {
+                continue;
+            }
+
+            $place = GedcomScanner::extractEventPlace("\n" . $death->gedcom(), 'DEAT');
+
+            if ($place !== null) {
+                return $place;
+            }
+        }
+
+        return null;
     }
 
     /**

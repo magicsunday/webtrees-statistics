@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
-use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Support\Locale\HistoricalEventCatalog;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -173,6 +172,51 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
         self::assertSame(1918, $result[0]->year);
         self::assertSame(12, $result[0]->deaths);
         self::assertSame([], $result[0]->events);
+    }
+
+    /**
+     * The first death of each person in the record, before the one of 1916.
+     *
+     * @return array<string, array{string, list<string>}>
+     */
+    public static function firstDeathProvider(): array
+    {
+        return [
+            'a later death'                  => ["1 DEAT\n2 DATE 1945\n2 PLAC Berlin, Germany\n", []],
+            'a death without a date'         => ["1 DEAT\n2 PLAC Berlin, Germany\n", []],
+            'a later death in the same year' => [
+                "1 DEAT\n2 DATE DEC 1916\n2 PLAC Berlin, Germany\n",
+                ['First World War (1914–1918)'],
+            ],
+            'a later death in the same year behind one without a place' => [
+                "1 DEAT\n2 DATE NOV 1916\n1 DEAT\n2 DATE DEC 1916\n2 PLAC Berlin, Germany\n",
+                ['First World War (1914–1918)'],
+            ],
+        ];
+    }
+
+    /**
+     * The country of a death counts for the year of that death only. Two people have
+     * a death in Germany that stands before the one of 1916 without a place.
+     *
+     * @param string       $firstDeath The death that stands first in the record
+     * @param list<string> $events     The events next to the year 1916
+     */
+    #[Test]
+    #[DataProvider('firstDeathProvider')]
+    public function theCountryComesFromADeathInTheYearThatCounts(string $firstDeath, array $events): void
+    {
+        $deaths = [
+            ...array_fill(0, 10, "1 DEAT\n2 DATE 1916\n"),
+            ...array_fill(0, 2, $firstDeath . "1 DEAT\n2 DATE 1916\n"),
+        ];
+
+        $tree   = $this->treeWithDeaths('death-place-other-year', $deaths, range(1906, 1926));
+        $result = self::lifeSpanRepository($tree)->mortalityAnomalies();
+
+        self::assertCount(1, $result);
+        self::assertSame(1916, $result[0]->year);
+        self::assertSame($events, $result[0]->events);
     }
 
     /**
