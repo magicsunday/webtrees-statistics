@@ -12,11 +12,9 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Model\Family;
 
 /**
- * One calendar year in which at least one family lost several children. Carries
+ * One calendar year in which several families each lost several children. Carries
  * the year, the total number of those siblings summed across every qualifying
- * family that year, and how many families contributed — so a year driven by a
- * single large family reads differently from one where several families lost
- * children at once. A plain aggregate value object. The caller counts only what
+ * family that year, and how many families contributed. The caller counts only what
  * the viewer may see.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>

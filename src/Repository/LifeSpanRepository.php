@@ -392,9 +392,9 @@ final class LifeSpanRepository
     }
 
     /**
-     * The place of the first visible death of a person that has one and happened in
-     * the given year. A record can hold several deaths, and the place of another
-     * year does not belong to the count of this one.
+     * The place of a person's death in the given year. Of several visible deaths in
+     * that year, the first one with a place supplies it. The place of a death in
+     * another year does not belong to the count of this one.
      *
      * @param string $xref   The XREF of the person
      * @param string $gedcom The raw `i_gedcom` text of the person
