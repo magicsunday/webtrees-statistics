@@ -244,8 +244,8 @@ final class VisibleMarriageRepository
         $awaitsDeletion = $family->isPendingDeletion();
         $weddings       = $family->facts(['MARR'], ignore_deleted: !$awaitsDeletion);
         $divorces       = $family->facts(['DIV'], ignore_deleted: !$awaitsDeletion);
-        $husband        = $this->visibleSpouse($family, 'HUSB', $family->husband());
-        $wife           = $this->visibleSpouse($family, 'WIFE', $family->wife());
+        $husband        = VisibleFamily::spouse($family, 'HUSB');
+        $wife           = VisibleFamily::spouse($family, 'WIFE');
 
         return new VisibleCouple(
             $this->partner($husband),
@@ -339,29 +339,6 @@ final class VisibleMarriageRepository
             count(array_keys($sexes, Sex::Male->value, true)),
             count(array_keys($sexes, Sex::Female->value, true)),
         );
-    }
-
-    /**
-     * One spouse of a visible family, or null when the family names none or the
-     * viewer may not see the person or the link to the person.
-     *
-     * @param Family          $family The family
-     * @param string          $tag    `HUSB` or `WIFE`
-     * @param Individual|null $spouse The person whom the host names on that side
-     *
-     * @return Individual|null The person
-     */
-    private function visibleSpouse(
-        Family $family,
-        string $tag,
-        ?Individual $spouse,
-    ): ?Individual {
-        // The host hands out a hidden person of a visible family as well.
-        return ($spouse instanceof Individual)
-            && $spouse->canShow()
-            && VisibleFamily::showsSpouse($family, $tag, $spouse->xref())
-                ? $spouse
-                : null;
     }
 
     /**

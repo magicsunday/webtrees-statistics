@@ -11,25 +11,27 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
+use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Tree;
-use Illuminate\Database\Capsule\Manager as DB;
-use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use MagicSunday\Webtrees\Statistic\Payload\ChordMatrixPayload;
+use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\SurnameSpellings;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
 use function array_flip;
 use function array_values;
 use function count;
+use function in_array;
 use function sort;
 
 /**
  * Surname × surname marriage matrix for the chord-diagram widget on the Names
  * tab. Each arc is one of the top-N surnames in the tree; the ribbon between
- * two arcs encodes the number of marriages between those surnames across the
- * whole tree.
+ * two arcs encodes the number of marriages between those surnames that the
+ * viewer may see.
  *
  * The matrix is symmetric — a marriage with husband-surname A and wife-surname
  * B contributes one unit to both `matrix[A][B]` and `matrix[B][A]`. Endogamous
@@ -84,70 +86,33 @@ final readonly class MarriageMatrixRepository
     }
 
     /**
-     * Pull every (husband-surname, wife-surname) pair from the tree. Husband
-     * and wife surnames come from the primary name row (`n_num = 0`) so each
-     * spouse contributes exactly one surname per family. Pinning the primary
-     * name — rather than merely excluding the `_MARNM` married-name type, or even
-     * restricting to `n_type = 'NAME'` — keeps a wife under her birth surname and
-     * prevents BOTH the alternate name forms webtrees stores as their own `name`
-     * rows under the same `n_id` (`ROMN`/`FONE`/`_HEB` transliterations,
-     * `_AKA`/`_AKAN` aliases — these carry a non-`NAME` `n_type`) AND a second
-     * top-level `1 NAME` line (which carries `n_type = 'NAME'` with `n_num = 1`,
-     * so an `n_type` filter alone would not collapse it) from fanning the
-     * marriage out across several surnames and double-counting it.
-     *
-     * Empty surnames and the NOMEN_NESCIO placeholder are dropped: those rows
-     * can't carry information in a surname-pair matrix.
+     * The surnames of both partners of every family that the viewer may see with
+     * both of them. The first name of a person counts, so a married name or another
+     * name form brings no second surname. A partner without a known surname cannot
+     * be paired, so the family is left out.
      *
      * @return list<array{h: string, w: string}>
      */
     private function collectMarriagePairs(): array
     {
-        $rows = DB::table('families AS f')
-            ->join('name AS hn', static function (JoinClause $join): void {
-                $join
-                    ->on('hn.n_file', '=', 'f.f_file')
-                    ->on('hn.n_id', '=', 'f.f_husb')
-                    ->where('hn.n_num', '=', 0);
-            })
-            ->join('name AS wn', static function (JoinClause $join): void {
-                $join
-                    ->on('wn.n_file', '=', 'f.f_file')
-                    ->on('wn.n_id', '=', 'f.f_wife')
-                    ->where('wn.n_num', '=', 0);
-            })
-            ->where('f.f_file', '=', $this->tree->id())
-            ->where('f.f_husb', '<>', '')
-            ->where('f.f_wife', '<>', '')
-            ->whereNotIn('hn.n_surn', ['', Individual::NOMEN_NESCIO])
-            ->whereNotIn('wn.n_surn', ['', Individual::NOMEN_NESCIO])
-            // `f.f_id` is selected so the DISTINCT keeps one row per family:
-            // without it two separate families sharing the same surname pair
-            // would collapse into a single row and undercount. The surname
-            // ranking no longer depends on the row order — the Top-N tie-break
-            // is resolved in PHP byte order by TopNAggregator::rankKeys().
-            ->select(['f.f_id', 'hn.n_surn AS h_surn', 'wn.n_surn AS w_surn'])
-            ->distinct()
+        $xrefs = [];
+
+        $families = TreeScope::table($this->tree, 'families')
+            ->where('f_husb', '<>', '')
+            ->where('f_wife', '<>', '')
+            ->select(['f_id AS xref'])
             ->get();
 
-        $pairs  = [];
+        foreach ($families as $row) {
+            $xrefs[] = RowCast::string($row, 'xref');
+        }
+
+        $pairs  = VisibleFamily::collect($this->tree, $xrefs, $this->surnamePair(...));
         $counts = [];
 
-        foreach ($rows as $row) {
-            $h = RowCast::string($row, 'h_surn');
-            $w = RowCast::string($row, 'w_surn');
-
-            if ($h === '') {
-                continue;
-            }
-
-            if ($w === '') {
-                continue;
-            }
-
-            $pairs[]    = ['h' => $h, 'w' => $w];
-            $counts[$h] = ($counts[$h] ?? 0) + 1;
-            $counts[$w] = ($counts[$w] ?? 0) + 1;
+        foreach ($pairs as $pair) {
+            $counts[$pair['h']] = ($counts[$pair['h']] ?? 0) + 1;
+            $counts[$pair['w']] = ($counts[$pair['w']] ?? 0) + 1;
         }
 
         $spellings = SurnameSpellings::fromCounts($counts);
@@ -161,6 +126,37 @@ final readonly class MarriageMatrixRepository
         }
 
         return $merged;
+    }
+
+    /**
+     * The surnames of the partners of one visible family.
+     *
+     * @param Family $family The family
+     *
+     * @return array{h: string, w: string}|null The surnames, or null when one is hidden or unknown
+     */
+    private function surnamePair(Family $family): ?array
+    {
+        $husband = $this->surname(VisibleFamily::spouse($family, 'HUSB'));
+        $wife    = $this->surname(VisibleFamily::spouse($family, 'WIFE'));
+
+        return ($husband !== null) && ($wife !== null)
+            ? ['h' => $husband, 'w' => $wife]
+            : null;
+    }
+
+    /**
+     * The surname of the first name of a person, as webtrees files it.
+     *
+     * @param Individual|null $spouse The visible person
+     *
+     * @return string|null The surname, or null when there is none
+     */
+    private function surname(?Individual $spouse): ?string
+    {
+        $surname = $spouse?->getAllNames()[0]['surn'] ?? '';
+
+        return in_array($surname, ['', Individual::NOMEN_NESCIO], true) ? null : $surname;
     }
 
     /**

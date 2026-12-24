@@ -11,15 +11,18 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageMatrixRepository;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
 use function count;
 use function sprintf;
+use function strtr;
 
 /**
  * End-to-end test of {@see MarriageMatrixRepository} against a curated fixture
@@ -305,5 +308,83 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
 
         self::assertSame(['Muller'], $result->labels);
         self::assertSame([[1]], $result->matrix);
+    }
+
+    /**
+     * A partner without a known surname cannot be paired, so the marriage counts
+     * for neither side.
+     */
+    #[Test]
+    public function surnameMarriageMatrixLeavesOutAPartnerWithoutAKnownSurname(): void
+    {
+        $tree = $this->importGedcomTree(
+            'marriage-matrix-unknown-surname',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H@ INDI\n1 NAME Hans /Alpha/\n1 SEX M\n1 FAMS @F@\n"
+            . "0 @W@ INDI\n1 NAME Wilma //\n1 SEX F\n1 FAMS @F@\n"
+            . "0 @F@ FAM\n1 HUSB @H@\n1 WIFE @W@\n"
+            . "0 TRLR\n",
+        );
+
+        self::assertSame([], $this->repository($tree)->surnameMarriageMatrix(8)->labels);
+    }
+
+    /**
+     * A visitor sees the marriages whose family and partners webtrees shows. The
+     * manager sees every one of them.
+     *
+     * @param array<string, string> $replacements The restricted text by the text it replaces
+     */
+    #[Test]
+    #[DataProvider('hiddenMarriageProvider')]
+    public function surnameMarriageMatrixLeavesOutAMarriageTheViewerMayNotSee(array $replacements): void
+    {
+        $person = static fn (string $xref, string $name, string $sex, string $family): string => "0 @{$xref}@ INDI\n1 NAME {$name}\n1 SEX {$sex}\n"
+            . "1 BIRT\n2 DATE 1801\n1 DEAT\n2 DATE 1880\n1 FAMS @{$family}@\n";
+
+        $tree = $this->importGedcomTree('marriage-matrix-privacy', strtr(
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . $person('H1', 'Hans /Alpha/', 'M', 'F1')
+            . $person('W1', 'Wilma /Beta/', 'F', 'F1')
+            . $person('H2', 'Heinz /Gamma/', 'M', 'F2')
+            . $person('W2', 'Waltraud /Delta/', 'F', 'F2')
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n"
+            . "0 @F2@ FAM\n1 HUSB @H2@\n1 WIFE @W2@\n"
+            . "0 TRLR\n",
+            $replacements,
+        ));
+
+        self::assertSame(['Alpha', 'Beta', 'Delta', 'Gamma'], $this->repository($tree)->surnameMarriageMatrix(8)->labels);
+
+        Auth::logout();
+
+        $result = $this->repository($tree)->surnameMarriageMatrix(8);
+
+        self::assertSame(['Delta', 'Gamma'], $result->labels);
+        self::assertSame([[0, 1], [1, 0]], $result->matrix);
+    }
+
+    /**
+     * The restrictions that hide the marriage of `F1`. A family with a rule of its
+     * own stays visible when one of its members is hidden.
+     *
+     * @return array<string, array{array<string, string>}>
+     */
+    public static function hiddenMarriageProvider(): array
+    {
+        $family = "0 @F1@ FAM\n";
+
+        return [
+            'the family'  => [[$family => $family . "1 RESN confidential\n"]],
+            'the husband' => [[
+                $family                 => $family . "1 RESN none\n",
+                "1 NAME Hans /Alpha/\n" => "1 NAME Hans /Alpha/\n1 RESN confidential\n",
+            ]],
+            'the wife' => [[
+                $family                 => $family . "1 RESN none\n",
+                "1 NAME Wilma /Beta/\n" => "1 NAME Wilma /Beta/\n1 RESN confidential\n",
+            ]],
+            'the link to the wife' => [["1 WIFE @W1@\n" => "1 WIFE @W1@\n2 RESN confidential\n"]],
+        ];
     }
 }
