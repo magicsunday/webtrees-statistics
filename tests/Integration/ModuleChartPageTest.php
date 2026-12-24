@@ -29,6 +29,7 @@ use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNorm
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
 
+use function preg_match_all;
 use function realpath;
 use function trim;
 
@@ -68,6 +69,38 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
             $module->assetUrl('js/world-map.geojson'),
             $chartRoot->getAttribute('data-geojson-url'),
         );
+    }
+
+    /**
+     * Each rule of the title font loads the file of the subset whose letters its Unicode
+     * range names. With the file of another subset the titles fall back to the font of the
+     * theme without an error.
+     */
+    #[Test]
+    public function everyTitleFontRuleLoadsTheFileOfItsSubset(): void
+    {
+        $module = new Module();
+        $module->setName('webtrees-statistics');
+
+        preg_match_all(
+            "/@font-face \{\s+font-family:\s+'([^']+)';[^}]*src:\s+url\('([^']+)'\)[^}]*unicode-range:\s+([^;]+);/",
+            $this->renderChartPage($module),
+            $rules,
+        );
+
+        self::assertSame(['Marmelad', 'Marmelad', 'Marmelad'], $rules[1]);
+        self::assertSame(
+            [
+                $module->assetUrl('fonts/Marmelad-Regular-latin.woff2'),
+                $module->assetUrl('fonts/Marmelad-Regular-latin-ext.woff2'),
+                $module->assetUrl('fonts/Marmelad-Regular-cyrillic.woff2'),
+            ],
+            $rules[2],
+        );
+
+        foreach (['U+0000-00FF', 'U+0100-02BA', 'U+0400-045F'] as $index => $letters) {
+            self::assertStringContainsString($letters, $rules[3][$index] ?? '');
+        }
     }
 
     /**
