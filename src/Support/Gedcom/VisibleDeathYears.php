@@ -54,9 +54,10 @@ final class VisibleDeathYears
     /**
      * The year of the earliest visible death of each individual from the year 1 of
      * the common era on, keyed by XREF. An imprecise date counts with its lower
-     * bound. A Julian year stays as written and a date of another calendar is
-     * converted, see {@see EarliestFact::year()}. The records are read without
-     * pending changes.
+     * bound, which is the date written first, and a range with a bound that the host
+     * cannot read counts as undated, see {@see EarliestFact::date()}. A Julian year
+     * stays as written and a date of another calendar is converted, see
+     * {@see EarliestFact::year()}. The records are read without pending changes.
      *
      * @return array<array-key, int> The years, a digit-only XREF is an integer key
      */
@@ -72,21 +73,18 @@ final class VisibleDeathYears
      */
     private function read(): array
     {
-        $xrefs = [];
-
-        foreach ($this->datedEvents->forFact('DEAT')->dates() as $death) {
-            $xrefs[] = $death->id;
-        }
-
         $years = [];
 
-        foreach (array_chunk($xrefs, self::CHUNK_SIZE) as $chunk) {
+        foreach (array_chunk($this->datedEvents->forFact('DEAT')->ids, self::CHUNK_SIZE) as $chunk) {
             foreach (GedcomByXref::fetch($this->tree, $chunk) as $xref => $gedcom) {
                 $year = EarliestFact::year(
                     VisibleGedcomRow::facts($this->tree, (string) $xref, $gedcom, ['DEAT']),
                 );
 
-                if (($year !== null) && ($year > 0)) {
+                if (
+                    ($year !== null)
+                    && ($year > 0)
+                ) {
                     $years[$xref] = $year;
                 }
             }

@@ -20,10 +20,15 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
 use function array_fill;
+use function array_filter;
 use function array_key_last;
 use function array_push;
+use function count;
+use function ksort;
 use function range;
+use function str_contains;
 use function str_replace;
 use function strlen;
 
@@ -91,7 +96,8 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
             }
 
             foreach (range(1, $count) as $child) {
-                $line = static fn (string $name): string => ($family === $last) && ($child === 1) && ($place === $name)
+                $holds = ($family === $last) && ($child === 1);
+                $line  = static fn (string $name): string => $holds && ($place === $name)
                     ? "2 RESN {$restriction}\n"
                     : '';
 
@@ -110,7 +116,9 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
     /**
      * A visitor gets the year of the earliest death that is visible, the
      * administrator the earliest of all. The member also sees the death with the
-     * `privacy` restriction. A death before the common era has no entry.
+     * `privacy` restriction. A death before the common era has no entry, and neither
+     * has a range with a bound that the host cannot read. A range in reverse order
+     * counts for the date written first.
      */
     #[Test]
     public function theDeathYearIsTheOneOfTheEarliestVisibleDeath(): void
@@ -124,28 +132,40 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
             . "0 @MEMBER@ INDI\n1 DEAT\n2 DATE 1853\n2 RESN privacy\n"
             . "0 @TWICE@ INDI\n1 DEAT\n2 DATE 1854\n2 RESN confidential\n1 DEAT\n2 DATE 1860\n"
             . "0 @BCE@ INDI\n1 DEAT\n2 DATE @#DJULIAN@ 50 B.C.\n"
+            . "0 @REVERSE@ INDI\n1 DEAT\n2 DATE BET 1864 AND 1808\n"
+            . "0 @UNREADABLE@ INDI\n1 DEAT\n2 DATE BET 1865 AND FOO\n"
             . "0 TRLR\n",
         );
 
-        $years = static fn (): array => (new VisibleDeathYears($tree, new DatedEvents($tree)))->all();
+        $years = static function () use ($tree): array {
+            $years = (new VisibleDeathYears($tree, new DatedEvents($tree)))->all();
 
-        self::assertEquals(
-            [1 => 1850, 'FACT' => 1851, 'RECORD' => 1852, 'MEMBER' => 1853, 'TWICE' => 1854],
+            ksort($years);
+
+            return $years;
+        };
+
+        self::assertSame(
+            [1 => 1850, 'FACT' => 1851, 'MEMBER' => 1853, 'RECORD' => 1852, 'REVERSE' => 1864, 'TWICE' => 1854],
             $years(),
             'the administrator',
         );
 
         Auth::logout();
 
-        self::assertEquals([1 => 1850, 'TWICE' => 1860], $years(), 'the visitor');
+        self::assertSame([1 => 1850, 'REVERSE' => 1864, 'TWICE' => 1860], $years(), 'the visitor');
 
         $this->loginAsMember($tree);
 
-        self::assertEquals([1 => 1850, 'MEMBER' => 1853, 'TWICE' => 1860], $years(), 'the member');
+        self::assertSame(
+            [1 => 1850, 'MEMBER' => 1853, 'REVERSE' => 1864, 'TWICE' => 1860],
+            $years(),
+            'the member',
+        );
     }
 
     /**
-     * Two cards ask for the years, the second one costs no query.
+     * Several cards ask for the years, and only the first read runs queries.
      */
     #[Test]
     public function theDeathYearsAreReadOncePerRequest(): void
@@ -242,8 +262,8 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
-     * A year needs two families that each lost two children. One of the two families
-     * falls short for a visitor when a part of it is hidden.
+     * Families and children just reach the minimum of a cluster, so a hidden part of
+     * one family takes the year away from a visitor.
      *
      * @param string $place The restricted place
      */
@@ -349,11 +369,98 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
             self::families([2, 2], '', ''),
         );
 
+        self::assertStringContainsString('1 ADOP', $gedcom);
+
         $tree = $this->importGedcomTree('sibling-deaths-family-statement', $gedcom);
 
         Auth::logout();
 
         self::assertSame([[1850, 4, 2]], $this->clusters($tree), 'the visitor');
+
+        $tree = $this->importGedcomTree(
+            'sibling-deaths-lower-case-statement',
+            str_replace('1 CHIL @C12@', '1 CHIL @c12@', $gedcom),
+        );
+
+        self::assertSame([[1850, 4, 2]], $this->clusters($tree), 'a pointer in lower case');
+    }
+
+    /**
+     * XREFs that hold digits only become integer keys of an array, and both cards
+     * still find the records.
+     */
+    #[Test]
+    public function recordsWithDigitOnlyXrefsCount(): void
+    {
+        $gedcom = str_replace(['@F', '@C'], ['@7', '@8'], self::families([2, 2], '', ''));
+
+        self::assertSame([[1850, 4, 2]], $this->clusters($this->importGedcomTree('sibling-deaths-digits', $gedcom)));
+
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach ([...array_fill(0, 12, 1916), ...range(1906, 1926), ...range(1906, 1926)] as $index => $year) {
+            $gedcom .= '0 @' . ($index + 1) . "@ INDI\n1 DEAT\n2 DATE {$year}\n2 PLAC Berlin, Germany\n";
+        }
+
+        $outliers = $this->outliers($this->importGedcomTree('mortality-digits', $gedcom . "0 TRLR\n"));
+
+        self::assertCount(1, $outliers);
+        self::assertSame(['First World War (1914–1918)'], $outliers[0]->events);
+    }
+
+    /**
+     * Families in which no year can reach the minimum are not read at all.
+     */
+    #[Test]
+    public function aFamilyThatCannotContributeIsNotRead(): void
+    {
+        $familyReads = function (string $name, int $children): int {
+            $tree       = $this->importGedcomTree($name, self::families([$children, $children], '', ''));
+            $connection = DB::connection();
+
+            $connection->flushQueryLog();
+            $connection->enableQueryLog();
+
+            try {
+                $this->clusters($tree);
+
+                return count(
+                    array_filter(
+                        array_column($connection->getQueryLog(), 'query'),
+                        static fn (string $query): bool => str_contains($query, 'f_gedcom'),
+                    ),
+                );
+            } finally {
+                $connection->disableQueryLog();
+            }
+        };
+
+        self::assertSame(0, $familyReads('sibling-deaths-one-each', 1));
+        self::assertSame(1, $familyReads('sibling-deaths-two-each', 2));
+    }
+
+    /**
+     * Only a child whose year can reach the minimum of its family goes through the
+     * check of its links. A malformed record behind a child that died alone in its
+     * year therefore keeps its family in the count.
+     */
+    #[Test]
+    public function aChildThatDiedAloneInItsYearIsNotChecked(): void
+    {
+        $gedcom = str_replace(
+            "0 @C23@ INDI\n1 NAME Kind /Test/\n1 DEAT\n2 DATE 1850\n1 FAMC @F2@\n",
+            "0 @C23@ INDI\n1 NAME Kind /Test/\n1 DEAT\n2 DATE 1860\n1 FAMC @F2@\n1 FAMC @F9@\n",
+            self::families([2, 2, 3], '', ''),
+        );
+
+        self::assertStringContainsString('1 FAMC @F9@', $gedcom);
+
+        $tree = $this->importGedcomTree(
+            'sibling-deaths-single-year',
+            str_replace("0 TRLR\n", "0 @F9@ FAM\n1 9FOO x\n0 TRLR\n", $gedcom),
+        );
+
+        self::assertSame([[1850, 6, 3]], $this->clusters($tree));
     }
 
     /**
@@ -369,8 +476,8 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
-     * A member whose stored record has a line that the host rejects takes the own
-     * family out of the count, the other families still count.
+     * A member whose stored record has a line that the host rejects takes its own
+     * family out of the count. The other families still count.
      */
     #[Test]
     public function aMalformedMemberRecordTakesOutItsFamilyAlone(): void
@@ -440,7 +547,8 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
-     * A tree with more dated deaths than one block of records holds.
+     * The tree has one dated death more than one block of `VisibleDeathYears` holds,
+     * so the number here follows the block size of that class.
      */
     #[Test]
     public function theDeathYearsCoverEveryBlockOfRecords(): void
