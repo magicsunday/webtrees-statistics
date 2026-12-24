@@ -278,9 +278,16 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
         $lifeSpanIds = $shareLivingIds ? $livingIds : new LivingIds($tree);
         $healthIds   = $shareLivingIds ? $livingIds : new LivingIds($tree);
         $family      = new FamilyRepository($tree, $deathYears, $livingIds, new NonBirthLinks($tree));
-        $lifeSpan    = new LifeSpanRepository($tree, self::statisticsData($tree), new IsoCountryMap(), $datedEvents, $lifeSpanIds, $deathYears);
-        $health      = new TreeHealthRepository($tree, $datedEvents, $healthIds);
-        $connection  = DB::connection();
+        $lifeSpan    = new LifeSpanRepository(
+            $tree,
+            self::statisticsData($tree),
+            new IsoCountryMap(),
+            $datedEvents,
+            $lifeSpanIds,
+            $deathYears,
+        );
+        $health     = new TreeHealthRepository($tree, $datedEvents, $healthIds);
+        $connection = DB::connection();
 
         $connection->flushQueryLog();
         $connection->enableQueryLog();

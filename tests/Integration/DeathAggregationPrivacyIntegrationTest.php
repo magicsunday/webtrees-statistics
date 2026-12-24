@@ -377,24 +377,30 @@ final class DeathAggregationPrivacyIntegrationTest extends AbstractIntegrationTe
 
         self::assertSame([[1850, 4, 2]], $this->clusters($tree), 'the visitor');
 
-        $tree = $this->importGedcomTree(
-            'sibling-deaths-lower-case-statement',
-            str_replace('1 CHIL @C12@', '1 CHIL @c12@', $gedcom),
-        );
+        $gedcom = str_replace('1 CHIL @C12@', '1 CHIL @c12@', $gedcom, $replaced);
+
+        self::assertSame(1, $replaced, 'precondition: the link is in lower case');
+
+        $tree = $this->importGedcomTree('sibling-deaths-lower-case-statement', $gedcom);
 
         self::assertSame([[1850, 4, 2]], $this->clusters($tree), 'a pointer in lower case');
     }
 
     /**
-     * XREFs that hold digits only become integer keys of an array, and both cards
-     * still find the records.
+     * Digit-only XREFs become integer keys of an array, and both cards still find
+     * the records.
      */
     #[Test]
     public function recordsWithDigitOnlyXrefsCount(): void
     {
         $gedcom = str_replace(['@F', '@C'], ['@7', '@8'], self::families([2, 2], '', ''));
 
-        self::assertSame([[1850, 4, 2]], $this->clusters($this->importGedcomTree('sibling-deaths-digits', $gedcom)));
+        self::assertStringContainsString("0 @71@ FAM\n", $gedcom);
+        self::assertStringContainsString("0 @811@ INDI\n", $gedcom);
+
+        $tree = $this->importGedcomTree('sibling-deaths-digits', $gedcom);
+
+        self::assertSame([[1850, 4, 2]], $this->clusters($tree));
 
         $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
 

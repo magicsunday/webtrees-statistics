@@ -177,7 +177,7 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
     /**
      * The first death of each person in the record, before the one of 1916.
      *
-     * @return array<string, array{string, list<string>}>
+     * @return array<string, array{string, list<string>}> The death and the events next to the year 1916
      */
     public static function firstDeathProvider(): array
     {
@@ -192,12 +192,20 @@ final class MortalityAnomaliesIntegrationTest extends AbstractIntegrationTestCas
                 "1 DEAT\n2 DATE NOV 1916\n1 DEAT\n2 DATE DEC 1916\n2 PLAC Berlin, Germany\n",
                 ['First World War (1914–1918)'],
             ],
+            'a later death before one in the same year' => [
+                "1 DEAT\n2 DATE 1945\n2 PLAC Paris, France\n1 DEAT\n2 DATE NOV 1916\n2 PLAC Berlin, Germany\n",
+                ['First World War (1914–1918)'],
+            ],
+            'two places in the same year' => [
+                "1 DEAT\n2 DATE NOV 1916\n2 PLAC Berlin, Germany\n1 DEAT\n2 DATE DEC 1916\n2 PLAC Oslo, Norway\n",
+                ['First World War (1914–1918)'],
+            ],
         ];
     }
 
     /**
      * The country of a death counts for the year of that death only. Two people have
-     * a death in Germany that stands before the one of 1916 without a place.
+     * other deaths that stand before the one of 1916 without a place.
      *
      * @param string       $firstDeath The death that stands first in the record
      * @param list<string> $events     The events next to the year 1916
