@@ -43,7 +43,6 @@ use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
 use MagicSunday\Webtrees\Statistic\Statistic;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
-use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNormalizer;
 use PHPUnit\Framework\TestCase;
@@ -677,7 +676,7 @@ abstract class AbstractIntegrationTestCase extends TestCase
             $tree,
             new VisibleDeathYears($tree, new DatedEvents($tree)),
             new LivingIds($tree),
-            new NonBirthLinks($tree),
+            new VisibleMarriageRepository($tree),
         );
     }
 

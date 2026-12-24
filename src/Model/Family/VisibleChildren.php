@@ -29,6 +29,8 @@ final readonly class VisibleChildren
      * @param EventDate|null  $wedding    The earliest wedding of the couple
      * @param EventDate|null  $firstBirth The earliest birth with a month among the children
      * @param list<EventDate> $births     The earliest birth with a day of each child, with the XREF of the child as its id, without a child whose link names no birth family
+     * @param int             $sons       The number of male children, without a child whose link names no birth family
+     * @param int             $daughters  The number of female children, without a child whose link names no birth family
      */
     public function __construct(
         public string $family,
@@ -36,6 +38,8 @@ final readonly class VisibleChildren
         public ?EventDate $wedding,
         public ?EventDate $firstBirth,
         public array $births,
+        public int $sons,
+        public int $daughters,
     ) {
     }
 }

@@ -18,10 +18,10 @@ use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRepository;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
 use MagicSunday\Webtrees\Statistic\Repository\TreeHealthRepository;
+use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
-use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use PHPUnit\Framework\Attributes\Test;
@@ -277,7 +277,7 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
         $livingIds   = new LivingIds($tree);
         $lifeSpanIds = $shareLivingIds ? $livingIds : new LivingIds($tree);
         $healthIds   = $shareLivingIds ? $livingIds : new LivingIds($tree);
-        $family      = new FamilyRepository($tree, $deathYears, $livingIds, new NonBirthLinks($tree));
+        $family      = new FamilyRepository($tree, $deathYears, $livingIds, new VisibleMarriageRepository($tree));
         $lifeSpan    = new LifeSpanRepository(
             $tree,
             self::statisticsData($tree),

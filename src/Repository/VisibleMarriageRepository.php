@@ -22,6 +22,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
+use MagicSunday\Webtrees\Statistic\Enum\Sex;
 use MagicSunday\Webtrees\Statistic\Model\Family\VisibleChildren;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\EndedMarriage;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\VisibleCouple;
@@ -298,6 +299,7 @@ final class VisibleMarriageRepository
         $children = VisibleFamily::children($family);
         $dated    = [];
         $births   = [];
+        $sexes    = [];
 
         foreach ($children as $child) {
             if (!$child instanceof Individual) {
@@ -313,10 +315,13 @@ final class VisibleMarriageRepository
 
             $dated[] = $withMonth;
 
-            if (
-                ($birth instanceof EventDate)
-                && !NonBirthLinks::excludes($child, $family)
-            ) {
+            if (NonBirthLinks::excludes($child, $family)) {
+                continue;
+            }
+
+            $sexes[] = $child->sex();
+
+            if ($birth instanceof EventDate) {
                 $births[] = $birth;
             }
         }
@@ -331,6 +336,8 @@ final class VisibleMarriageRepository
             $wedding,
             $this->firstDate($family, (new Collection($dated))->flatten(1)),
             $births,
+            count(array_keys($sexes, Sex::Male->value, true)),
+            count(array_keys($sexes, Sex::Female->value, true)),
         );
     }
 

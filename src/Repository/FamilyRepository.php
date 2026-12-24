@@ -16,10 +16,8 @@ use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Capsule\Manager as DB;
-use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use MagicSunday\Webtrees\Statistic\Enum\MaritalBucket;
-use MagicSunday\Webtrees\Statistic\Enum\Sex;
 use MagicSunday\Webtrees\Statistic\Model\Family\SexRatioAnomaly;
 use MagicSunday\Webtrees\Statistic\Model\Family\SiblingDeathCluster;
 use MagicSunday\Webtrees\Statistic\Model\FamilyRow;
@@ -27,7 +25,6 @@ use MagicSunday\Webtrees\Statistic\Support\Database\ChildLinkJoin;
 use MagicSunday\Webtrees\Statistic\Support\Database\ChunkedWhereIn;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
-use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\GedcomScanner;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
@@ -35,7 +32,6 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleDeathYears;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
-use function array_column;
 use function array_filter;
 use function array_key_exists;
 use function array_keys;
@@ -112,16 +108,16 @@ final readonly class FamilyRepository
     private const int MIN_SIBLINGS_PER_FAMILY = 2;
 
     /**
-     * @param Tree              $tree              The tree the statistics are computed for
-     * @param VisibleDeathYears $visibleDeathYears The death years that the viewer may see, read once per request
-     * @param LivingIds         $livingIds         The living individuals of the tree, read once per request
-     * @param NonBirthLinks     $nonBirthLinks     The links that name no birth family, read once per request
+     * @param Tree                      $tree              The tree the statistics are computed for
+     * @param VisibleDeathYears         $visibleDeathYears The death years that the viewer may see, read once per request
+     * @param LivingIds                 $livingIds         The living individuals of the tree, read once per request
+     * @param VisibleMarriageRepository $visibleMarriages  The visible children by family, read once per request
      */
     public function __construct(
         private Tree $tree,
         private VisibleDeathYears $visibleDeathYears,
         private LivingIds $livingIds,
-        private NonBirthLinks $nonBirthLinks,
+        private VisibleMarriageRepository $visibleMarriages,
     ) {
     }
 
@@ -188,10 +184,9 @@ final readonly class FamilyRepository
      * child count descending, then family XREF as a stable final tie-break, and
      * capped at `$limit`.
      *
-     * Privacy follows the project convention for ranked extremes: families are
-     * ranked from the counts of their children and only resolved to a display
-     * label through the family factory, so {@see Family::fullName()} applies
-     * webtrees' own privacy filtering without this method second-guessing it.
+     * Only the families and the children that the viewer may see count. A hidden
+     * child can lower the ratio of a family as well as raise it, so every visible
+     * family is a candidate.
      *
      * @param int   $minChildren   Minimum number of sexed children a family must have
      * @param float $skewThreshold Minimum share (0..1) the dominant sex must reach
@@ -201,73 +196,26 @@ final readonly class FamilyRepository
      */
     public function getSexRatioAnomalies(int $minChildren = 6, float $skewThreshold = 0.80, int $limit = 10): array
     {
-        $maleToken   = Sex::Male->value;
-        $femaleToken = Sex::Female->value;
-
-        $rows = TreeScope::table($this->tree, 'families', 'fam')
-            ->join('link AS famc', static function (JoinClause $join): void {
-                ChildLinkJoin::famc($join);
-            })
-            ->join('individuals AS child', static function (JoinClause $join) use ($maleToken, $femaleToken): void {
-                $join
-                    ->on('child.i_file', '=', 'famc.l_file')
-                    ->on('child.i_id', '=', 'famc.l_from')
-                    ->whereIn('child.i_sex', [$maleToken, $femaleToken]);
-            })
-            ->groupBy('fam.f_id', 'child.i_sex')
-            ->select([
-                'fam.f_id AS f_id',
-                'child.i_sex AS sex',
-                new Expression('COUNT(*) AS cnt'),
-            ])
-            ->get();
-
-        // Tally the per-sex counts into one row per family.
-        /** @var array<array-key, array{sons: int, daughters: int}> $byFamily */
-        $byFamily = [];
-
-        foreach ($rows as $row) {
-            $familyId = RowCast::string($row, 'f_id');
-
-            if ($familyId === '') {
-                continue;
-            }
-
-            $byFamily[$familyId] ??= ['sons' => 0, 'daughters' => 0];
-
-            if (RowCast::string($row, 'sex') === $maleToken) {
-                $byFamily[$familyId]['sons'] = RowCast::int($row, 'cnt');
-            } else {
-                $byFamily[$familyId]['daughters'] = RowCast::int($row, 'cnt');
-            }
-        }
-
-        $byFamily = $this->withoutNonBirthChildren($byFamily);
-
-        // The gate and the ranking need the counts alone, no family record.
         /** @var list<array{xref: string, sons: int, daughters: int, total: int}> $candidates */
         $candidates = [];
 
-        foreach ($byFamily as $familyId => $counts) {
-            $sons      = $counts['sons'];
-            $daughters = $counts['daughters'];
-            $total     = $sons + $daughters;
+        foreach ($this->visibleMarriages->children() as $children) {
+            $total = $children->sons + $children->daughters;
 
-            if ($total < $minChildren) {
-                continue;
+            // The multiplication needs no guard against a family without children.
+            if (
+                ($total >= $minChildren)
+                && (max($children->sons, $children->daughters) >= ($skewThreshold * $total))
+            ) {
+                $candidates[] = [
+                    'xref'      => $children->family,
+                    'sons'      => $children->sons,
+                    'daughters' => $children->daughters,
+                    'total'     => $total,
+                ];
             }
-
-            // Threshold via multiplication rather than division — avoids a
-            // divide-by-zero path and keeps the comparison exact for the counts.
-            if (max($sons, $daughters) < ($skewThreshold * $total)) {
-                continue;
-            }
-
-            $candidates[] = ['xref' => (string) $familyId, 'sons' => $sons, 'daughters' => $daughters, 'total' => $total];
         }
 
-        // Rank on the raw data, THEN cap — so only the Top-N families are ever
-        // resolved to a record (keeps the resolve loop off the N+1 path, GH-186).
         usort($candidates, static function (array $a, array $b): int {
             // Skew descending via cross-multiplication (max_a/total_a vs
             // max_b/total_b without floating-point division), then child count
@@ -282,92 +230,22 @@ final readonly class FamilyRepository
             return [$b['total'], $a['xref']] <=> [$a['total'], $b['xref']];
         });
 
-        $top = array_slice($candidates, 0, $limit);
-
-        if ($top === []) {
-            return [];
-        }
-
-        // Batch-fetch the surviving families' gedcom in one query so each make()
-        // below is round-trip-free.
-        $gedcomQuery  = TreeScope::table($this->tree, 'families')->select(['f_id', 'f_gedcom']);
-        $gedcomByXref = [];
-
-        foreach (ChunkedWhereIn::get($gedcomQuery, 'f_id', array_column($top, 'xref')) as $row) {
-            $gedcom = RowCast::string($row, 'f_gedcom');
-
-            // Map only a non-empty gedcom: make() short-circuits its own fetch on
-            // any non-null argument, so an empty string would build an empty
-            // record — leave it out and let the `?? null` lookup below fall back
-            // to a real resolution.
-            if ($gedcom !== '') {
-                $gedcomByXref[RowCast::string($row, 'f_id')] = $gedcom;
-            }
-        }
-
-        // Resolve only the Top-N. Privacy follows the documented raw-rank
-        // convention: the label is privatised through Family::fullName() (a
-        // family the viewer cannot see reads as "Private"), while the raw split
-        // is shown either way — matching the sibling "largest families" card.
         $anomalies = [];
 
-        foreach ($top as $candidate) {
-            $familyId = $candidate['xref'];
-            $family   = Registry::familyFactory()->make($familyId, $this->tree, $gedcomByXref[$familyId] ?? null);
+        foreach (array_slice($candidates, 0, $limit) as $candidate) {
+            $family = Registry::familyFactory()->make($candidate['xref'], $this->tree);
 
-            if (!$family instanceof Family) {
-                continue;
+            if ($family instanceof Family) {
+                $anomalies[] = new SexRatioAnomaly(
+                    familyXref: $candidate['xref'],
+                    label: RecordName::plain($family->fullName()),
+                    sons: $candidate['sons'],
+                    daughters: $candidate['daughters'],
+                );
             }
-
-            $anomalies[] = new SexRatioAnomaly(
-                familyXref: $familyId,
-                label: RecordName::plain($family->fullName()),
-                sons: $candidate['sons'],
-                daughters: $candidate['daughters'],
-            );
         }
 
         return $anomalies;
-    }
-
-    /**
-     * Take the children whom no birth link connects to a family out of the
-     * counts. The counts come from an aggregate that cannot tell the links apart,
-     * so the children with such a link are read here.
-     *
-     * @param array<array-key, array{sons: int, daughters: int}> $byFamily Sons and daughters by the XREF of the family
-     *
-     * @return array<array-key, array{sons: int, daughters: int}>
-     */
-    private function withoutNonBirthChildren(array $byFamily): array
-    {
-        $links    = $this->nonBirthLinks->links();
-        $sexQuery = TreeScope::table($this->tree, 'individuals')->select(['i_id', 'i_sex']);
-        $sexes    = [];
-
-        foreach (ChunkedWhereIn::get($sexQuery, 'i_id', array_map(strval(...), array_keys($links))) as $row) {
-            $sexes[RowCast::string($row, 'i_id')] = RowCast::string($row, 'i_sex');
-        }
-
-        foreach ($links as $child => $families) {
-            $side = match ($sexes[$child] ?? null) {
-                Sex::Male->value   => 'sons',
-                Sex::Female->value => 'daughters',
-                default            => null,
-            };
-
-            if ($side === null) {
-                continue;
-            }
-
-            foreach (array_keys($families) as $family) {
-                if (isset($byFamily[$family])) {
-                    --$byFamily[$family][$side];
-                }
-            }
-        }
-
-        return $byFamily;
     }
 
     /**
