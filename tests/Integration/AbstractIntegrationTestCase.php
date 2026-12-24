@@ -36,8 +36,10 @@ use Fisharebest\Webtrees\Webtrees;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
 use MagicSunday\Webtrees\Statistic\Normalization\Contract\OccupationNormalizerInterface;
+use MagicSunday\Webtrees\Statistic\Repository\ChildrenRepository;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRepository;
 use MagicSunday\Webtrees\Statistic\Repository\LifeSpanRepository;
+use MagicSunday\Webtrees\Statistic\Repository\VisibleMarriageRepository;
 use MagicSunday\Webtrees\Statistic\Statistic;
 use MagicSunday\Webtrees\Statistic\Support\Database\DatedEvents;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
@@ -677,6 +679,18 @@ abstract class AbstractIntegrationTestCase extends TestCase
             new LivingIds($tree),
             new NonBirthLinks($tree),
         );
+    }
+
+    /**
+     * The repository of the cards about the children of a family.
+     *
+     * @param Tree $tree The tree the statistics are computed for
+     *
+     * @return ChildrenRepository The repository
+     */
+    final protected static function childrenRepository(Tree $tree): ChildrenRepository
+    {
+        return new ChildrenRepository(new VisibleMarriageRepository($tree));
     }
 
     /**

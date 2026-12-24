@@ -273,6 +273,38 @@ final readonly class VisibleFamily
     }
 
     /**
+     * The children that the family names and that the viewer may see as its children,
+     * see {@see showsChild()}. The child links of the family are read once for all of
+     * them. A child without a record in the tree is among them. The pointers are read
+     * as they are written, as the host reads them.
+     *
+     * @param Family $family The family
+     *
+     * @return array<array-key, Individual|null> The children by XREF, null for one without a record
+     */
+    public static function children(Family $family): array
+    {
+        $children = [];
+
+        foreach ($family->facts(['CHIL'], ignore_deleted: !$family->isPendingDeletion()) as $link) {
+            if (preg_match('/^@(' . Gedcom::REGEX_XREF . ')@/', $link->value(), $match) !== 1) {
+                continue;
+            }
+
+            $child = Registry::individualFactory()->make($match[1], $family->tree());
+
+            if (
+                (!$child instanceof Individual)
+                || ($child->canShow() && self::showsLink($child, 'FAMC', $family->xref()))
+            ) {
+                $children[$child?->xref() ?? $match[1]] = $child;
+            }
+        }
+
+        return $children;
+    }
+
+    /**
      * Whether a fact that the viewer may see links one record to another, with its
      * own value or on the level below, as an adoption names its family.
      *

@@ -28,6 +28,17 @@ use MagicSunday\Webtrees\Statistic\View\Widget;
  * @var string    $module    The name of the module
  * @var Statistic $statistic
  */
+// The children come first, because reading them resolves the couples of the
+// other cards in the same walk over the families.
+$avgChildren             = $statistic->getAverageChildrenPerFamily();
+$childrenHistogram       = $statistic->getChildrenPerFamilyDistribution();
+$familySizeStackedDecade = $statistic->getFamilySizeStackedByDecade();
+$averageFamilySizeLine   = $statistic->getAverageFamilySizeByCentury();
+$multipleBirthRate       = $statistic->getMultipleBirthRateByCentury();
+$siblingGaps             = $statistic->getSiblingAgeGapDistribution();
+$childlessBreakdown      = $statistic->getChildlessFamiliesDistribution();
+$firstChildMonth         = $statistic->getFirstChildrenByMonth();
+
 [$ageAtMarriageM, $ageAtMarriageF]     = $statistic->getTrimmedAgeAtMarriageDistributions();
 [$ageAtFirstChildM, $ageAtFirstChildF] = $statistic->getTrimmedAgeAtFirstChildDistributions();
 [$divorceAgeM, $divorceAgeF]           = $statistic->getTrimmedAgeAtDivorceDistributions();
@@ -41,19 +52,11 @@ $divorcesByCentury = $statistic->getDivorcesByCentury();
 $divorcesByMonth   = $statistic->getDivorcesByMonth();
 $cohortRates       = $statistic->getDivorceRateByMarriageCohort();
 
-$avgChildren             = $statistic->getAverageChildrenPerFamily();
-$childrenHistogram       = $statistic->getChildrenPerFamilyDistribution();
-$familySizeStackedDecade = $statistic->getFamilySizeStackedByDecade();
-$averageFamilySizeLine   = $statistic->getAverageFamilySizeByCentury();
-$multipleBirthRate       = $statistic->getMultipleBirthRateByCentury();
-$siblingGaps             = $statistic->getSiblingAgeGapDistribution();
-$largestFamilies         = $statistic->getTopLargestFamilies(10);
-$grandchildFamilies      = $statistic->getTopGrandchildFamilies(10);
+$largestFamilies    = $statistic->getTopLargestFamilies(10);
+$grandchildFamilies = $statistic->getTopGrandchildFamilies(10);
 
 $sexRatioAnomalies        = $statistic->getSexRatioAnomalies();
 $marriageDurationExtremes = $statistic->getMarriageDurationExtremes();
-$childlessBreakdown       = $statistic->getChildlessFamiliesDistribution();
-$firstChildMonth          = $statistic->getFirstChildrenByMonth();
 $firstChildAgeByDecade    = $statistic->getAgeAtFirstChildMeanByDecade();
 
 $totalAgeM             = array_sum($ageAtMarriageM);

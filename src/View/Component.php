@@ -197,6 +197,10 @@ final readonly class Component
      * Start a new sibling-death-clusters component, the textual list of years
      * in which several families each lost more than one child. It stands beneath
      * the event-timeline chart on the life-span tab.
+     *
+     * @param string $module The name of the module
+     *
+     * @return self The component
      */
     public static function siblingDeathClusters(string $module): self
     {

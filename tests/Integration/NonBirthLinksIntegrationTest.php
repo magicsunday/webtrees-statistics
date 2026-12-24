@@ -61,6 +61,8 @@ final class NonBirthLinksIntegrationTest extends AbstractIntegrationTestCase
             'family below a christening'            => ["1 CHR\n2 FAMC @F1@\n", $excluded],
             'adoption event names the birth family' => ["1 ADOP\n2 FAMC @F1@\n1 FAMC @F1@\n", []],
             'event names the birth family'          => ["1 BIRT\n2 FAMC @F1@\n1 FAMC @F1@\n", []],
+            'birth and adoption, spelled apart'     => ["1 FAMC @F1@\n1 FAMC @f1@\n2 PEDI adopted\n", []],
+            'birth and event, spelled apart'        => ["1 FAMC @F1@\n1 ADOP\n2 FAMC @f1@\n", []],
             'family with a digit-only XREF'         => ["1 FAMC @77@\n2 PEDI adopted\n", ['I1' => [77 => true]]],
             'same family adopted and fostered'      => ["1 FAMC @F1@\n2 PEDI adopted\n1 FAMC @F1@\n2 PEDI foster\n", $excluded],
         ];

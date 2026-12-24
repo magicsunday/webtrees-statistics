@@ -32,8 +32,10 @@ use function array_map;
 use function array_sum;
 use function count;
 use function implode;
+use function range;
 use function restore_error_handler;
 use function set_error_handler;
+use function sort;
 use function sprintf;
 
 /**
