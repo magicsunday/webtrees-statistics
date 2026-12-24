@@ -202,6 +202,61 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
+     * No visible person has a child, so nobody holds the record.
+     */
+    #[Test]
+    public function theOnlyParentIsHiddenAndNobodyHoldsTheRecord(): void
+    {
+        $ranking = new FamilyRankingRepository($this->tree(
+            'ranking-no-holder',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 RESN confidential\n1 DEAT Y\n1 FAMS @F1@\n"
+            . "0 @C1@ INDI\n1 DEAT Y\n1 FAMC @F1@\n"
+            . "0 @F1@ FAM\n1 RESN none\n1 HUSB @H1@\n1 CHIL @C1@\n"
+            . "0 TRLR\n",
+        ));
+
+        self::assertSame(1, $ranking->mostChildrenPerPersonRecord()?->count);
+
+        Auth::logout();
+
+        self::assertNull($ranking->mostChildrenPerPersonRecord());
+    }
+
+    /**
+     * A tree that shows the relationships of hidden records still names the children
+     * of a hidden family. The family leaves the ranking all the same and the next
+     * one takes its place.
+     */
+    #[Test]
+    public function aHiddenFamilyMakesRoomInTheRankingByGrandchildren(): void
+    {
+        $tree = $this->tree(
+            'ranking-hidden-grandparents',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @C1@ INDI\n1 DEAT Y\n1 FAMC @G1@\n1 FAMS @M1@\n"
+            . "0 @C2@ INDI\n1 DEAT Y\n1 FAMC @G2@\n1 FAMS @M2@\n"
+            . "0 @K1@ INDI\n1 DEAT Y\n1 FAMC @M1@\n"
+            . "0 @K2@ INDI\n1 DEAT Y\n1 FAMC @M1@\n"
+            . "0 @K3@ INDI\n1 DEAT Y\n1 FAMC @M2@\n"
+            . "0 @G1@ FAM\n1 RESN confidential\n1 CHIL @C1@\n"
+            . "0 @G2@ FAM\n1 CHIL @C2@\n"
+            . "0 @M1@ FAM\n1 HUSB @C1@\n1 CHIL @K1@\n1 CHIL @K2@\n"
+            . "0 @M2@ FAM\n1 HUSB @C2@\n1 CHIL @K3@\n"
+            . "0 TRLR\n",
+        );
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '1');
+
+        $ranking = new FamilyRankingRepository($tree);
+
+        self::assertSame(['G1' => 2], self::numbers($ranking->topGrandchildFamilies(1)));
+
+        Auth::logout();
+
+        self::assertSame(['G2' => 1], self::numbers($ranking->topGrandchildFamilies(1)));
+    }
+
+    /**
      * A tree that shows the relationships of hidden records counts a hidden child,
      * as webtrees does on the page of the family. The family has a rule of its own,
      * because it would be hidden along with the child otherwise.

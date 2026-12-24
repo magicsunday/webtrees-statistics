@@ -248,6 +248,47 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
+     * A recorded number names nobody, so only the grandchildren in the tree count.
+     */
+    #[Test]
+    public function aRecordedNumberDoesNotCountAsGrandchildren(): void
+    {
+        $tree = $this->importGedcomTree(
+            'grandchild-recorded-number',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @C@ INDI\n1 FAMC @G@\n1 FAMS @M@\n"
+            . "0 @K@ INDI\n1 FAMC @M@\n"
+            . "0 @G@ FAM\n1 CHIL @C@\n"
+            . "0 @M@ FAM\n1 HUSB @C@\n1 NCHI 9\n1 CHIL @K@\n"
+            . "0 TRLR\n",
+        );
+
+        $result = $this->repository($tree)->topGrandchildFamilies(1);
+
+        self::assertCount(1, $result);
+        self::assertSame('G', $result[0]->xref);
+        self::assertSame(1, $result[0]->value);
+    }
+
+    /**
+     * A tree with childless families only has no largest family.
+     */
+    #[Test]
+    public function largestFamilyRecordNeedsAChild(): void
+    {
+        $tree = $this->importGedcomTree(
+            'childless-families',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H@ INDI\n1 FAMS @F@\n"
+            . "0 @F@ FAM\n1 HUSB @H@\n"
+            . "0 TRLR\n",
+        );
+
+        self::assertCount(1, $this->repository($tree)->topLargestFamilies(1));
+        self::assertNull($this->repository($tree)->largestFamilyRecord());
+    }
+
+    /**
      * The person with the most children has them in two families that are smaller
      * than the largest one, and a person with fewer children stands in front of the
      * holder in XREF order.

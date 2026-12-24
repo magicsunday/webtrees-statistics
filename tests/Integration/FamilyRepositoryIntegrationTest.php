@@ -265,6 +265,21 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A family whose dominant sex has exactly the required share is in the list.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesIncludesTheThreshold(): void
+    {
+        $gedcom = self::ratioGedcom([
+            'F1' => [...array_fill(0, 8, ['M', '']), ...array_fill(0, 2, ['F', ''])],
+        ]);
+
+        $tree = $this->importGedcomTree('sex-ratio-threshold', $gedcom);
+
+        self::assertSame([['F1', 8, 2]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies(6, 0.8)));
+    }
+
+    /**
      * A child whose recorded sex the viewer may not see counts for neither sex, so
      * the family of the visitor is too small for the card.
      */

@@ -306,6 +306,24 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
+     * webtrees files a surname with a particle under the name behind the particle.
+     */
+    #[Test]
+    public function surnameMarriageMatrixFilesASurnameWithoutItsParticle(): void
+    {
+        $tree = $this->importGedcomTree(
+            'marriage-matrix-particle',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H@ INDI\n1 NAME Hans /von Berg/\n1 SEX M\n1 FAMS @F@\n"
+            . "0 @W@ INDI\n1 NAME Wilma /Alpha/\n1 SEX F\n1 FAMS @F@\n"
+            . "0 @F@ FAM\n1 HUSB @H@\n1 WIFE @W@\n"
+            . "0 TRLR\n",
+        );
+
+        self::assertSame(['Alpha', 'Berg'], $this->repository($tree)->surnameMarriageMatrix(8)->labels);
+    }
+
+    /**
      * A partner without a known surname cannot be paired, so the marriage counts
      * for neither side.
      */
