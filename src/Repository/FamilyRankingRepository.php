@@ -33,7 +33,8 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleRanking;
  * accepted records decide who is checked and in which order, see
  * {@see VisibleRanking}, so a child that only a pending change adds counts for a
  * family that is checked but brings no family in. The same holds for a second
- * `NCHI` line and a repeated `CHIL` line, which the tables of webtrees do not hold.
+ * `NCHI` line, because webtrees stores only the first one, and in the ranking by
+ * grandchildren for a repeated `CHIL` line, which the link table holds once.
  * The distributions over all families are in {@see ChildrenRepository}.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>

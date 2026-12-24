@@ -229,8 +229,8 @@ final readonly class GenerationDepthRepository
      * component first, and the children of a row only when the next row is asked
      * for. The graph preparation still visits every individual.
      *
-     * A row stays in place for every ancestor, and `Individual::fullName()` puts the
-     * "Private" placeholder in place of a name that the viewer may not see.
+     * An ancestor whom the viewer may not see keeps the row, and
+     * `Individual::fullName()` puts the "Private" placeholder in place of the name.
      *
      * @param int $topN Maximum number of rows to return (default 10)
      *
