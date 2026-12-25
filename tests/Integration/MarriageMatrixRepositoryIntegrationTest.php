@@ -347,14 +347,17 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * The names of both partners, one of them without a surname.
+     * The names of both partners, one of them without a surname. webtrees reads an
+     * empty surname as unknown and a name without slashes as one without a surname.
      *
      * @return iterable<string, array{string, string}>
      */
     public static function unknownSurnameProvider(): iterable
     {
-        yield 'the husband' => ['Hans //', 'Wilma /Alpha/'];
-        yield 'the wife' => ['Hans /Alpha/', 'Wilma //'];
+        yield 'the husband with an empty surname' => ['Hans //', 'Wilma /Alpha/'];
+        yield 'the wife with an empty surname' => ['Hans /Alpha/', 'Wilma //'];
+        yield 'the husband without a surname' => ['Hans', 'Wilma /Alpha/'];
+        yield 'the wife without a surname' => ['Hans /Alpha/', 'Wilma'];
     }
 
     /**
