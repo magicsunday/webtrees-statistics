@@ -318,6 +318,31 @@ final class LivingIndividualsIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * Pin the host decision separately from the module's current SQL predicate.
+     * This fixture is the parity reference for adding event and relative evidence.
+     */
+    #[Test]
+    public function theHostDistinguishesConclusiveEventsFromRelativeEvidence(): void
+    {
+        $tree = $this->importFixtureTree('living-core-parity.ged');
+        $tree->setPreference('MAX_ALIVE_AGE', '120');
+
+        $expected = [
+            'I_OCCUPATION'    => true,
+            'I_MARRIAGE'      => true,
+            'I_CHILD'         => true,
+            'I_RECENT_BIRTH'  => false,
+            'I_BARE_BURIAL'   => false,
+            'I_PLACED_BURIAL' => true,
+            'I_NO_EVIDENCE'   => false,
+        ];
+
+        foreach ($expected as $xref => $isDead) {
+            self::assertSame($isDead, $this->individual($tree, $xref)->isDead(), $xref);
+        }
+    }
+
+    /**
      * Import the fixture tree with dates relative to the current year.
      */
     private function livingTree(): Tree
