@@ -2903,7 +2903,10 @@
 
 .wt-statistics-chart .msc-diverging-bar-chart-picker {
     display:        flex;
-    flex-wrap:      wrap;
+    flex-wrap:      nowrap;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x:     auto;
     gap:            8px;
     margin-bottom:  18px;
     padding-bottom: 12px;
@@ -2911,6 +2914,8 @@
 }
 
 .wt-statistics-chart .msc-diverging-bar-chart-group {
+    flex:                 0 0 auto;
+    white-space:          nowrap;
     padding:              6px 12px;
     border:               1px solid var(--border);
     border-radius:        4px;
@@ -2920,6 +2925,11 @@
     color:                var(--ink-2);
     cursor:               pointer;
     transition:           border-color 160ms, color 160ms, background-color 160ms;
+}
+
+.wt-statistics-chart .msc-diverging-bar-chart-group:focus-visible {
+    outline:        2px solid currentColor;
+    outline-offset: -3px;
 }
 
 .wt-statistics-chart .msc-diverging-bar-chart-group:hover {
