@@ -215,8 +215,8 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
 
     /**
      * A spouse carrying two top-level `1 NAME` lines with different surnames must
-     * still contribute exactly one surname. webtrees lists one name per `1 NAME`
-     * line, so only the first one may count.
+     * still contribute exactly one surname. webtrees lists the names of every line,
+     * so only the first name may count.
      *
      * The fixture marries Hans /Alpha/ — who also carries a second `1 NAME`
      * /Beta/ — to Olga /Gamma/. The matrix must hold only the primary surnames
@@ -348,7 +348,8 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
 
     /**
      * The names of both partners, one of them without a surname. webtrees reads an
-     * empty surname as unknown and a name without slashes as one without a surname.
+     * empty surname as unknown, a name without slashes as one without a surname and
+     * a blank surname as a space.
      *
      * @return iterable<string, array{string, string}>
      */
