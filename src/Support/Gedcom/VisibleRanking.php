@@ -109,8 +109,8 @@ final readonly class VisibleRanking
             try {
                 $number = $count($xref);
             } catch (InvalidArgumentException) {
-                // The host reads relatives for the visibility checks, and one of
-                // their records is malformed.
+                // The host rejects a malformed record, the one of the candidate or
+                // one of a relative that the visibility checks read.
                 continue;
             }
 
