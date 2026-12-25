@@ -132,8 +132,9 @@ final readonly class FamilyRankingRepository
      * The person with the most children over all families that the viewer may see
      * the person in, on a tie the one with the smaller XREF. A person who married
      * several times can win here without belonging to the largest family. A child
-     * counts once, no matter how often the families list it, and a recorded number adds
-     * the children that its family does not list.
+     * that webtrees lists for the viewer counts once, no matter how often the families
+     * name it. A family whose recorded number is higher than the number of these
+     * children adds the difference.
      *
      * @return IndividualCountRecord|null The person and the number of children, null
      *                                    when no visible person has a child
