@@ -422,4 +422,20 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
         self::assertSame([['xref' => 'B', 'count' => 5]], $best);
         self::assertSame(['A', 'C', 'B'], $checked);
     }
+
+    /**
+     * Equal numbers follow the bytes of the XREF, so F10 stands before F9.
+     */
+    #[Test]
+    public function theRankingSettlesATieByTheBytesOfTheXref(): void
+    {
+        $best = VisibleRanking::top(
+            $this->importGedcomTree('ranking-tie', self::gedcom(1)),
+            self::rows(['F9' => 3, 'F10' => 3]),
+            1,
+            static fn (): int => 3,
+        );
+
+        self::assertSame([['xref' => 'F10', 'count' => 3]], $best);
+    }
 }
