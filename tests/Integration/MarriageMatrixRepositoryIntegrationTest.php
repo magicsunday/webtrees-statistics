@@ -326,20 +326,35 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
     /**
      * A partner without a known surname cannot be paired, so the marriage counts
      * for neither side.
+     *
+     * @param string $husband The name of the husband
+     * @param string $wife    The name of the wife
      */
     #[Test]
-    public function surnameMarriageMatrixLeavesOutAPartnerWithoutAKnownSurname(): void
+    #[DataProvider('unknownSurnameProvider')]
+    public function surnameMarriageMatrixLeavesOutAPartnerWithoutAKnownSurname(string $husband, string $wife): void
     {
         $tree = $this->importGedcomTree(
             'marriage-matrix-unknown-surname',
             "0 HEAD\n1 CHAR UTF-8\n"
-            . "0 @H@ INDI\n1 NAME Hans /Alpha/\n1 SEX M\n1 FAMS @F@\n"
-            . "0 @W@ INDI\n1 NAME Wilma //\n1 SEX F\n1 FAMS @F@\n"
+            . "0 @H@ INDI\n1 NAME {$husband}\n1 SEX M\n1 FAMS @F@\n"
+            . "0 @W@ INDI\n1 NAME {$wife}\n1 SEX F\n1 FAMS @F@\n"
             . "0 @F@ FAM\n1 HUSB @H@\n1 WIFE @W@\n"
             . "0 TRLR\n",
         );
 
         self::assertSame([], $this->repository($tree)->surnameMarriageMatrix(8)->labels);
+    }
+
+    /**
+     * The names of both partners, one of them without a surname.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function unknownSurnameProvider(): iterable
+    {
+        yield 'the husband' => ['Hans //', 'Wilma /Alpha/'];
+        yield 'the wife' => ['Hans /Alpha/', 'Wilma //'];
     }
 
     /**
