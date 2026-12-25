@@ -358,6 +358,8 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
         yield 'the wife with an empty surname' => ['Hans /Alpha/', 'Wilma //'];
         yield 'the husband without a surname' => ['Hans', 'Wilma /Alpha/'];
         yield 'the wife without a surname' => ['Hans /Alpha/', 'Wilma'];
+        yield 'the husband with a blank surname' => ['Hans / /', 'Wilma /Alpha/'];
+        yield 'the wife with a blank surname' => ['Hans /Alpha/', 'Wilma / /'];
     }
 
     /**

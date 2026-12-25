@@ -26,6 +26,7 @@ use function array_values;
 use function count;
 use function in_array;
 use function sort;
+use function trim;
 
 /**
  * Surname × surname marriage matrix for the chord-diagram widget on the Names
@@ -158,7 +159,8 @@ final readonly class MarriageMatrixRepository
     {
         $surname = $spouse?->getAllNames()[0]['surn'] ?? '';
 
-        return in_array($surname, ['', Individual::NOMEN_NESCIO], true) ? null : $surname;
+        // The host keeps the space of a name such as "Hans / /".
+        return in_array(trim($surname), ['', Individual::NOMEN_NESCIO], true) ? null : $surname;
     }
 
     /**
