@@ -17,11 +17,13 @@ use Fisharebest\Webtrees\Tree;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_filter;
 use function array_map;
 use function preg_match;
+use function strtr;
 
 /**
  * Integration tests for {@see FamilyRankingRepository}, the rankings of the
@@ -212,6 +214,71 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
 
         self::assertTrue(Registry::familyFactory()->make('GP', $tree)?->canShow(), 'precondition: the grandparents stay visible');
         self::assertSame([], $this->repository($tree)->topGrandchildFamilies(1));
+    }
+
+    /**
+     * Each case hides one of the grandchildren. It names the lines of the records that
+     * change and what replaces them.
+     *
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function hiddenGrandchildProvider(): iterable
+    {
+        yield 'the link from the grandparents to the child' => [
+            ["1 CHIL @C2@\n" => "1 CHIL @C2@\n2 RESN confidential\n"],
+        ];
+        yield 'the link from the child to the own family' => [
+            ["1 FAMS @M2@\n" => "1 FAMS @M2@\n2 RESN confidential\n"],
+        ];
+        yield 'the link from the family to the grandchild' => [
+            ["1 CHIL @K2@\n" => "1 CHIL @K2@\n2 RESN confidential\n"],
+        ];
+        yield 'the grandchild in a family that stays visible' => [
+            [
+                "0 @K2@ INDI\n" => "0 @K2@ INDI\n1 RESN confidential\n",
+                "0 @M1@ FAM\n"  => "0 @M1@ FAM\n1 RESN none\n",
+            ],
+        ];
+    }
+
+    /**
+     * A grandchild counts only when the viewer may follow each link on the way to it
+     * and may see the grandchild, as long as the tree keeps the relationships of
+     * hidden records to itself.
+     *
+     * @param array<string, string> $restrictions The replacement for each changed line
+     */
+    #[Test]
+    #[DataProvider('hiddenGrandchildProvider')]
+    public function topGrandchildFamiliesLeavesOutAHiddenGrandchild(array $restrictions): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @C1@ INDI\n1 DEAT Y\n1 FAMC @G@\n1 FAMS @M1@\n"
+            . "0 @C2@ INDI\n1 DEAT Y\n1 FAMC @G@\n1 FAMS @M2@\n"
+            . "0 @K1@ INDI\n1 DEAT Y\n1 FAMC @M1@\n"
+            . "0 @K2@ INDI\n1 DEAT Y\n1 FAMC @M1@\n"
+            . "0 @K3@ INDI\n1 DEAT Y\n1 FAMC @M2@\n"
+            . "0 @G@ FAM\n1 CHIL @C1@\n1 CHIL @C2@\n"
+            . "0 @M1@ FAM\n1 HUSB @C1@\n1 CHIL @K1@\n1 CHIL @K2@\n"
+            . "0 @M2@ FAM\n1 HUSB @C2@\n1 CHIL @K3@\n"
+            . "0 TRLR\n";
+
+        $tree = $this->importGedcomTree('hidden-grandchild', strtr($gedcom, $restrictions));
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
+
+        $asAdmin = $this->repository($tree)->topGrandchildFamilies(1);
+
+        self::assertCount(1, $asAdmin);
+        self::assertSame('G', $asAdmin[0]->xref);
+        self::assertSame(3, $asAdmin[0]->value);
+
+        Auth::logout();
+
+        $asVisitor = $this->repository($tree)->topGrandchildFamilies(1);
+
+        self::assertCount(1, $asVisitor);
+        self::assertSame('G', $asVisitor[0]->xref);
+        self::assertSame(2, $asVisitor[0]->value);
     }
 
     /**
