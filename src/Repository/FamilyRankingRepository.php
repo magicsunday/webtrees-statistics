@@ -28,6 +28,9 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleRanking;
 
 use function count;
 use function max;
+use function min;
+
+use const PHP_INT_MAX;
 
 /**
  * Entity rankings and single-record holders for the Family tab — the top-N
@@ -183,7 +186,9 @@ final readonly class FamilyRankingRepository
                     $unlisted += max(0, $recorded - count($children));
                 }
 
-                $number = count($listed) + $unlisted;
+                // A mistyped recorded number can lift the sum above the integer range,
+                // where PHP turns it into a float.
+                $number = min(PHP_INT_MAX, count($listed) + $unlisted);
 
                 return ($number > 0) ? $number : null;
             },

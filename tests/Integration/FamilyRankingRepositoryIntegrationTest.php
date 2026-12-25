@@ -25,6 +25,8 @@ use function array_map;
 use function preg_match;
 use function strtr;
 
+use const PHP_INT_MAX;
+
 /**
  * Integration tests for {@see FamilyRankingRepository}, the rankings of the
  * families and the holders of a record.
@@ -563,6 +565,42 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
             'one more child than the listed one'  => ["1 NCHI 2\n", 2],
             'a lower number than the listed ones' => ["1 NCHI 0\n", 1],
             'the higher number stands first'      => ["1 NCHI 3\n1 NCHI 2\n", 3],
+        ];
+    }
+
+    /**
+     * A mistyped number of children beyond the integer range stops at the largest
+     * integer and does not break the record.
+     *
+     * @param string $recorded The lines with the recorded number of the first family
+     */
+    #[Test]
+    #[DataProvider('recordedNumbersBeyondTheIntegerRange')]
+    public function mostChildrenPerPersonStopsAtTheLargestInteger(string $recorded): void
+    {
+        $tree = $this->importGedcomTree(
+            'most-children-oversized',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @P1@ INDI\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n" . $recorded
+            . "0 @F2@ FAM\n1 HUSB @P1@\n1 NCHI 2\n"
+            . "0 TRLR\n",
+        );
+
+        self::assertSame(PHP_INT_MAX, $this->repository($tree)->mostChildrenPerPersonRecord()?->count);
+    }
+
+    /**
+     * The import stores the leading digits of the first line, the record itself keeps
+     * the whole value of every line.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function recordedNumbersBeyondTheIntegerRange(): array
+    {
+        return [
+            'an exponent on the only line'  => ["1 NCHI 5e30\n"],
+            'too many digits on a new line' => ["1 NCHI 5\n1 NCHI 99999999999999999999\n"],
         ];
     }
 }
