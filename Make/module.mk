@@ -43,7 +43,8 @@ SHARED_VIEWS :=
 
 # The webtrees core releases whose catalogues define the texts that core owns. A text
 # that every one of them carries is left out of the POT, see Make/lang.mk and
-# dev/core-owned.pot. The list holds every release of the minor line composer.json
-# requires, the first one is the floor of that constraint, and a release core ships
-# later is added to it.
-CORE_RELEASES := 2.2.2 2.2.3 2.2.4 2.2.5 2.2.6
+# dev/core-owned.pot. The list holds every release that the constraint of composer.json
+# allows, the first one is the floor of that constraint, and a release core ships
+# later is added to it. While the list names a single release, lang-core-owned stops,
+# because msgcomm needs more than one file.
+CORE_RELEASES := 2.2.7

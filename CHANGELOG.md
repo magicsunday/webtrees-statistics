@@ -18,6 +18,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Project AGENTS.md documenting architecture, build pipeline, and bucket precedence.
 
 ### Changed
+- The module requires webtrees 2.2.7 or a later 2.2 release.
 - Aggregator service `Statistic` is now `final readonly` and receives `StatisticsData` + the three repositories via constructor injection through the webtrees DI container.
 - Marriage and divorce tag sets used by the classifier intentionally drop `_NMR` (not married) from `Gedcom::MARRIAGE_EVENTS` and `_SEPR` (separated) from `Gedcom::DIVORCE_EVENTS` to match Census semantics; otherwise both tags would invert the bucket they trigger.
 - PHPStan baseline is no longer needed; the project now runs at `level: max` without ignores.
