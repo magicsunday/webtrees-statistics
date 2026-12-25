@@ -42,7 +42,8 @@ final readonly class VisibleRanking
     /**
      * The records with the highest visible numbers, on a tie the one with the
      * smaller XREF first. The search ends when the expected number of the next
-     * candidate is below the last place. A candidate that meets a malformed record is left out.
+     * candidate is below the last place. A candidate is left out when a record that is
+     * read for its visibility or its number is malformed.
      *
      * @param Tree                         $tree  The tree the records belong to
      * @param Collection<int, stdClass>    $rows  The candidates as rows with `xref` and `most`, the expected number, highest first
