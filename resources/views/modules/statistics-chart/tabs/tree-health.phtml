@@ -423,7 +423,6 @@ echo Card::for($module, I18N::translate('Media files by type'))
 
 echo Section::create(I18N::translate('How well is the tree documented?'))
     ->withKicker(I18N::translate('Documentation'))
-    ->withSub(I18N::translate('Source coverage, completeness and average generation length'))
     ->render();
 
 echo Card::for($module, I18N::translate('Source-citation coverage'))
@@ -431,7 +430,7 @@ echo Card::for($module, I18N::translate('Source-citation coverage'))
     ->withEyebrow(I18N::translate('Documentation'))
     ->withAccent(Accent::Sage)
     ->withIllustration(Illustration::Book)
-    ->withSpan(4)
+    ->withSpan(6)
     ->centered()
     ->withFooter()
     ->withBodyHtml(
@@ -451,7 +450,7 @@ echo Card::for($module, I18N::translate('Pedigree completeness'))
     ->withAccent(Accent::Wine)
     ->withIllustration(Illustration::Magnifier)
     ->withInfo($pedigreeExplanation)
-    ->withSpan(4)
+    ->withSpan(6)
     ->centered()
     ->withBodyHtml(
         Widget::gaugeArc($module)
@@ -462,17 +461,6 @@ echo Card::for($module, I18N::translate('Pedigree completeness'))
             ->with('caption', I18N::translate('Higher = more thorough research'))
             ->render()
     )
-    ->render();
-
-echo Card::for($module, I18N::translate('Generation length'))
-    ->withSub(I18N::translate('Average birth-year gap parent → child'))
-    ->withEyebrow(I18N::translate('Time'))
-    ->withAccent(Accent::Ochre)
-    ->withIllustration(Illustration::Hourglass)
-    ->withSpan(4)
-    ->centered()
-    ->withFooter()
-    ->withBodyHtml($generationCardBody)
     ->render();
 
 echo Card::for($module, I18N::translate('Source coverage by century'))
@@ -595,6 +583,17 @@ echo Card::for($module, I18N::translate('Endogamy rate'))
     )
     ->render();
 
+echo Card::for($module, I18N::translate('Generation length'))
+    ->withSub(I18N::translate('Average birth-year gap parent → child'))
+    ->withEyebrow(I18N::translate('Time'))
+    ->withAccent(Accent::Ochre)
+    ->withIllustration(Illustration::Hourglass)
+    ->withSpan(4)
+    ->centered()
+    ->withFooter()
+    ->withBodyHtml($generationCardBody)
+    ->render();
+
 echo Card::for($module, I18N::translate('Top 10 most-influential ancestors'))
     ->withSub(I18N::translate('Individuals with the most documented descendants · the structural roots of the tree'))
     ->withEyebrow(I18N::translate('Reach'))
@@ -607,7 +606,7 @@ echo Card::for($module, I18N::translate('Top 10 most-influential ancestors'))
         . ' '
         . $birthLinkExplanation
     )
-    ->withSpan(12)
+    ->withSpan(8)
     ->withBodyHtml(
         Component::podium($module)
             ->with('class', 'progress-top-ancestors')
