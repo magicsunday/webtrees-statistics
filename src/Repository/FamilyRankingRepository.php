@@ -182,13 +182,14 @@ final readonly class FamilyRankingRepository
                         $recorded = max($recorded, (int) $fact->value());
                     }
 
-                    $listed   += $children;
-                    $unlisted += max(0, $recorded - count($children));
+                    $listed += $children;
+
+                    // A mistyped recorded number can reach the largest integer, so the
+                    // sum takes no more than what is left up to it.
+                    $unlisted += min(PHP_INT_MAX - $unlisted, max(0, $recorded - count($children)));
                 }
 
-                // A mistyped recorded number can lift the sum above the integer range,
-                // where PHP turns it into a float.
-                $number = min(PHP_INT_MAX, count($listed) + $unlisted);
+                $number = count($listed) + min(PHP_INT_MAX - count($listed), $unlisted);
 
                 return ($number > 0) ? $number : null;
             },

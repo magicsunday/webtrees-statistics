@@ -572,18 +572,20 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
      * A mistyped number of children beyond the integer range stops at the largest
      * integer and does not break the record.
      *
-     * @param string $recorded The lines with the recorded number of the first family
+     * @param string $first  The lines with the recorded number of the first family
+     * @param string $second The line with the child or the number of the second family
      */
     #[Test]
     #[DataProvider('recordedNumbersBeyondTheIntegerRange')]
-    public function mostChildrenPerPersonStopsAtTheLargestInteger(string $recorded): void
+    public function mostChildrenPerPersonStopsAtTheLargestInteger(string $first, string $second): void
     {
         $tree = $this->importGedcomTree(
             'most-children-oversized',
             "0 HEAD\n1 CHAR UTF-8\n"
             . "0 @P1@ INDI\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n"
-            . "0 @F1@ FAM\n1 HUSB @P1@\n" . $recorded
-            . "0 @F2@ FAM\n1 HUSB @P1@\n1 NCHI 2\n"
+            . "0 @C1@ INDI\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n" . $first
+            . "0 @F2@ FAM\n1 HUSB @P1@\n" . $second
             . "0 TRLR\n",
         );
 
@@ -594,13 +596,14 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
      * The import stores the leading digits of the first line, the record itself keeps
      * the whole value of every line.
      *
-     * @return array<string, array{string}>
+     * @return array<string, array{string, string}>
      */
     public static function recordedNumbersBeyondTheIntegerRange(): array
     {
         return [
-            'an exponent on the only line'  => ["1 NCHI 5e30\n"],
-            'too many digits on a new line' => ["1 NCHI 5\n1 NCHI 99999999999999999999\n"],
+            'an exponent next to a number'       => ["1 NCHI 5e30\n", "1 NCHI 2\n"],
+            'too many digits next to a number'   => ["1 NCHI 5\n1 NCHI 99999999999999999999\n", "1 NCHI 2\n"],
+            'an exponent next to a listed child' => ["1 NCHI 5e30\n", "1 CHIL @C1@\n"],
         ];
     }
 }
