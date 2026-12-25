@@ -217,6 +217,30 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
+     * A family `G` with two dead children. The family `M1` of the first one has two
+     * children, the family `M2` of the second one has one child.
+     *
+     * @param array<string, string> $restrictions The replacement for each changed line
+     *
+     * @return Tree The imported tree
+     */
+    private function grandchildTree(array $restrictions): Tree
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @C1@ INDI\n1 DEAT Y\n1 FAMC @G@\n1 FAMS @M1@\n"
+            . "0 @C2@ INDI\n1 DEAT Y\n1 FAMC @G@\n1 FAMS @M2@\n"
+            . "0 @K1@ INDI\n1 DEAT Y\n1 FAMC @M1@\n"
+            . "0 @K2@ INDI\n1 DEAT Y\n1 FAMC @M1@\n"
+            . "0 @K3@ INDI\n1 DEAT Y\n1 FAMC @M2@\n"
+            . "0 @G@ FAM\n1 CHIL @C1@\n1 CHIL @C2@\n"
+            . "0 @M1@ FAM\n1 HUSB @C1@\n1 CHIL @K1@\n1 CHIL @K2@\n"
+            . "0 @M2@ FAM\n1 HUSB @C2@\n1 CHIL @K3@\n"
+            . "0 TRLR\n";
+
+        return $this->importGedcomTree('hidden-grandchild', strtr($gedcom, $restrictions));
+    }
+
+    /**
      * Each case hides one of the grandchildren. It names the lines of the records that
      * change with what replaces them, and the number that a member sees.
      *
@@ -257,18 +281,7 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     #[DataProvider('hiddenGrandchildProvider')]
     public function topGrandchildFamiliesLeavesOutAHiddenGrandchild(array $restrictions, int $forMember): void
     {
-        $gedcom = "0 HEAD\n1 CHAR UTF-8\n"
-            . "0 @C1@ INDI\n1 DEAT Y\n1 FAMC @G@\n1 FAMS @M1@\n"
-            . "0 @C2@ INDI\n1 DEAT Y\n1 FAMC @G@\n1 FAMS @M2@\n"
-            . "0 @K1@ INDI\n1 DEAT Y\n1 FAMC @M1@\n"
-            . "0 @K2@ INDI\n1 DEAT Y\n1 FAMC @M1@\n"
-            . "0 @K3@ INDI\n1 DEAT Y\n1 FAMC @M2@\n"
-            . "0 @G@ FAM\n1 CHIL @C1@\n1 CHIL @C2@\n"
-            . "0 @M1@ FAM\n1 HUSB @C1@\n1 CHIL @K1@\n1 CHIL @K2@\n"
-            . "0 @M2@ FAM\n1 HUSB @C2@\n1 CHIL @K3@\n"
-            . "0 TRLR\n";
-
-        $tree = $this->importGedcomTree('hidden-grandchild', strtr($gedcom, $restrictions));
+        $tree = $this->grandchildTree($restrictions);
         $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
 
         $asAdmin = $this->repository($tree)->topGrandchildFamilies(1);
@@ -292,6 +305,48 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
         self::assertCount(1, $asMember);
         self::assertSame('G', $asMember[0]->xref);
         self::assertSame($forMember, $asMember[0]->value);
+    }
+
+    /**
+     * Each case hides a record on the way from the grandparents to a grandchild. It
+     * names the lines of the records that change with what replaces them.
+     *
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function hiddenWayToAGrandchildProvider(): iterable
+    {
+        yield 'the family of the child' => [
+            ["0 @M1@ FAM\n" => "0 @M1@ FAM\n1 RESN confidential\n"],
+        ];
+        yield 'the child in families that stay visible' => [
+            [
+                "0 @C1@ INDI\n" => "0 @C1@ INDI\n1 RESN confidential\n",
+                "0 @G@ FAM\n"   => "0 @G@ FAM\n1 RESN none\n",
+                "0 @M1@ FAM\n"  => "0 @M1@ FAM\n1 RESN none\n",
+            ],
+        ];
+    }
+
+    /**
+     * A tree that shows the relationships of hidden records names the grandchildren
+     * behind a hidden record as well, so they count for a visitor.
+     *
+     * @param array<string, string> $restrictions The replacement for each changed line
+     */
+    #[Test]
+    #[DataProvider('hiddenWayToAGrandchildProvider')]
+    public function topGrandchildFamiliesCountsBehindAHiddenRecord(array $restrictions): void
+    {
+        $tree = $this->grandchildTree($restrictions);
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '1');
+
+        Auth::logout();
+
+        $asVisitor = $this->repository($tree)->topGrandchildFamilies(1);
+
+        self::assertCount(1, $asVisitor);
+        self::assertSame('G', $asVisitor[0]->xref);
+        self::assertSame(3, $asVisitor[0]->value);
     }
 
     /**
