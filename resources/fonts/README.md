@@ -1,18 +1,18 @@
-# Bundled Webfonts
+# Bundled web font
 
-This module ships two self-hosted typefaces. Both are licensed under
-the SIL Open Font License 1.1, which allows free use, modification,
-and redistribution.
+This module ships one self-hosted typeface, used for the page title and the
+section titles only. Everything else inherits the font of the active webtrees
+theme.
 
-| Family            | Files                                                                       | Source                                   |
-|-------------------|-----------------------------------------------------------------------------|------------------------------------------|
-| Instrument Serif  | `InstrumentSerif-Regular-latin.woff2`, `-latin-ext.woff2`, `-Italic-*.woff2` | https://github.com/Instrument/instrument-serif |
-| Geist             | `Geist-latin.woff2`, `Geist-latin-ext.woff2` (variable font, 100–900)        | https://github.com/vercel/geist-font     |
+| Family   | Files                                                                | Source                                         |
+|----------|----------------------------------------------------------------------|------------------------------------------------|
+| Marmelad | `Marmelad-Regular-latin.woff2`, `-latin-ext.woff2`, `-cyrillic.woff2` | https://github.com/cyrealtype/Marmelad-Cyrillic |
 
-Files were exported from the Google Fonts CSS API (latin + latin-ext
-subsets only). Cyrillic and Vietnamese subsets are intentionally
-omitted to keep the page weight under 120 KB.
+Marmelad is licensed under the SIL Open Font License 1.1, see `OFL.txt`.
+The files are subsets of the npm package `@fontsource/marmelad` 5.3.1. The
+typeface has one weight only.
 
-The monospace face (`--mono`) falls back to the operating system
-(`SF Mono` / `Menlo` / `Monaco` / `Consolas` / system monospace) — no
-mono webfont ships with the module.
+The subsets cover the Latin and Cyrillic languages the module is translated
+into. Check the letters of a new translation against the font: a browser takes
+a missing letter from another font in the middle of a word. A title in another
+script, such as Chinese, falls back to the font of the theme as a whole.

@@ -6,12 +6,12 @@
  */
 
 /*
- * Self-hosted Editorial typefaces (Instrument Serif + Geist)
- * are declared via @font-face in page.phtml, because the woff2
- * URLs need to be generated through `Module::assetUrl()` — the
- * relative `../fonts/…` path cannot resolve through the webtrees
- * `?route=…&asset=css/statistics.css` query-style asset endpoint.
- * Both faces are SIL OFL 1.1 (see resources/fonts/README.md).
+ * Every text inherits the font of the active webtrees theme. The page title
+ * and the section titles alone are set in Marmelad, whose @font-face rules
+ * live in page.phtml because the woff2 URLs need `Module::assetUrl()`. Inside
+ * the cards hierarchy comes from size and weight, columns of digits line up
+ * through `font-variant-numeric: tabular-nums`, which the roots (chart page,
+ * popover, chart tooltip) set for the text below them.
  */
 
 /* ----------------------------------------------------------------------
@@ -35,12 +35,8 @@
  * place tokens need to be exposed. */
 :where(.wt-statistics-chart, .popover.wt-stat-popover, .msc-chart-tooltip) {
     /*
-     * The full Editorial-Modern token block ships in S1 even though
-     * a subset of the tokens (hero-*, shadow-card, serif, mono,
-     * border-soft, *-soft accents) has no consumer in this cluster
-     * yet. They land here together so the palette stays coherent in
-     * one place; each upcoming cluster (S2 hero, S3 nav, S4 cards)
-     * picks up its slice without re-shaping the token surface.
+     * The full Editorial-Modern token block lives in one place, so
+     * the palette stays coherent.
      */
 
     /* Surface + text */
@@ -84,11 +80,6 @@
        `--shadow-card` reads as no separation once the strip detaches
        from the hero). */
     --shadow-sticky: 0 6px 18px -10px rgb(0 0 0 / 0.25);
-
-    /* Typography */
-    --serif: 'Instrument Serif', 'EB Garamond', Georgia, serif;
-    --sans:  'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --mono:  'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 
     /* ------------------------------------------------------------------
        Legacy --wmstats-* tokens repointed at the new accent palette.
@@ -206,12 +197,12 @@
 }
 
 /* ----------------------------------------------------------------------
-   Editorial shell — paper background, serif/sans/mono typography
+   Editorial shell — background and typography of the theme
    ----------------------------------------------------------------------
    The outer `.wt-statistics-chart` becomes the design-system root.
-   Page-wide background switches to `var(--paper)`, body text uses the
-   Geist sans, and `.wt-stat-app` provides the centred 1400 px Heritage
-   container. Existing chart classes inside continue to consume the
+   The page keeps the background and the font of the theme, and
+   `.wt-stat-app` provides the centred 1400 px Heritage container.
+   Existing chart classes inside continue to consume the
    `--wmstats-*` tokens above.
    -------------------------------------------------------------------- */
 
@@ -219,11 +210,15 @@
     /* No `background-color` — the webtrees-core page background
        shines through so themes that paint their own backdrop
        (Clouds, Colors, FAB, …) stay visible behind the cards.
-       The cards themselves carry `--paper` (see
-       `.wt-stat-card`) so they keep the warm paper-on-paper
-       feel without painting the whole tab pane. */
-    color:       var(--ink);
-    font-family: var(--sans);
+       The cards paint their own surface with `--card` (see
+       `.wt-stat-card`). */
+    color:                var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* d3-axis writes `font-family="sans-serif"` onto each axis group. */
+.wt-statistics-chart svg [font-family] {
+    font-family: inherit;
 }
 
 .wt-statistics-chart .wt-stat-app {
@@ -232,10 +227,7 @@
     padding:   16px 0;
 }
 
-/* Phone viewports — collapse the outer padding so the cards have
-   real estate to render in. Without this rule a 414-px viewport
-   would dedicate 128 px to side gutters. Mirrors design2's
-   760-px breakpoint on `.gs-app`. */
+/* On a phone the cards keep a small distance to the edges of the page. */
 @media (max-width: 760px) {
     .wt-statistics-chart .wt-stat-app {
         padding: 12px;
@@ -292,10 +284,10 @@
 
 .wt-statistics-chart .wt-stat-hero-title {
     margin:         0 0 18px;
-    font-family:    var(--serif);
-    font-size:      clamp(3rem, 7vw, 7.5rem);
-    font-weight:    400;
-    line-height:    0.92;
+    font-family:    'Marmelad', var(--bs-body-font-family), sans-serif;
+    font-size:      clamp(2.25rem, 5vw, 4rem);
+    font-weight:    700;
+    line-height:    1.05;
     letter-spacing: -0.03em;
     color:          var(--hero-fg);
 }
@@ -326,9 +318,8 @@
 
 .wt-statistics-chart .wt-stat-hero-stat-num {
     margin:               0;
-    font-family:          var(--serif);
-    font-size:            56px;
-    font-weight:          400;
+    font-size:            40px;
+    font-weight:          500;
     line-height:          1;
     letter-spacing:       -0.02em;
     color:                var(--hero-fg);
@@ -340,11 +331,10 @@
 }
 
 .wt-statistics-chart .wt-stat-hero-stat-unit {
-    margin-left: 4px;
-    font-family: var(--serif);
-    font-style:  italic;
-    font-size:   22px;
-    color:       var(--ochre);
+    margin-left:    4px;
+    font-size:      18px;
+    color:          var(--ochre);
+    letter-spacing: 0;
 }
 
 .wt-statistics-chart .wt-stat-hero-stat-lab {
@@ -393,9 +383,10 @@
     }
 }
 
-/* Phone viewports — shrink hero title further, drop the radial
-   ornament (the 720×720 SVG only crowds the small hero), tighten
-   the hero padding so the dark frame doesn't dwarf its content. */
+/* Phone viewports: hold the hero title at its smallest size, shrink
+   the stat numbers, drop the radial ornament (it only crowds the small
+   hero) and tighten the hero padding so the dark frame doesn't dwarf
+   its content. */
 @media (max-width: 760px) {
     .wt-statistics-chart .wt-stat-hero {
         padding:       28px 20px;
@@ -403,7 +394,7 @@
     }
 
     .wt-statistics-chart .wt-stat-hero-title {
-        font-size: 56px;
+        font-size: 36px;
     }
 
     .wt-statistics-chart .wt-stat-hero-stat-num {
@@ -537,7 +528,6 @@
 }
 
 .wt-statistics-chart .wt-stat-nav-num {
-    font-family:          var(--mono);
     font-size:            10px;
     font-weight:          400;
     letter-spacing:       0.1em;
@@ -560,7 +550,7 @@
    ----------------------------------------------------------------------
    `.wt-stat-grid` wraps each tab body in a 12-column grid that hosts
    both Section dividers (always span 12) and Cards (1–12 columns).
-   The Section component is a typographic strip — kicker + serif
+   The Section component is a typographic strip — kicker + large
    title + sub. The Card frame carries the eyebrow / title / sub
    header, the body slot, an optional accent illustration anchored
    top-right, and an optional info popover footer.
@@ -593,7 +583,6 @@
 
 .wt-statistics-chart .wt-stat-section-kicker {
     margin:         0 0 8px;
-    font-family:    var(--sans);
     font-size:      11px;
     font-weight:    500;
     letter-spacing: 0.18em;
@@ -603,10 +592,10 @@
 
 .wt-statistics-chart .wt-stat-section-title {
     margin:         0 0 6px;
-    font-family:    var(--serif);
-    font-size:      36px;
-    font-weight:    400;
-    line-height:    1.05;
+    font-family:    'Marmelad', var(--bs-body-font-family), sans-serif;
+    font-size:      29px;
+    font-weight:    700;
+    line-height:    1.2;
     letter-spacing: -0.02em;
     color:          var(--ink);
 }
@@ -722,15 +711,14 @@
     /* Reserve a baseline height for the header block so cards in
        the same grid row stay aligned at the body — a longer sub
        on one card won't push its chart lower than its neighbours.
-       96 px covers eyebrow (≈22) + title (≈38) + 3-line sub
-       (≈36), enough for every card-head text in the module. */
+       The height covers eyebrow, a one-line title and a two-line
+       sub. A longer head grows past it. */
     min-height: 96px;
     margin:     0 0 22px;
 }
 
 .wt-statistics-chart .wt-stat-card-eyebrow {
     margin:         0 0 6px;
-    font-family:    var(--sans);
     font-size:      10px;
     font-weight:    500;
     letter-spacing: 0.14em;
@@ -740,10 +728,9 @@
 
 .wt-statistics-chart .wt-stat-card-title {
     margin:         0 0 10px;
-    font-family:    var(--serif);
-    font-size:      24px;
-    font-weight:    400;
-    line-height:    1.25;
+    font-size:      17px;
+    font-weight:    600;
+    line-height:    1.3;
     letter-spacing: -0.01em;
     color:          var(--ink);
     text-wrap:      balance;
@@ -810,7 +797,6 @@
     margin:      0;
     padding:     0;
     text-align:  center;
-    font-family: var(--sans);
     font-size:   14px;
     color:       var(--ink-3);
 }
@@ -843,7 +829,6 @@
     background:      var(--border-soft);
     border:          1px solid var(--border);
     border-radius:   50%;
-    font-family:     var(--mono);
     font-size:       12px;
     font-weight:     600;
     line-height:     1;
@@ -860,12 +845,10 @@
     outline:      none;
 }
 
-/* Serif utility for big-number readouts inside card bodies (Live/dead,
-   marital, records, etc.). The card head already carries serif on its
-   title; bodies that need the same display face opt in via this class. */
-.wt-statistics-chart .wt-stat-serif {
-    font-family:    var(--serif);
-    font-weight:    400;
+/* Utility for big-number readouts inside card bodies (Live/dead, records,
+   podium): one bold display weight, the size stays with the component. */
+.wt-statistics-chart .wt-stat-display {
+    font-weight:    600;
     letter-spacing: -0.02em;
 }
 
@@ -890,7 +873,7 @@
 }
 
 .wt-statistics-chart .wt-stat-livedead-num {
-    font-size:            44px;
+    font-size:            32px;
     line-height:          1;
     font-variant-numeric: tabular-nums;
 }
@@ -970,7 +953,6 @@
 .wt-statistics-chart .wt-stat-marital-fill-unknown  { background: var(--wmstats-marital-unknown); }
 
 .wt-statistics-chart .wt-stat-marital-val {
-    font-family:          var(--mono);
     font-size:            13px;
     text-align:           right;
     font-variant-numeric: tabular-nums;
@@ -1064,8 +1046,8 @@
    Podium — Longevity / Largest-families ranking list
    ----------------------------------------------------------------------
    Same horizontal-bar idiom as HBars but the value column carries the
-   number itself in the editorial Serif at 22 px with the unit suffix
-   detached in a small sans label — mockup-`gs-podium` layout.
+   number itself in bold at 16 px with the unit suffix
+   detached in a small label — mockup-`gs-podium` layout.
    -------------------------------------------------------------------- */
 .wt-statistics-chart .wt-stat-podium {
     display:        flex;
@@ -1075,7 +1057,7 @@
 
 .wt-statistics-chart .wt-stat-podium-row {
     display:               grid;
-    grid-template-columns: 30px 1fr 1.6fr auto;
+    grid-template-columns: 30px 1.2fr 1.4fr auto;
     align-items:           center;
     gap:                   12px;
     padding:               10px 0;
@@ -1087,16 +1069,13 @@
 }
 
 .wt-statistics-chart .wt-stat-podium-rank {
-    font-family: var(--mono);
     font-size:   12px;
     color:       var(--ink-3);
 }
 
-/* Project-wide mono helper — applied to inline ranks, values,
-   tabular-number cells. Matches the design2 `.gs-*-mono` classes
-   so widgets that compose multiple text helpers stay consistent. */
-.wt-statistics-chart .wt-stat-mono {
-    font-family:          var(--mono);
+/* Project-wide figure helper — applied to inline ranks, values and number
+   cells, so widgets that compose multiple text helpers stay consistent. */
+.wt-statistics-chart .wt-stat-figure {
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
@@ -1124,8 +1103,7 @@
 }
 
 .wt-statistics-chart .wt-stat-podium-val {
-    font-family:  var(--serif);
-    font-size:    22px;
+    font-size:    16px;
     line-height:  1;
     color:        var(--ink);
     display:      flex;
@@ -1134,9 +1112,26 @@
 }
 
 .wt-statistics-chart .wt-stat-podium-suf {
-    font-family: var(--sans);
     font-size:   11px;
     color:       var(--ink-3);
+}
+
+/* On the narrow breakpoint the bar slides under the name, which takes over the
+   width of the bar and wraps instead of being cut. */
+@media (max-width: 760px) {
+    .wt-statistics-chart .wt-stat-podium-row {
+        grid-template-columns: 30px minmax(0, 1fr) auto;
+        row-gap:               6px;
+    }
+
+    .wt-statistics-chart .wt-stat-podium-name {
+        white-space: normal;
+    }
+
+    .wt-statistics-chart .wt-stat-podium-bar {
+        grid-row:    2;
+        grid-column: 2 / -1;
+    }
 }
 
 /* ----------------------------------------------------------------------
@@ -1288,7 +1283,6 @@
 
 .wt-statistics-chart .wt-stat-donut-chart-legend-val {
     color:                var(--ink);
-    font-family:          var(--mono);
     font-variant-numeric: tabular-nums;
     text-align:           right;
     justify-self:         end;
@@ -1296,7 +1290,6 @@
 
 .wt-statistics-chart .wt-stat-donut-chart-legend-pct {
     color:                var(--ink-3);
-    font-family:          var(--mono);
     font-size:            12px;
     text-align:           right;
     font-variant-numeric: tabular-nums;
@@ -1330,11 +1323,8 @@
 }
 
 .wt-statistics-chart .wt-stat-gauge-arc-container {
-    /* viewBox is 200×124 — cap the rendered width at 200 px so the
-       value text sits at its native 56 px font-size and stays in
-       the upper half of the arc. Above 200 the SVG scales up via
-       preserveAspectRatio, blowing the text size + pushing it
-       toward the arc baseline. */
+    /* The cap equals the width of the viewBox. A wider SVG would scale
+       the value text beyond the font size its rule sets. */
     width:     100%;
     max-width: 200px;
 }
@@ -1346,10 +1336,9 @@
 }
 
 /* Eyebrow-style caption right under the gauge SVG, sitting between
-   the arc and the mono meta line. */
+   the arc and the meta line. */
 .wt-statistics-chart .wt-stat-gauge-arc-label {
     margin:         8px 0 0;
-    font-family:    var(--sans);
     font-size:      10px;
     font-weight:    500;
     letter-spacing: 0.15em;
@@ -1393,28 +1382,24 @@
 }
 
 .wt-statistics-chart .msc-month-radial-lab {
-    font-family: var(--sans);
     font-size:   11px;
     font-weight: 500;
 }
 
 .wt-statistics-chart .msc-month-radial-sublab {
-    font-family: var(--sans);
     font-size:   9px;
     font-weight: 400;
     fill:        var(--ink-3);
 }
 
 .wt-statistics-chart .msc-month-radial-center {
-    font-family: var(--serif);
-    font-size:   20px;
-    font-weight: 400;
+    font-size:   16px;
+    font-weight: 600;
 }
 
 .wt-statistics-chart .msc-month-radial-sub {
-    font-family:    var(--sans);
     font-size:      10px;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
@@ -1459,7 +1444,7 @@
 /* ----------------------------------------------------------------------
    Name-timeline widget (Names tab — given-name lifespan)
    ----------------------------------------------------------------------
-   One row per given name: a serif label, a stem line ending in a dot on the
+   One row per given name: a label, a stem line ending in a dot on the
    shared year axis, and a meta column with the year (or an "in use" badge) plus
    the occurrence count. The stem `width` and the dot `left` percentage are the
    widget's only data-driven styles; everything else is layout. Inactive marks
@@ -1486,7 +1471,6 @@
     margin-bottom:   12px;
     padding-bottom:  6px;
     border-bottom:   1px dashed var(--border-soft);
-    font-family:     var(--mono);
     font-size:       11px;
     color:           var(--ink-3);
 }
@@ -1511,8 +1495,7 @@
 }
 
 .wt-statistics-chart .msc-name-timeline-label {
-    font-family:   var(--serif);
-    font-size:     18px;
+    font-size:     14px;
     text-align:    right;
     color:         var(--ink);
     overflow-wrap: anywhere;
@@ -1616,12 +1599,10 @@
 }
 
 .wt-statistics-chart .msc-name-timeline-primary {
-    font-family: var(--mono);
     color:       var(--ink-2);
 }
 
 .wt-statistics-chart .msc-name-timeline-row.is-active .msc-name-timeline-primary {
-    font-family:    var(--sans);
     font-size:      10px;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -1630,7 +1611,6 @@
 }
 
 .wt-statistics-chart .msc-name-timeline-secondary {
-    font-family: var(--mono);
     font-size:   10px;
     color:       var(--ink-3);
 }
@@ -1639,7 +1619,7 @@
    Records hall-of-fame grid (Overview CHRONICLE section)
    ----------------------------------------------------------------------
    5-column grid of mini-cards with category-coloured dot, label,
-   serif headline value and a per-record name/family link. Background
+   headline value and a per-record name/family link. Background
    = `--border`; cards `--card` so the grid lines read as 1 px gutters.
    -------------------------------------------------------------------- */
 .wt-statistics-chart .wt-stat-records {
@@ -1692,7 +1672,7 @@
 }
 
 .wt-statistics-chart .wt-stat-record-val {
-    font-size:      32px;
+    font-size:      22px;
     line-height:    1.05;
     color:          var(--ink);
 }
@@ -1718,7 +1698,7 @@
     }
 
     .wt-statistics-chart .wt-stat-section-title {
-        font-size: 28px;
+        font-size: 24px;
     }
 
     .wt-statistics-chart .wt-stat-records {
@@ -1745,11 +1725,11 @@
     }
 
     .wt-statistics-chart .wt-stat-card-title {
-        font-size: 20px;
+        font-size: 16px;
     }
 
     .wt-statistics-chart .wt-stat-record-val {
-        font-size: 26px;
+        font-size: 20px;
     }
 
     .wt-statistics-chart .wt-stat-nav {
@@ -1976,21 +1956,19 @@
     align-items:          baseline;
     justify-content:      center;
     gap:                  6px;
-    font-family:          var(--serif);
-    font-size:            88px;
-    font-weight:          400;
-    line-height:          0.92;
+    font-size:            64px;
+    font-weight:          500;
+    line-height:          1;
     letter-spacing:       -0.03em;
     color:                var(--ink);
     font-variant-numeric: tabular-nums;
 }
 
 .wt-statistics-chart .wt-stat-scalar-unit {
-    font-family: var(--serif);
-    font-style:  italic;
-    font-size:   22px;
-    font-weight: 400;
-    color:       var(--ink-2);
+    font-size:      18px;
+    font-weight:    400;
+    color:          var(--ink-2);
+    letter-spacing: 0;
 }
 
 .wt-statistics-chart .wt-stat-scalar-caption {
@@ -2016,10 +1994,9 @@
 .wt-statistics-chart .wt-stat-scale-label {
     /* Bottom margin tall enough that the marker number (sitting
        20 px above the track) doesn't overlap the label glyphs.
-       12 px collided with the mono chip on the Generation-length
+       12 px collided with the chip on the Generation-length
        card; 24 px clears any value-position. */
     margin:         0 0 24px;
-    font-family:    var(--sans);
     font-size:      10px;
     font-weight:    500;
     letter-spacing: 0.14em;
@@ -2059,7 +2036,6 @@
     left:          50%;
     padding:       1px 4px;
     transform:     translateX(-50%);
-    font-family:   var(--mono);
     font-size:     11px;
     font-weight:   600;
     color:         var(--ochre);
@@ -2070,7 +2046,6 @@
 .wt-statistics-chart .wt-stat-scale-axis {
     display:         flex;
     justify-content: space-between;
-    font-family:     var(--mono);
     font-size:       10px;
     color:           var(--ink-3);
 }
@@ -2136,16 +2111,18 @@
    instead of `.wt-statistics-chart` (which would never match).
    -------------------------------------------------------------------- */
 .popover.wt-stat-popover {
-    width:         340px;
-    max-width:     90vw;
-    background:    var(--card);
-    border:        1px solid var(--border);
-    border-radius: 8px;
-    box-shadow:    0 16px 40px -8px rgb(0 0 0 / 0.18);
-    font-family:   var(--sans);
-    font-size:     12.5px;
-    line-height:   1.55;
-    color:         var(--ink-2);
+    width:                340px;
+    max-width:            90vw;
+    background:           var(--card);
+    border:               1px solid var(--border);
+    border-radius:        8px;
+    box-shadow:           0 16px 40px -8px rgb(0 0 0 / 0.18);
+    /* Bootstrap pins its own font stack on `.popover`. */
+    font-family:          inherit;
+    font-size:            12.5px;
+    font-variant-numeric: tabular-nums;
+    line-height:          1.55;
+    color:                var(--ink-2);
 }
 
 .popover.wt-stat-popover.wt-popover-wide {
@@ -2158,7 +2135,6 @@
     border:         none;
     padding:        14px 16px 0;
     margin:         0;
-    font-family:    var(--sans);
     font-size:      10px;
     font-weight:    600;
     letter-spacing: 0.14em;
@@ -2168,7 +2144,6 @@
 
 .popover.wt-stat-popover .popover-body {
     padding:     8px 16px 14px;
-    font-family: var(--sans);
     font-size:   12.5px;
     line-height: 1.55;
     color:       var(--ink-2, #5a5a5a);
@@ -2254,29 +2229,25 @@
    -------------------------------------------------------------------- */
 
 /*
- * Tooltip lives on document.body, OUTSIDE `.wt-statistics-chart`, so
- * the Editorial design-system tokens (--card, --ink, --border,
- * --card-radius) don't cascade down here. Each var() therefore
- * carries a literal fallback that mirrors the light-mode token
- * value — without it, the property collapses to its initial value
- * (transparent / currentColor / 0) and the tooltip surface
- * disappears.
+ * Tooltip lives on document.body, OUTSIDE `.wt-statistics-chart`. It gets
+ * the design tokens because the token block at the top of this file names
+ * its class. The literal fallbacks mirror the light-mode values.
  */
 .msc-chart-tooltip {
-    position:        fixed;
-    pointer-events:  none;
-    z-index:         1080;
-    opacity:         0;
-    background:      var(--ink, #0d0d0d);
-    color:           var(--paper, #fafafa);
-    border:          none;
-    border-radius:   6px;
-    padding:         6px 10px;
-    font-family:     var(--mono, "SF Mono", Menlo, Monaco, Consolas, monospace);
-    font-size:       12px;
-    line-height:     1.4;
-    box-shadow:      none;
-    transition:      opacity 120ms ease-out;
+    position:             fixed;
+    pointer-events:       none;
+    z-index:              1080;
+    opacity:              0;
+    background:           var(--ink, #0d0d0d);
+    color:                var(--paper, #fafafa);
+    border:               none;
+    border-radius:        6px;
+    padding:              6px 10px;
+    font-variant-numeric: tabular-nums;
+    font-size:            12px;
+    line-height:          1.4;
+    box-shadow:           none;
+    transition:           opacity 120ms ease-out;
     /* Size to the content: the box widens to its longest line so short
        label/value tooltips never wrap. The viewport-relative `max-width`
        only kicks in for an exceptionally long single line (e.g. a verbose
@@ -2284,10 +2255,10 @@
        bleeding off-screen, since `tooltip.move()` repositions but never
        shrinks the box. `overflow-wrap: anywhere` lets an unbreakable run
        break rather than overflow. */
-    width:           max-content;
-    max-width:       90vw;
-    white-space:     normal;
-    overflow-wrap:   anywhere;
+    width:                max-content;
+    max-width:            90vw;
+    white-space:          normal;
+    overflow-wrap:        anywhere;
 }
 
 .msc-chart-tooltip.is-visible {
@@ -2363,7 +2334,6 @@
 
 .wt-statistics-chart svg.msc-stream-graph .msc-stream-graph-x-axis text {
     fill:                 var(--wmstats-card-muted);
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
@@ -2441,9 +2411,12 @@
 }
 
 .wt-statistics-chart svg.msc-line-chart {
-    width:  100%;
-    height: auto;
-    display: block;
+    width:    100%;
+    height:   auto;
+    display:  block;
+    /* The axis margin is fixed, so a wide font pushes a four-digit value a few
+       pixels past the edge, into the free padding of the card. */
+    overflow: visible;
 }
 
 .wt-statistics-chart svg.msc-line-chart .msc-line-chart-line {
@@ -2548,30 +2521,25 @@
     fill: var(--sage);
 }
 
-/* Axis tick numbers match the design mockup's `.gs-axis-text` —
-   monospaced so digits line up across rows + columns. The legend
-   carries prose (series names), so it stays on the card's sans
-   stack. Without these explicit rules, the legend <text> falls
-   back to the browser default 16 px while only the axis-tick
-   inline-rules sat at 0.7 rem, visibly mixing two scales inside
-   the same widget. */
+/* Axis tick numbers are tabular so digits line up across rows and
+   columns. The legend carries prose (series names) and needs no tabular
+   figures. Without these rules the legend inherits the text size of
+   the page while the ticks keep the size d3-axis writes, which mixes
+   two scales inside the same widget. */
 .wt-statistics-chart svg.msc-line-chart .msc-line-chart-x-axis text,
 .wt-statistics-chart svg.msc-line-chart .msc-line-chart-y-axis text {
     fill:                 var(--ink-2);
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
 
 .wt-statistics-chart svg.msc-line-chart .msc-line-chart-line-legend text {
     fill:        var(--ink-2);
-    font-family: var(--sans);
     font-size:   12px;
 }
 
 .wt-statistics-chart svg.msc-line-chart .msc-line-chart-axis-label {
     fill:           var(--ink-3);
-    font-family:    var(--sans);
     font-size:      0.7rem;
     font-weight:    500;
     letter-spacing: 0.06em;
@@ -2605,7 +2573,6 @@
 .wt-statistics-chart svg.msc-bar-chart .msc-bar-chart-x-axis text,
 .wt-statistics-chart svg.msc-bar-chart .msc-bar-chart-y-axis text {
     fill:                 var(--ink-2);
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
@@ -2620,7 +2587,6 @@
 
 .wt-statistics-chart svg.msc-bar-chart .msc-bar-chart-axis-label {
     fill:           var(--ink-3);
-    font-family:    var(--sans);
     font-size:      0.7rem;
     font-weight:    500;
     letter-spacing: 0.06em;
@@ -2629,7 +2595,6 @@
 
 .wt-statistics-chart svg.msc-bar-chart text.msc-bar-chart-bar-value {
     fill:                 var(--ink-2);
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
     pointer-events:       none;
@@ -2689,7 +2654,6 @@
    accent-filled circle. */
 .wt-statistics-chart svg.msc-event-timeline text.msc-event-timeline-count {
     fill:                 #fff;
-    font-family:          var(--mono);
     font-size:            12px;
     font-weight:          600;
     font-variant-numeric: tabular-nums;
@@ -2700,7 +2664,6 @@
    dropped at render time). */
 .wt-statistics-chart svg.msc-event-timeline g.msc-event-timeline-axis text {
     fill:                 var(--ink-3);
-    font-family:          var(--mono);
     font-size:            11px;
     font-variant-numeric: tabular-nums;
 }
@@ -2746,7 +2709,6 @@
 .wt-statistics-chart svg.msc-box-plot .msc-box-plot-x-axis text,
 .wt-statistics-chart svg.msc-box-plot .msc-box-plot-y-axis text {
     fill:                 var(--ink-2);
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
@@ -2798,21 +2760,26 @@
    alphabetic baseline. */
 .wt-statistics-chart svg.msc-box-plot text.msc-box-plot-median-value {
     fill:                 var(--ink);
-    font-family:          var(--serif, var(--sans));
-    font-size:            13px;
+    font-size:            12px;
     font-variant-numeric: tabular-nums;
     dominant-baseline:    central;
     pointer-events:       none;
+    font-weight:          600;
 }
 
 /* Sample size label below the category tick. Numeric data, so it
-   sits on the same monospaced system as the axis ticks. */
+   sits on the same tabular system as the axis ticks. */
 .wt-statistics-chart svg.msc-box-plot text.msc-box-plot-sample-size {
     fill:                 var(--ink-3);
-    font-family:          var(--mono);
     font-size:            10px;
     font-variant-numeric: tabular-nums;
     pointer-events:       none;
+}
+
+@media (max-width: 760px) {
+    .wt-statistics-chart svg.msc-box-plot text.msc-box-plot-sample-size {
+        letter-spacing: -0.05em;
+    }
 }
 
 /* Outlier dots in the accent at 0.6 opacity — visible without
@@ -2896,31 +2863,27 @@
 
 .wt-statistics-chart svg.msc-mirror-histogram text.msc-mirror-histogram-axislabel-top {
     fill:        var(--slate);
-    font-family: var(--sans);
     font-size:   12px;
 }
 
 .wt-statistics-chart svg.msc-mirror-histogram text.msc-mirror-histogram-axislabel-bot {
     fill:        var(--rose);
-    font-family: var(--sans);
     font-size:   12px;
 }
 
 /* Category labels are numeric age-band ranges ("15-19", "60+"), so
-   they sit on the same monospaced 12 px system as the bar-chart and
+   they sit on the same tabular 12 px system as the bar-chart and
    line-chart axis ticks. */
 .wt-statistics-chart svg.msc-mirror-histogram text.msc-mirror-histogram-cat {
     fill:                 var(--ink-2);
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
 
-/* Per-bar value labels carry numeric counts — same mono 12 px
+/* Per-bar value labels carry numeric counts — same 12 px
    treatment as the category bands so they align typographically. */
 .wt-statistics-chart svg.msc-mirror-histogram text.msc-mirror-histogram-val-top,
 .wt-statistics-chart svg.msc-mirror-histogram text.msc-mirror-histogram-val-bot {
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
@@ -2952,7 +2915,6 @@
     border:               1px solid var(--border);
     border-radius:        4px;
     background:           transparent;
-    font-family:          var(--sans);
     font-size:            13px;
     font-variant-numeric: tabular-nums;
     color:                var(--ink-2);
@@ -2979,20 +2941,17 @@
     margin-bottom:        18px;
     padding-bottom:       12px;
     border-bottom:        1px solid var(--border-soft);
-    font-family:          var(--sans);
     font-size:            13px;
     font-variant-numeric: tabular-nums;
     font-weight:          600;
     color:                var(--ink);
 }
 
-/* Pyramid text inherits the sans family from the SVG root; the numeric and
-   eyebrow groups below override only what differs (mono family, tracking,
-   per-cell fill) rather than re-declaring the shared base on every class. */
+/* Pyramid text inherits the font of the theme. The numeric and
+   eyebrow groups below set only what differs from it. */
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg {
     width:       100%;
     height:      auto;
-    font-family: var(--sans);
 }
 
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg path.msc-diverging-bar-chart-bar-left {
@@ -3011,12 +2970,11 @@
 }
 
 /* The numeric layers — centre-gutter age-band ranges ("60–69", "100+") and the
-   per-bar count captions — share one monospaced tabular system set on their
+   per-bar count captions — share one tabular system set on their
    group <g>; the text children inherit it. Values run a touch smaller. */
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg .msc-diverging-bar-chart-bands,
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg .msc-diverging-bar-chart-values {
     fill:                 var(--ink-2);
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
@@ -3025,14 +2983,22 @@
     font-size: 11px;
 }
 
-/* The header eyebrows (MÄNNER · AGE · FRAUEN) share an uppercase tracking set
-   on the header group; only the per-cell fill (and the slightly smaller,
-   neutral axis title) differs. */
+/* The header eyebrows (MÄNNER · AGE · FRAUEN) share the uppercase look set on
+   the header group. The cells set their own fill, the axis title its size, and
+   the phone rule below the size and tracking of the side labels. */
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg .msc-diverging-bar-chart-header {
     font-size:      12px;
     font-weight:    600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
+}
+
+/* A phone leaves each half too little room for the tracked capitals. */
+@media (max-width: 760px) {
+    .wt-statistics-chart svg.msc-diverging-bar-chart-svg text.msc-diverging-bar-chart-sidelabel {
+        font-size:      10px;
+        letter-spacing: 0;
+    }
 }
 
 .wt-statistics-chart svg.msc-diverging-bar-chart-svg text.msc-diverging-bar-chart-sidelabel-left {
@@ -3067,28 +3033,25 @@
 }
 
 /* Row labels are numeric period-start years ("1900"), so they share the
-   monospaced tabular system the other axis ticks use; the abbreviated month
-   column labels stay in the proportional sans because they are words. */
+   tabular system the other axis ticks use. The abbreviated month
+   column labels are words and need no tabular figures. */
 .wt-statistics-chart svg.msc-heatmap-svg text.msc-heatmap-row {
     fill:                 var(--ink-2);
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
 
 .wt-statistics-chart svg.msc-heatmap-svg text.msc-heatmap-col {
     fill:        var(--ink-2);
-    font-family: var(--sans);
-    font-size:   12px;
+    font-size:   11px;
 }
 
-/* The count printed inside each cell — monospaced tabular, small. Pointer
+/* The count printed inside each cell — tabular, small. Pointer
    events off so the cell beneath still receives the hover. On a strongly
    tinted cell the dark default would vanish, so the --on-dark variant switches
    to the card colour for contrast. */
 .wt-statistics-chart svg.msc-heatmap-svg text.msc-heatmap-value {
     fill:                 var(--ink-2);
-    font-family:          var(--mono);
     font-size:            10px;
     font-variant-numeric: tabular-nums;
     pointer-events:       none;
@@ -3152,7 +3115,6 @@
     border:        1px solid var(--border);
     border-radius: 4px;
     background:    transparent;
-    font-family:   var(--sans);
     font-size:     13px;
     color:         var(--ink-2);
     cursor:        pointer;
@@ -3344,7 +3306,6 @@
 .wt-statistics-chart svg.msc-stacked-bar .msc-stacked-bar-x-axis text,
 .wt-statistics-chart svg.msc-stacked-bar .msc-stacked-bar-y-axis text {
     fill:                 var(--ink-2);
-    font-family:          var(--mono);
     font-size:            12px;
     font-variant-numeric: tabular-nums;
 }
@@ -3368,7 +3329,6 @@
 
 .wt-statistics-chart svg.msc-stacked-bar .msc-stacked-bar-stack-legend .msc-stacked-bar-legend-label {
     fill:        var(--ink-2);
-    font-family: var(--sans);
     font-size:   12px;
 }
 
@@ -3419,7 +3379,7 @@
    Chart-lib widget typography contract
    ----------------------------------------------------------------------
 
-   chart-lib widgets used to set font-family / font-size / colour /
+   chart-lib widgets used to set font-size / colour /
    weight inline via D3 `.style()` — easy default rendering for
    consumers without CSS, but the inline-attribute specificity beat
    any host stylesheet override. This block now owns the typography
@@ -3429,41 +3389,38 @@
    Convention (mirrors the line-chart / bar-chart / box-plot
    established earlier in this file):
 
-     numeric ticks / values / per-row labels → mono 12 px tabular-nums
-     prose legend labels / axis captions     → sans 12 px
-     display values (donut centre, gauge)    → serif large
-     uppercase eyebrows / SECTION-style      → sans small, letter-
+     numeric ticks / values / per-row labels → small, tabular-nums
+     prose legend labels / axis captions     → small
+     display values (donut centre, gauge)    → large, weight 500
+     uppercase eyebrows / SECTION-style      → small, letter-
                                               spacing 0.14em, uppercase
    -------------------------------------------------------------------- */
 
 /* Donut centre value (large display number) + caption strip. */
 .wt-statistics-chart svg .msc-donut-chart-center-value {
     fill:        var(--ink);
-    font-family: var(--serif);
-    font-size:   30px;
+    font-size:   24px;
+    font-weight: 500;
 }
 
 .wt-statistics-chart svg .msc-donut-chart-center-label {
     fill:           var(--ink-2);
-    font-family:    var(--sans);
     font-size:      10px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
 }
 
-/* Gauge-arc centre value (display) + percent suffix (italic accent). */
+/* Gauge-arc centre value (display) + smaller, muted percent suffix. */
 .wt-statistics-chart svg .msc-gauge-arc-value {
     fill:           var(--ink);
-    font-family:    var(--serif);
-    font-size:      56px;
+    font-size:      44px;
     letter-spacing: -0.02em;
+    font-weight:    500;
 }
 
 .wt-statistics-chart svg .msc-gauge-arc-suffix {
     fill:        var(--ink-2);
-    font-family: var(--serif);
-    font-size:   24px;
-    font-style:  italic;
+    font-size:   20px;
 }
 
 /* Mirror-histogram top / bottom side labels ("MEN" / "WOMEN" eyebrow
@@ -3471,7 +3428,6 @@
    higher up in this file; only the typographic system lives here. */
 .wt-statistics-chart svg.msc-mirror-histogram text.msc-mirror-histogram-axislabel-top,
 .wt-statistics-chart svg.msc-mirror-histogram text.msc-mirror-histogram-axislabel-bot {
-    font-family:    var(--sans);
     font-size:      12px;
     font-weight:    600;
     letter-spacing: 0.14em;
@@ -3479,14 +3435,13 @@
 }
 
 /* Name-bubbles labels — the font-SIZE is a per-bubble function of
-   the radius (computed in JS) and stays inline; the family + weight
-   are constant and live here. */
+   the radius (computed in JS) and stays inline. The weight is
+   constant and lives here. */
 .wt-statistics-chart svg .msc-name-bubbles-label-text {
-    font-family: var(--serif);
+    font-weight: 500;
 }
 
 .wt-statistics-chart svg .msc-name-bubbles-value-text {
-    font-family: var(--mono);
     font-weight: 500;
 }
 
@@ -3549,7 +3504,6 @@
     min-width:       0;
     overflow:        hidden;
     color:           var(--card);
-    font-family:     var(--mono);
     font-size:       11px;
     font-weight:     600;
     white-space:     nowrap;
@@ -3580,8 +3534,8 @@
 }
 
 /* On the narrow breakpoint the bar slides under the family label: the row
-   collapses to a single column so the name keeps the full row width (one
-   line, no truncation) and the proportional bar spans edge to edge below it.
+   collapses to a single column so the name keeps the full row width (wrapping
+   when a couple is longer) and the proportional bar spans edge to edge below it.
    Placed after the @supports block so it also overrides the subgrid rows. */
 @media (max-width: 760px) {
     .wt-statistics-chart .wt-stat-sexratio-row {
@@ -3589,11 +3543,15 @@
         align-items:           start;
         gap:                   6px;
     }
+
+    .wt-statistics-chart .wt-stat-sexratio-family {
+        white-space: normal;
+    }
 }
 
 /* ----------------------------------------------------------------------
    Shortest / longest marriages (Family tab) — two side-by-side ranked
-   lists; each row pairs the couple + how it ended with a serif duration.
+   lists; each row pairs the couple + how it ended with a bold duration.
    ---------------------------------------------------------------------- */
 /* Mobile-first: a single column by default, so on a narrow viewport the longest
    list stacks below the shortest one instead of being squeezed beside it. The
@@ -3614,7 +3572,6 @@
 
 .wt-statistics-chart .wt-stat-marriage-extremes-heading {
     margin:         0 0 10px;
-    font-family:    var(--sans);
     font-size:      11px;
     font-weight:    600;
     letter-spacing: 0.16em;
@@ -3656,16 +3613,15 @@
 }
 
 .wt-statistics-chart .wt-stat-marriage-extremes-num {
-    font-family: var(--serif);
-    font-size:   22px;
+    font-size:   17px;
     line-height: 1;
     color:       var(--wine);
     white-space: nowrap;
+    font-weight: 600;
 }
 
 .wt-statistics-chart .wt-stat-marriage-extremes-unit {
     margin-left: 2px;
-    font-family: var(--sans);
     font-size:   11px;
     color:       var(--ink-3);
 }
@@ -3692,7 +3648,6 @@
 }
 
 .wt-statistics-chart .wt-stat-mortality-anomalies-year {
-    font-family: var(--mono);
     font-size:   14px;
     font-weight: 600;
     color:       var(--ink);
@@ -3733,7 +3688,6 @@
 }
 
 .wt-statistics-chart .wt-stat-mortality-anomalies-count {
-    font-family: var(--mono);
     font-size:   13px;
     color:       var(--ink);
 }
@@ -3743,7 +3697,6 @@
 }
 
 .wt-statistics-chart .wt-stat-mortality-anomalies-mult {
-    font-family: var(--mono);
     font-size:   13px;
     font-weight: 700;
     color:       var(--wine);
@@ -3781,45 +3734,40 @@
 }
 
 .wt-statistics-chart svg.msc-treemap-svg text.msc-treemap-rank {
-    font-family: var(--mono);
     font-size:   12px;
     fill:        var(--ink-3);
 }
 
 .wt-statistics-chart svg.msc-treemap-svg text.msc-treemap-label {
-    font-family: var(--serif);
-    font-size:   19px;
+    font-size:   15px;
     fill:        var(--ink);
+    font-weight: 600;
 }
 
 .wt-statistics-chart svg.msc-treemap-svg text.msc-treemap-value {
-    font-family: var(--serif);
-    font-size:   26px;
+    font-size:   20px;
     fill:        var(--ink);
+    font-weight: 500;
 }
 
 .wt-statistics-chart svg.msc-treemap-svg text.msc-treemap-pct {
-    font-family: var(--mono);
     font-size:   11px;
     fill:        var(--ink-3);
 }
 
 .wt-statistics-chart svg.msc-treemap-svg text.msc-treemap-label-sm {
-    font-family: var(--sans);
     font-size:   11px;
     font-weight: 500;
     fill:        var(--ink);
 }
 
 .wt-statistics-chart svg.msc-treemap-svg text.msc-treemap-value-sm {
-    font-family: var(--mono);
     font-size:   13px;
     font-weight: 600;
     fill:        var(--ink);
 }
 
 .wt-statistics-chart svg.msc-treemap-svg text.msc-treemap-value-xs {
-    font-family: var(--mono);
     font-size:   10px;
     fill:        var(--ink-2);
 }
@@ -3965,7 +3913,6 @@
     border-radius: 999px;
     background:    var(--card-warm);
     color:         var(--ink-2);
-    font-family:   var(--mono);
     font-size:     11px;
 }
 
@@ -3976,7 +3923,6 @@
 .wt-statistics-chart .wt-stat-network-graph-legend {
     margin:      8px 0 0;
     color:       var(--ink-2);
-    font-family: var(--mono);
     font-size:   11px;
     text-align:  center;
 }
@@ -4071,7 +4017,7 @@
 }
 
 /* The disc encodes the sex through its SHAPE, not its colour: every disc is
-   the same rose-tinted chip with rose serif initials; `F` rounds it to a full
+   the same rose-tinted chip with rose initials; `F` rounds it to a full
    circle, `M` softens it to a rounded square, and a sex-neutral disc stays a
    sharp square. This matches the design prototype, where the foot legend
    explains the two shapes. */
@@ -4081,13 +4027,13 @@
     justify-content: center;
     width:           52px;
     height:          52px;
-    font-family:     var(--serif);
-    font-size:       18px;
+    font-size:       16px;
     letter-spacing:  -0.02em;
     color:           var(--rose);
     background:      color-mix(in srgb, var(--rose) 13%, var(--card));
     border:          1.5px solid color-mix(in srgb, var(--rose) 55%, transparent);
     transition:      background 140ms ease, border-color 140ms ease;
+    font-weight:     600;
 }
 
 .wt-statistics-chart .msc-sequence-chain-bead[data-group="F"] .msc-sequence-chain-disc {
@@ -4123,7 +4069,6 @@
 
 .wt-statistics-chart .msc-sequence-chain-sublabel {
     color:       var(--ink-3);
-    font-family: var(--mono);
     font-size:   10px;
     text-align:  center;
 }
@@ -4158,7 +4103,6 @@
 
 .wt-statistics-chart .wt-stat-sequence-chain-count {
     color:       var(--ink-3);
-    font-family: var(--mono);
     font-size:   11px;
 }
 

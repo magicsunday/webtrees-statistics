@@ -66,8 +66,8 @@ if (($centerLabel !== null) && ($centerLabel !== '')) {
                     <?php echo isset($entry['fill']) ? (' style="background-color: ' . e($entry['fill']) . ';"') : ''; ?>
                 ></span>
                 <span class="wt-stat-donut-chart-legend-lab"><?php echo e($entry['label']); ?></span>
-                <span class="wt-stat-donut-chart-legend-val wt-stat-mono"><?php echo e(I18N::number((int) $entry['value'])); ?></span>
-                <span class="wt-stat-donut-chart-legend-pct wt-stat-mono"><?php echo e(I18N::number($pct, 1)); ?>%</span>
+                <span class="wt-stat-donut-chart-legend-val wt-stat-figure"><?php echo e(I18N::number((int) $entry['value'])); ?></span>
+                <span class="wt-stat-donut-chart-legend-pct wt-stat-figure"><?php echo e(I18N::number($pct, 1)); ?>%</span>
             </div>
         <?php } ?>
     </div>

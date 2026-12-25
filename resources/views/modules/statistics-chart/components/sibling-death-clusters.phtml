@@ -27,7 +27,7 @@ if ($data === []) {
 <ol class="wt-stat-sibling-death-clusters-list">
     <?php foreach ($data as $cluster) { ?>
         <li class="wt-stat-sibling-death-clusters-list-row">
-            <span class="wt-stat-sibling-death-clusters-list-year wt-stat-mono"><?php echo e((string) $cluster->year); ?></span>
+            <span class="wt-stat-sibling-death-clusters-list-year wt-stat-figure"><?php echo e((string) $cluster->year); ?></span>
             <span class="wt-stat-sibling-death-clusters-list-num"><?php
                 echo e(
                     I18N::plural('%s sibling', '%s siblings', $cluster->siblings, I18N::number($cluster->siblings))

@@ -199,7 +199,7 @@ final class ModuleTest extends TestCase
     {
         $module  = new Module();
         $request = (new ServerRequest('GET', '/'))
-            ->withQueryParams(['asset' => 'fonts/Geist-latin.woff2']);
+            ->withQueryParams(['asset' => 'fonts/Marmelad-Regular-latin.woff2']);
 
         $response = $module->getAssetAction($request);
 
@@ -280,7 +280,7 @@ final class ModuleTest extends TestCase
     {
         $module  = new Module();
         $request = (new ServerRequest('GET', '/'))
-            ->withQueryParams(['asset' => 'fonts/does-not-exist.woff2']);
+            ->withQueryParams(['asset' => 'js/does-not-exist.geojson']);
 
         $this->expectException(HttpNotFoundException::class);
         $module->getAssetAction($request);

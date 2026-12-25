@@ -36,7 +36,7 @@ use function realpath;
  * over the {@see StatisticsChartModule} chart route. Each tab is served as a
  * separate AJAX action and renders its own template under `tabs/`; the
  * top-level page wires the AJAX URLs, hero stats, stylesheet, JavaScript bundle
- * and the web-font asset URLs that the front-end consumes.
+ * and the title font that the front-end consumes.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -69,7 +69,7 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
      * \Fisharebest\Webtrees\Mime::TYPES} map. Lookup order in {@see
      * ModuleCustomTrait::getAssetAction()} is class-level → core → default — so
      * this table can both add missing types and override the core defaults if
-     * ever needed. Core knows neither the web-font types (which would ship as
+     * ever needed. Core knows neither `WOFF2` (which would ship as
      * `application/octet-stream`, and Firefox then rejects with
      * `NS_ERROR_CORRUPTED_CONTENT`) nor `GEOJSON` — core has only plain `JSON`,
      * so the world-map payload would carry the same generic type behind a
@@ -86,7 +86,6 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
      */
     public const array ASSET_MIME_TYPES = [
         'GEOJSON' => 'application/vnd.geo+json',
-        'WOFF'    => 'font/woff',
         'WOFF2'   => 'font/woff2',
     ];
 
@@ -153,8 +152,8 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
     /**
      * Renders the top-level page that hosts the six-tab navigation skeleton.
      * Builds the action → AJAX-URL map for the nav strip, fetches the hero
-     * aggregate (tree-wide headline numbers), and exposes the bundle /
-     * stylesheet / web-font asset URLs the front-end consumes. The tabs
+     * aggregate (tree-wide headline numbers), and exposes the bundle,
+     * stylesheet and title font asset URLs the front-end consumes. The tabs
      * themselves are lazy-loaded by the JavaScript bundle once the user
      * activates them.
      *
@@ -205,18 +204,12 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
                 // assetUrl() appends a filemtime hash so an updated GeoJSON
                 // reaches returning visitors despite the one-year cache header.
                 'geoJsonUrl' => $this->assetUrl('js/world-map.geojson'),
-                // Pre-resolved asset URLs for the two web-font families
-                // (latin + latin-ext subsets each). The `<link rel="preload">`
-                // tags in `page.phtml` need the final URLs at server-render
-                // time, so we expose them in the view payload rather than
-                // letting the front-end compute them.
+                // The typeface of the titles, one file per subset. `page.phtml`
+                // needs the final URLs for its `@font-face` rules.
                 'fontUrls' => [
-                    'instrumentSerifRegularLatin'    => $this->assetUrl('fonts/InstrumentSerif-Regular-latin.woff2'),
-                    'instrumentSerifRegularLatinExt' => $this->assetUrl('fonts/InstrumentSerif-Regular-latin-ext.woff2'),
-                    'instrumentSerifItalicLatin'     => $this->assetUrl('fonts/InstrumentSerif-Italic-latin.woff2'),
-                    'instrumentSerifItalicLatinExt'  => $this->assetUrl('fonts/InstrumentSerif-Italic-latin-ext.woff2'),
-                    'geistLatin'                     => $this->assetUrl('fonts/Geist-latin.woff2'),
-                    'geistLatinExt'                  => $this->assetUrl('fonts/Geist-latin-ext.woff2'),
+                    'latin'    => $this->assetUrl('fonts/Marmelad-Regular-latin.woff2'),
+                    'latinExt' => $this->assetUrl('fonts/Marmelad-Regular-latin-ext.woff2'),
+                    'cyrillic' => $this->assetUrl('fonts/Marmelad-Regular-cyrillic.woff2'),
                 ],
             ]
         );
