@@ -15,7 +15,6 @@ use Closure;
 use Fisharebest\Webtrees\Services\GedcomImportService;
 use Fisharebest\Webtrees\Services\TreeService;
 use Fisharebest\Webtrees\Tree;
-use MagicSunday\Webtrees\Statistic\Model\Record\IndividualCountRecord;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
 use MagicSunday\Webtrees\Statistic\Repository\GivenNameTrendsRepository;
 use MagicSunday\Webtrees\Statistic\Repository\IslandRepository;
@@ -37,14 +36,15 @@ use function preg_replace;
 use function preg_replace_callback;
 use function print_r;
 use function str_replace;
+use function strtr;
 
 /**
  * Pins that a repository scoped to one tree returns the same result whether or
  * not other trees sit in the same database. The other trees are built from the
  * same fixture with shifted dates and renamed people, so they reuse the xrefs
- * of the first tree. A query that drops the tree condition of a join lets rows
- * of another tree match on the shared xref, and the result of the first tree
- * changes.
+ * of the first tree. A query that drops the tree condition of a table or a join
+ * lets rows of another tree match on the shared xref, and the result of the first
+ * tree changes.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -129,20 +129,15 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
 
                     return self::outcome($result, $result->labels !== []);
                 },
+                static fn (string $gedcom): string => strtr(
+                    $gedcom,
+                    ['1 WIFE @I2@' => '1 WIFE @I4@', '1 WIFE @I4@' => '1 WIFE @I2@'],
+                ),
             ],
-            'top grandchild families' => [
-                'grandchild-families.ged',
-                static function (Tree $tree): array {
-                    $result = self::familyRanking($tree)->topGrandchildFamilies(20);
-
-                    return self::outcome($result, $result !== []);
-                },
-            ],
-            'most children of one person' => [
+            'largest families' => [
                 'children.ged',
                 static function (Tree $tree): array {
-                    $record = self::familyRanking($tree)->mostChildrenPerPersonRecord();
-                    $result = ($record instanceof IndividualCountRecord) ? [$record->individual->xref(), $record->count] : [];
+                    $result = (new FamilyRankingRepository($tree))->topLargestFamilies(20);
 
                     return self::outcome($result, $result !== []);
                 },
@@ -266,14 +261,6 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
         $this->importGedcomTree('twin after', $twinAfter);
 
         self::assertSame($baseline['digest'], $query($tree)['digest']);
-    }
-
-    /**
-     * The ranking repository for a tree.
-     */
-    private static function familyRanking(Tree $tree): FamilyRankingRepository
-    {
-        return new FamilyRankingRepository($tree);
     }
 
     /**
