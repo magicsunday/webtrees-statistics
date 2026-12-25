@@ -20,6 +20,7 @@ use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
 use function array_filter;
 use function array_map;
 use function preg_match;
@@ -605,5 +606,30 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
             'too many digits next to a number'   => ["1 NCHI 5\n1 NCHI 99999999999999999999\n", "1 NCHI 2\n"],
             'an exponent next to a listed child' => ["1 NCHI 5e30\n", "1 CHIL @C1@\n"],
         ];
+    }
+
+    /**
+     * A grandchild in the families of two children counts in both of them, for
+     * example after the adoption by a sibling of a parent.
+     */
+    #[Test]
+    public function topGrandchildFamiliesCountsAGrandchildInEveryFamilyOfTheChildren(): void
+    {
+        $tree = $this->importGedcomTree(
+            'grandchild-of-two-children',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @C1@ INDI\n1 FAMC @G1@\n1 FAMS @F1@\n"
+            . "0 @C2@ INDI\n1 FAMC @G1@\n1 FAMS @F2@\n"
+            . "0 @K1@ INDI\n1 FAMC @F1@\n1 FAMC @F2@\n2 PEDI adopted\n"
+            . "0 @G1@ FAM\n1 CHIL @C1@\n1 CHIL @C2@\n"
+            . "0 @F1@ FAM\n1 HUSB @C1@\n1 CHIL @K1@\n"
+            . "0 @F2@ FAM\n1 HUSB @C2@\n1 CHIL @K1@\n"
+            . "0 TRLR\n",
+        );
+
+        self::assertSame(
+            ['G1' => 2],
+            array_column($this->repository($tree)->topGrandchildFamilies(1), 'value', 'xref'),
+        );
     }
 }
