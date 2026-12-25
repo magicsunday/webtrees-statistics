@@ -529,4 +529,40 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
 
         self::assertSame(4, $this->repository($tree)->mostChildrenPerPersonRecord()?->count);
     }
+
+    /**
+     * A family that names one child on several lines still has that child once, with
+     * and without a recorded number of children.
+     *
+     * @param string $recorded The line with the recorded number, empty without one
+     * @param int    $expected The number of children of the person
+     */
+    #[Test]
+    #[DataProvider('recordedNumbersNextToARepeatedChild')]
+    public function mostChildrenPerPersonCountsARepeatedChildLineOnce(string $recorded, int $expected): void
+    {
+        $tree = $this->importGedcomTree(
+            'most-children-repeated-line',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @P1@ INDI\n1 SEX M\n1 FAMS @F1@\n"
+            . "0 @C1@ INDI\n1 FAMC @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @C1@\n1 CHIL @C1@\n" . $recorded
+            . "0 TRLR\n",
+        );
+
+        self::assertSame($expected, $this->repository($tree)->mostChildrenPerPersonRecord()?->count);
+    }
+
+    /**
+     * @return array<string, array{string, int}>
+     */
+    public static function recordedNumbersNextToARepeatedChild(): array
+    {
+        return [
+            'no recorded number'                  => ['', 1],
+            'one more child than the listed one'  => ["1 NCHI 2\n", 2],
+            'a lower number than the listed ones' => ["1 NCHI 0\n", 1],
+            'the higher number stands first'      => ["1 NCHI 3\n1 NCHI 2\n", 3],
+        ];
+    }
 }

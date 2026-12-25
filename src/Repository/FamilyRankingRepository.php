@@ -27,6 +27,7 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleRanking;
 
 use function count;
+use function max;
 
 /**
  * Entity rankings and single-record holders for the Family tab — the top-N
@@ -131,8 +132,8 @@ final readonly class FamilyRankingRepository
      * The person with the most children over all families that the viewer may see
      * the person in, on a tie the one with the smaller XREF. A person who married
      * several times can win here without belonging to the largest family. A child
-     * that several of the families list counts once, and a recorded number adds the
-     * children that its family does not list.
+     * counts once, no matter how often the families list it, and a recorded number adds
+     * the children that its family does not list.
      *
      * @return IndividualCountRecord|null The person and the number of children, null
      *                                    when no visible person has a child
@@ -166,12 +167,19 @@ final readonly class FamilyRankingRepository
                 $unlisted = 0;
 
                 foreach (VisibleFamily::ofSpouse($this->tree, $xref) as $family) {
-                    $children = $family->children();
-                    $unlisted += $family->numberOfChildren() - $children->count();
+                    $children = [];
+                    $recorded = 0;
 
-                    foreach ($children as $child) {
-                        $listed[$child->xref()] = true;
+                    foreach ($family->children() as $child) {
+                        $children[$child->xref()] = true;
                     }
+
+                    foreach ($family->facts(['NCHI']) as $fact) {
+                        $recorded = max($recorded, (int) $fact->value());
+                    }
+
+                    $listed   += $children;
+                    $unlisted += max(0, $recorded - count($children));
                 }
 
                 $number = count($listed) + $unlisted;
