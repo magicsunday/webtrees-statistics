@@ -334,8 +334,8 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * An editor sees a changed sex before it is accepted, so the child counts with
-     * the new value.
+     * A child of unknown sex counts for an editor with the sex that a change
+     * awaiting approval gives it.
      */
     #[Test]
     public function getSexRatioAnomaliesCountsAPendingSexForAnEditor(): void

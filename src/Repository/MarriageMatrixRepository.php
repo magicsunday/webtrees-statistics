@@ -86,10 +86,12 @@ final readonly class MarriageMatrixRepository
     }
 
     /**
-     * The surnames of both partners of every family that the viewer may see with
-     * both of them. The first name of a person counts, so a married name or another
-     * name form brings no second surname. A partner without a known surname cannot
-     * be paired, so the family is left out.
+     * The surnames of both partners of the families that the viewer may see with
+     * both of them. The accepted records name the families, so a family or a
+     * partner that only a change awaiting approval adds brings none in. The first
+     * name of a person counts, so a married name or another name form brings no
+     * second surname. A partner without a known surname cannot be paired, so the
+     * family is left out.
      *
      * @return list<array{h: string, w: string}>
      */
