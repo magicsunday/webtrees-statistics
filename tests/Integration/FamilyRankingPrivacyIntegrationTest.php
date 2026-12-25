@@ -385,10 +385,10 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
-     * A record that cannot be read costs its own place and no other.
+     * The search goes on behind a candidate whose record cannot be read.
      */
     #[Test]
-    public function aMalformedRecordCostsItsOwnPlaceOnly(): void
+    public function theSearchGoesOnBehindAMalformedRecord(): void
     {
         $best = VisibleRanking::top(
             $this->importGedcomTree('ranking-malformed', self::gedcom(1)),
