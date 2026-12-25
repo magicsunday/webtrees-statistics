@@ -227,7 +227,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame('F1', $result[0]->familyXref);
         self::assertSame(6, $result[0]->sons);
         self::assertSame(0, $result[0]->daughters);
-        self::assertStringContainsString('Living', $result[0]->label, 'admin sees the real surname');
+        self::assertSame('Father Living + Mother Living', $result[0]->label);
     }
 
     /**

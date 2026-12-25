@@ -145,6 +145,37 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
+     * The rows name a family in plain text, without the markup and the entities that
+     * webtrees puts into a name.
+     */
+    #[Test]
+    public function theRankingsNameAFamilyInPlainText(): void
+    {
+        $tree = $this->importGedcomTree(
+            'ranking-plain-name',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H@ INDI\n1 NAME Hans /O'Brien/\n1 SEX M\n1 FAMS @F1@\n"
+            . "0 @W@ INDI\n1 NAME Wilma /Beta/\n1 SEX F\n1 FAMS @F1@\n"
+            . "0 @C@ INDI\n1 NAME Carl /O'Brien/\n1 SEX M\n1 FAMC @F1@\n1 FAMS @F2@\n"
+            . "0 @G@ INDI\n1 NAME Gerd /O'Brien/\n1 SEX M\n1 FAMC @F2@\n"
+            . "0 @F1@ FAM\n1 HUSB @H@\n1 WIFE @W@\n1 CHIL @C@\n"
+            . "0 @F2@ FAM\n1 HUSB @C@\n1 CHIL @G@\n"
+            . "0 TRLR\n",
+        );
+
+        $label = static fn (RankingEntry $entry): string => $entry->label;
+
+        self::assertSame(
+            ["Hans O'Brien + Wilma Beta"],
+            array_map($label, $this->repository($tree)->topLargestFamilies(1)),
+        );
+        self::assertSame(
+            ["Hans O'Brien + Wilma Beta"],
+            array_map($label, $this->repository($tree)->topGrandchildFamilies(1)),
+        );
+    }
+
+    /**
      * The `$limit` caps the result to the highest-ranked families. With the
      * fixture's three qualifying families ranked 6 / 5 / 1, a limit of two keeps
      * G2 and G1 (the two highest by grandchild count) and drops G3.
