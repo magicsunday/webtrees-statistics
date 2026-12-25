@@ -26,6 +26,8 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleRanking;
 
+use function count;
+
 /**
  * Entity rankings and single-record holders for the Family tab — the top-N
  * largest families, the top-N families by grandchild count, and the
@@ -128,7 +130,9 @@ final readonly class FamilyRankingRepository
     /**
      * The person with the most children over all families that the viewer may see
      * the person in, on a tie the one with the smaller XREF. A person who married
-     * several times can win here without belonging to the largest family.
+     * several times can win here without belonging to the largest family. A child
+     * that several of the families list counts once, and a recorded number adds the
+     * children that its family does not list.
      *
      * @return IndividualCountRecord|null The person and the number of children, null
      *                                    when no visible person has a child
@@ -158,13 +162,21 @@ final readonly class FamilyRankingRepository
             $rows,
             1,
             function (string $xref): ?int {
-                $children = 0;
+                $listed   = [];
+                $unlisted = 0;
 
                 foreach (VisibleFamily::ofSpouse($this->tree, $xref) as $family) {
-                    $children += $family->numberOfChildren();
+                    $children = $family->children();
+                    $unlisted += $family->numberOfChildren() - $children->count();
+
+                    foreach ($children as $child) {
+                        $listed[$child->xref()] = true;
+                    }
                 }
 
-                return ($children > 0) ? $children : null;
+                $number = count($listed) + $unlisted;
+
+                return ($number > 0) ? $number : null;
             },
         );
 

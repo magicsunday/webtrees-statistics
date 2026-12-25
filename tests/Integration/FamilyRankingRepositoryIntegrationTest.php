@@ -479,4 +479,54 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
         self::assertSame('P3', $holder?->individual->xref());
         self::assertSame(4, $holder->count);
     }
+
+    /**
+     * The second wife of a widower adopted his children, so both of his families list
+     * them. Each child counts once, and the person with three children is the holder.
+     */
+    #[Test]
+    public function mostChildrenPerPersonCountsAChildOfTwoFamiliesOnce(): void
+    {
+        $tree = $this->importGedcomTree(
+            'most-children-adopted',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @P1@ INDI\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @P2@ INDI\n1 SEX M\n1 FAMS @F3@\n"
+            . "0 @C1@ INDI\n1 FAMC @F1@\n1 FAMC @F2@\n2 PEDI adopted\n"
+            . "0 @C2@ INDI\n1 FAMC @F1@\n1 FAMC @F2@\n2 PEDI adopted\n"
+            . "0 @C3@ INDI\n1 FAMC @F3@\n"
+            . "0 @C4@ INDI\n1 FAMC @F3@\n"
+            . "0 @C5@ INDI\n1 FAMC @F3@\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @C1@\n1 CHIL @C2@\n"
+            . "0 @F2@ FAM\n1 HUSB @P1@\n1 CHIL @C1@\n1 CHIL @C2@\n"
+            . "0 @F3@ FAM\n1 HUSB @P2@\n1 CHIL @C3@\n1 CHIL @C4@\n1 CHIL @C5@\n"
+            . "0 TRLR\n",
+        );
+
+        $holder = $this->repository($tree)->mostChildrenPerPersonRecord();
+
+        self::assertSame('P2', $holder?->individual->xref());
+        self::assertSame(3, $holder->count);
+    }
+
+    /**
+     * A family can record more children than it lists. The children without a record
+     * count in addition to the listed ones, and a listed child of two families still
+     * counts once.
+     */
+    #[Test]
+    public function mostChildrenPerPersonAddsTheChildrenThatNoFamilyLists(): void
+    {
+        $tree = $this->importGedcomTree(
+            'most-children-unlisted',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @P1@ INDI\n1 SEX M\n1 FAMS @F1@\n1 FAMS @F2@\n"
+            . "0 @C1@ INDI\n1 FAMC @F1@\n1 FAMC @F2@\n2 PEDI adopted\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @C1@\n1 NCHI 4\n"
+            . "0 @F2@ FAM\n1 HUSB @P1@\n1 CHIL @C1@\n"
+            . "0 TRLR\n",
+        );
+
+        self::assertSame(4, $this->repository($tree)->mostChildrenPerPersonRecord()?->count);
+    }
 }
