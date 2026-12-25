@@ -70,8 +70,9 @@ final readonly class FamilyRankingRepository
     /**
      * The families with the most grandchildren that the viewer may see. The number
      * counts the children in the families of the children, as webtrees does, so a
-     * hidden grandchild counts when the tree shows the relationships of hidden
-     * records. A family without a counted grandchild is left out.
+     * hidden grandchild counts when the viewer may read its name or when the tree
+     * shows the relationships of hidden records. A family without a counted
+     * grandchild is left out.
      *
      * @param int $limit Maximum number of rows
      *

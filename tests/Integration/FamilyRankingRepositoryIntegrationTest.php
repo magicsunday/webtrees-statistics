@@ -218,39 +218,44 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
 
     /**
      * Each case hides one of the grandchildren. It names the lines of the records that
-     * change and what replaces them.
+     * change with what replaces them, and the number that a member sees.
      *
-     * @return iterable<string, array{array<string, string>}>
+     * @return iterable<string, array{array<string, string>, int}>
      */
     public static function hiddenGrandchildProvider(): iterable
     {
         yield 'the link from the grandparents to the child' => [
             ["1 CHIL @C2@\n" => "1 CHIL @C2@\n2 RESN confidential\n"],
+            2,
         ];
         yield 'the link from the child to the own family' => [
             ["1 FAMS @M2@\n" => "1 FAMS @M2@\n2 RESN confidential\n"],
+            2,
         ];
         yield 'the link from the family to the grandchild' => [
             ["1 CHIL @K2@\n" => "1 CHIL @K2@\n2 RESN confidential\n"],
+            2,
         ];
         yield 'the grandchild in a family that stays visible' => [
             [
                 "0 @K2@ INDI\n" => "0 @K2@ INDI\n1 RESN confidential\n",
                 "0 @M1@ FAM\n"  => "0 @M1@ FAM\n1 RESN none\n",
             ],
+            3,
         ];
     }
 
     /**
-     * A grandchild counts only when the viewer may follow each link on the way to it
-     * and may see the grandchild, as long as the tree keeps the relationships of
-     * hidden records to itself.
+     * The tree keeps the relationships of hidden records to itself. A grandchild behind
+     * a hidden link counts for nobody but the manager. A hidden grandchild counts for a
+     * member, who may read its name, and not for a visitor.
      *
      * @param array<string, string> $restrictions The replacement for each changed line
+     * @param int                   $forMember    The number of grandchildren that a member sees
      */
     #[Test]
     #[DataProvider('hiddenGrandchildProvider')]
-    public function topGrandchildFamiliesLeavesOutAHiddenGrandchild(array $restrictions): void
+    public function topGrandchildFamiliesLeavesOutAHiddenGrandchild(array $restrictions, int $forMember): void
     {
         $gedcom = "0 HEAD\n1 CHAR UTF-8\n"
             . "0 @C1@ INDI\n1 DEAT Y\n1 FAMC @G@\n1 FAMS @M1@\n"
@@ -279,6 +284,14 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
         self::assertCount(1, $asVisitor);
         self::assertSame('G', $asVisitor[0]->xref);
         self::assertSame(2, $asVisitor[0]->value);
+
+        $this->loginAsMember($tree);
+
+        $asMember = $this->repository($tree)->topGrandchildFamilies(1);
+
+        self::assertCount(1, $asMember);
+        self::assertSame('G', $asMember[0]->xref);
+        self::assertSame($forMember, $asMember[0]->value);
     }
 
     /**
