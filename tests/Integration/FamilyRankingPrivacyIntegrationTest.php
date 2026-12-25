@@ -358,6 +358,33 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
     }
 
     /**
+     * The last place decides whether the search goes on to the next block. The first
+     * block leaves `Z` in the last place, and `A` behind it has the same number and
+     * the smaller XREF.
+     */
+    #[Test]
+    public function theNextBlockIsReadWhileItCanReachTheLastPlace(): void
+    {
+        $expected = ['B' => 9, 'Z' => 9];
+
+        for ($number = 2; $number < VisibleFamily::CHUNK_SIZE; ++$number) {
+            $expected['H' . $number] = 9;
+        }
+
+        $expected['A'] = 5;
+        $visible       = ['B' => 9, 'Z' => 5, 'A' => 5];
+
+        $best = VisibleRanking::top(
+            $this->importGedcomTree('ranking-block-edge', self::gedcom(1)),
+            self::rows($expected),
+            2,
+            static fn (string $xref): ?int => $visible[$xref] ?? null,
+        );
+
+        self::assertSame([['xref' => 'B', 'count' => 9], ['xref' => 'A', 'count' => 5]], $best);
+    }
+
+    /**
      * A family with the `privacy` restriction counts for a member and not for a visitor.
      */
     #[Test]
