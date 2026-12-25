@@ -471,4 +471,23 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
             'the link to the wife'    => [["1 WIFE @W1@\n" => "1 WIFE @W1@\n2 RESN confidential\n"]],
         ];
     }
+
+    /**
+     * The first name of a person files the marriage, also when webtrees prefers a
+     * later name in the script of the page language.
+     */
+    #[Test]
+    public function surnameMarriageMatrixFilesAMarriageUnderTheFirstName(): void
+    {
+        $tree = $this->importGedcomTree(
+            'marriage-matrix-first-name',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H1@ INDI\n1 NAME Иван /Роман/\n1 NAME Iwan /Roman/\n1 SEX M\n1 FAMS @F1@\n"
+            . "0 @W1@ INDI\n1 NAME Wilma /Alpha/\n1 SEX F\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @H1@\n1 WIFE @W1@\n1 MARR Y\n"
+            . "0 TRLR\n",
+        );
+
+        self::assertSame(['Alpha', 'Роман'], (new MarriageMatrixRepository($tree))->surnameMarriageMatrix(10)->labels);
+    }
 }

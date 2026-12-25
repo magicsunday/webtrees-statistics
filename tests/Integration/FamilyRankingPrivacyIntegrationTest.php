@@ -465,4 +465,28 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
 
         self::assertSame([['xref' => 'F10', 'count' => 3]], $best);
     }
+
+    /**
+     * A recorded number that the viewer may not see adds no children to a person.
+     */
+    #[Test]
+    public function aHiddenRecordedNumberDoesNotCountForAPerson(): void
+    {
+        $tree = $this->tree(
+            'ranking-hidden-recorded-number',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @P1@ INDI\n1 DEAT Y\n1 FAMS @F1@\n"
+            . "0 @C1@ INDI\n1 DEAT Y\n1 FAMC @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @C1@\n1 NCHI 9\n2 RESN confidential\n"
+            . "0 TRLR\n",
+        );
+
+        $ranking = new FamilyRankingRepository($tree);
+
+        self::assertSame(['F1', 9], self::holders($ranking));
+
+        Auth::logout();
+
+        self::assertSame(['F1', 1], self::holders($ranking));
+    }
 }
