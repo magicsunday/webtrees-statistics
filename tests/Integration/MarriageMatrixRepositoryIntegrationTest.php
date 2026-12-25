@@ -12,6 +12,8 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Factories\CacheFactory;
+use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Aggregator\TopNAggregator;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageMatrixRepository;
@@ -361,6 +363,48 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
         yield 'the wife without a surname' => ['Hans /Alpha/', 'Wilma'];
         yield 'the husband with a blank surname' => ['Hans / /', 'Wilma /Alpha/'];
         yield 'the wife with a blank surname' => ['Hans /Alpha/', 'Wilma / /'];
+    }
+
+    /**
+     * A partner that waits for approval brings no family in, also for an editor, who
+     * sees the change on the page of the family.
+     *
+     * @param string $accepted The link to the partner in the accepted record
+     * @param string $pending  The link to the partner that waits for approval
+     */
+    #[Test]
+    #[DataProvider('pendingPartnerProvider')]
+    public function surnameMarriageMatrixLeavesOutAPartnerAwaitingApproval(string $accepted, string $pending): void
+    {
+        $family = "0 @F@ FAM\n" . $accepted;
+        $tree   = $this->importGedcomTree(
+            'marriage-matrix-pending-partner',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @H@ INDI\n1 NAME Hans /Alpha/\n1 SEX M\n1 FAMS @F@\n"
+            . "0 @W@ INDI\n1 NAME Wilma /Beta/\n1 SEX F\n1 FAMS @F@\n"
+            . $family . "\n"
+            . "0 TRLR\n",
+        );
+
+        $this->loginAsEditor($tree);
+        $this->addPendingChange($tree, 'F', $family, $family . "\n" . $pending);
+        Registry::cache(new CacheFactory());
+
+        $record = Registry::familyFactory()->make('F', $tree);
+
+        self::assertSame(['H', 'W'], [$record?->husband()?->xref(), $record?->wife()?->xref()]);
+        self::assertSame([], $this->repository($tree)->surnameMarriageMatrix(8)->labels);
+    }
+
+    /**
+     * The link to the accepted partner and the one that waits for approval.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function pendingPartnerProvider(): iterable
+    {
+        yield 'the husband' => ['1 WIFE @W@', '1 HUSB @H@'];
+        yield 'the wife' => ['1 HUSB @H@', '1 WIFE @W@'];
     }
 
     /**
