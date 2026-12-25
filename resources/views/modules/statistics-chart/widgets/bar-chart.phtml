@@ -21,6 +21,7 @@ use MagicSunday\Webtrees\Statistic\View\WidgetJson;
  * @var string|null                                                                                           $xLabel       Optional centred caption below the x-axis rule (e.g. "Generations", "Years"). Vertical orientation only.
  * @var string|null                                                                                           $yLabel       Optional rotated caption beside the y-axis. Horizontal orientation only.
  * @var string|null                                                                                           $ariaLabel    Accessible label on the host svg
+ * @var bool|null                                                                                             $thinCategoryLabels Whether to thin crowded category-axis labels
  */
 $height      ??= 240;
 $orientation ??= 'vertical';
@@ -48,6 +49,7 @@ if (($data === []) || (array_sum(array_column($data, 'value')) <= 0)) {
          'xLabel'      => $xLabel ?? null,
          'yLabel'      => $yLabel ?? null,
          'ariaLabel'   => $ariaLabel ?? null,
+         ...(($thinCategoryLabels ?? false) ? ['thinCategoryLabels' => true] : []),
      ]); ?>"
      data-empty-message="<?php echo e(EmptyStatePlaceholder::defaultMessage()); ?>"
 ></div>
