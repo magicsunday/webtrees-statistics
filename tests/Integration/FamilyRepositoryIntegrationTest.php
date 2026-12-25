@@ -12,9 +12,12 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Factories\CacheFactory;
+use Fisharebest\Webtrees\Registry;
 use MagicSunday\Webtrees\Statistic\Enum\MaritalBucket;
 use MagicSunday\Webtrees\Statistic\Model\Family\SexRatioAnomaly;
 use MagicSunday\Webtrees\Statistic\Model\Family\SiblingDeathCluster;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
@@ -302,6 +305,55 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
             $this->triples(self::familyRepository($tree)->getSexRatioAnomalies(5)),
             'the family and the other children stay visible',
         );
+    }
+
+    /**
+     * A child counts with the sex that webtrees shows for it.
+     *
+     * @param string $sex The value of the SEX line, with further lines of the child
+     */
+    #[Test]
+    #[DataProvider('sexesThatWebtreesReadsAsMale')]
+    public function getSexRatioAnomaliesReadsTheSexAsWebtreesDoes(string $sex): void
+    {
+        $tree = $this->importGedcomTree(
+            'read-sex-ratio',
+            self::ratioGedcom(['F1' => [...array_fill(0, 5, ['M', '']), [$sex, '']]]),
+        );
+
+        self::assertSame([['F1', 6, 0]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function sexesThatWebtreesReadsAsMale(): iterable
+    {
+        yield 'a spelled out value' => ['Male'];
+        yield 'a known value after an unknown one' => ["U\n1 SEX M"];
+    }
+
+    /**
+     * An editor sees a changed sex before it is accepted, so the child counts with
+     * the new value.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesCountsAPendingSexForAnEditor(): void
+    {
+        $tree = $this->importGedcomTree(
+            'pending-sex-ratio',
+            self::ratioGedcom(['F1' => [...array_fill(0, 5, ['M', '']), ['U', '']]]),
+        );
+
+        self::assertSame([], self::familyRepository($tree)->getSexRatioAnomalies());
+
+        $this->loginAsEditor($tree);
+
+        $child = "0 @I6@ INDI\n1 NAME Child /Ratio/\n1 SEX U\n1 DEAT Y\n1 FAMC @F1@";
+        $this->addPendingChange($tree, 'I6', $child, str_replace('SEX U', 'SEX M', $child));
+        Registry::cache(new CacheFactory());
+
+        self::assertSame([['F1', 6, 0]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
     }
 
     /**
