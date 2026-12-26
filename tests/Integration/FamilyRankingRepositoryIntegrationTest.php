@@ -513,9 +513,9 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
     }
 
     /**
-     * A family can record more children than it lists. The children without a record
-     * count in addition to the listed ones, and a listed child of two families still
-     * counts once.
+     * A family can record more children than it lists. The children that no family
+     * lists count in addition to the listed ones, and a listed child of two families
+     * still counts once.
      */
     #[Test]
     public function mostChildrenPerPersonAddsTheChildrenThatNoFamilyLists(): void
@@ -631,5 +631,38 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
             ['G1' => 2],
             array_column($this->repository($tree)->topGrandchildFamilies(1), 'value', 'xref'),
         );
+    }
+
+    /**
+     * A family can name children that the tree holds no record of. They do not count
+     * in a ranking, so the family that names more children stands behind the one with
+     * more records.
+     */
+    #[Test]
+    public function aChildWithoutARecordDoesNotCount(): void
+    {
+        $tree = $this->importGedcomTree(
+            'ranking-child-without-a-record',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @P1@ INDI\n1 SEX M\n1 FAMC @G1@\n1 FAMS @F1@\n"
+            . "0 @P2@ INDI\n1 SEX M\n1 FAMC @G2@\n1 FAMS @F2@\n"
+            . "0 @C1@ INDI\n1 FAMC @F1@\n"
+            . "0 @C2@ INDI\n1 FAMC @F2@\n"
+            . "0 @C3@ INDI\n1 FAMC @F2@\n"
+            . "0 @F1@ FAM\n1 HUSB @P1@\n1 CHIL @C1@\n1 CHIL @X8@\n1 CHIL @X9@\n"
+            . "0 @F2@ FAM\n1 HUSB @P2@\n1 CHIL @C2@\n1 CHIL @C3@\n"
+            . "0 @G1@ FAM\n1 CHIL @P1@\n"
+            . "0 @G2@ FAM\n1 CHIL @P2@\n"
+            . "0 TRLR\n",
+        );
+
+        $repository = $this->repository($tree);
+        $holder     = $repository->mostChildrenPerPersonRecord();
+
+        self::assertSame(['F2' => 2, 'F1' => 1], array_column($repository->topLargestFamilies(2), 'value', 'xref'));
+        self::assertSame(['G2' => 2, 'G1' => 1], array_column($repository->topGrandchildFamilies(2), 'value', 'xref'));
+        self::assertSame('F2', $repository->largestFamilyRecord()?->family->xref());
+        self::assertSame('P2', $holder?->individual->xref());
+        self::assertSame(2, $holder->count);
     }
 }
