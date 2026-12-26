@@ -324,15 +324,19 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * The summary and the per-century breakdown count the same pairs, so the
-     * second card after the first costs no query and both cards give on a shared
-     * repository what they give on a repository of their own.
+     * The summary and the per-century breakdown share one read of the people and
+     * one of the living, so the second card after the first costs no query and
+     * both cards give on a shared repository what they give on a repository of
+     * their own.
      */
     #[Test]
-    public function theTwoCardsReadTheBirthDeathPairsOnlyOnce(): void
+    public function theTwoCardsReadThePeopleOnlyOnce(): void
     {
         $tree = $this->importFixtureTree('child-mortality.ged');
         $repo = self::repository($tree);
+
+        // A tree without a setting of its own looks the settings up on every read.
+        $tree->setPreference('MAX_ALIVE_AGE', '100');
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
@@ -345,7 +349,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
 
         DB::connection()->disableQueryLog();
 
-        self::assertGreaterThan(0, $afterSummary);
+        self::assertSame(2, $afterSummary);
         self::assertSame($afterSummary, $afterCenturies);
         self::assertEquals(self::repository($tree)->summary(), $summary);
         self::assertSame(self::repository($tree)->byBirthCentury(), $centuries);
@@ -398,7 +402,9 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     /**
      * Living people aged five or more have survived, so they enter the count of
      * their century. Without them the running century would consist of its early
-     * deaths alone, here one of one, and fall below the cohort floor.
+     * deaths alone, here one of one, and fall below the cohort floor. A living
+     * child under five and a person with an undated death stay out and do not end
+     * the count of the people read after them.
      */
     #[Test]
     public function livingPeopleAgedFiveOrMoreCountAsSurvivorsOfTheirCentury(): void
@@ -410,6 +416,9 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         foreach (['I2', 'I3', 'I4', '905'] as $xref) {
             $people .= "0 @{$xref}@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n";
         }
+
+        $people .= "0 @C1@ INDI\n1 BIRT\n2 DATE " . self::gedcomDate(-400) . "\n"
+            . "0 @D1@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n1 DEAT Y\n";
 
         $tree    = $this->importGedcomTree('child-mortality-living', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
         $repo    = self::repository($tree);
@@ -443,9 +452,9 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * Whoever is neither living nor has a full pair of dates stays out: a death
-     * or a burial without a date, a birth older than the maximum age of the
-     * tree, a birth without a day and a birth in the future.
+     * Whoever has no known outcome stays out: a death or a burial without a
+     * date, a birth older than the maximum age of the tree, and a living person
+     * whose birth names no day or lies in the future.
      */
     #[Test]
     public function peopleWithAnUnknownOutcomeStayOut(): void
@@ -470,6 +479,24 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
+     * A death before the birth is a recording error. It is neither an early
+     * death nor a survival.
+     */
+    #[Test]
+    public function aDeathBeforeTheBirthStaysOut(): void
+    {
+        $tree = $this->importGedcomTree(
+            'child-mortality-reversed',
+            "0 HEAD\n1 CHAR UTF-8\n"
+                . "0 @I1@ INDI\n1 BIRT\n2 DATE 2 MAR 1850\n1 DEAT\n2 DATE 1 MAR 1850\n"
+                . "0 @I2@ INDI\n1 BIRT\n2 DATE 1 MAR 1850\n1 DEAT\n2 DATE 1 MAR 1850\n"
+                . "0 TRLR\n",
+        );
+
+        self::assertSame(1, self::repository($tree)->summary()?->total);
+    }
+
+    /**
      * A day-precise birth range and a birth given in two calendars are stored
      * as two rows. Each living person still counts once, and a range counts with
      * its earliest day, here the one that lies more than five years back.
@@ -491,7 +518,8 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
 
     /**
      * A tree whose children all survived has no peak century. The card must not
-     * call a century without a single child death the darkest one.
+     * call a century without a single child death the darkest one, and such a
+     * century does not hide a later one with a child death.
      *
      * @param bool $hasDeath Whether one more child died early
      */
@@ -504,7 +532,8 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         $people = '';
 
         for ($number = 1; $number <= 5; ++$number) {
-            $people .= "0 @I{$number}@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n";
+            $people .= "0 @I{$number}@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n"
+                . "0 @E{$number}@ INDI\n1 BIRT\n2 DATE 1 MAR 1750\n1 DEAT\n2 DATE 1 MAR 1800\n";
         }
 
         if ($hasDeath) {

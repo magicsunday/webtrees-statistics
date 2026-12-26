@@ -12,7 +12,6 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Repository;
 
 use Fisharebest\Webtrees\Tree;
-use Generator;
 use MagicSunday\Webtrees\Statistic\Model\Metric\ChildMortalitySummary;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\BirthDeathPairsQuery;
@@ -42,8 +41,10 @@ use function round;
  * by the shared definition of {@see LivingIndividuals} and has passed the fifth
  * birthday counts as a survivor, otherwise a century whose people are mostly
  * alive would consist of its early deaths alone. A living child under five is
- * left out, because the outcome is still open. Everybody else needs both dates:
- * a deceased person without a full date of death says nothing about survival.
+ * left out, because the outcome is still open. Everybody else needs both dates,
+ * because a deceased person without a full date of death says nothing about
+ * survival. Only the early deaths therefore count among the births of the last
+ * five years, so the rate of the running century can be too high.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -163,12 +164,12 @@ final class ChildMortalityRepository
 
     /**
      * Count the individuals whose survival to the fifth birthday is known,
-     * overall and per birth century: the valid BIRT + DEAT pairs and the living
-     * individuals who have passed that birthday. The two sets are disjoint,
-     * because a recorded death ends the living status. A pair whose death
-     * julian-day precedes the birth (recording error) or that lacks either
-     * julian-day is left out so it cannot inflate the rate. The tree-wide count includes a person whose birth year converts
-     * to 0, the per-century count skips it because it belongs to no century.
+     * overall and per birth century. A birth needs a day. A death with a day
+     * decides the outcome, a death before the birth is a recording error and is
+     * left out. Without such a death only a living person counts, as a survivor
+     * from the fifth birthday on. The tree-wide count includes a person whose
+     * birth year converts to 0, the per-century count skips it because it belongs
+     * to no century.
      *
      * Every calendar participates: the julian days are calendar-neutral so the
      * under-five span is correct whatever calendar each date was written in, and
@@ -189,10 +190,11 @@ final class ChildMortalityRepository
         // stored rows carry a non-zero day — so the self-join would pair the
         // one child against both birth (and both death) rows. Group by the
         // individual and collapse each anchor onto its lower-bound julian day
-        // so every child contributes a single BIRT/DEAT pair.
-        $rows = BirthDeathPairsQuery::for($this->tree, true)
+        // so every child contributes a single row.
+        $rows = BirthDeathPairsQuery::for($this->tree, true, false)
             ->groupBy('individuals.i_id')
             ->select([
+                'individuals.i_id AS xref',
                 DateAggregate::preferGregorianCalendar('birth', 'birth_type'),
                 DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
                 DateAggregate::preferGregorian('birth', 'd_year', 'birth_year'),
@@ -200,97 +202,58 @@ final class ChildMortalityRepository
             ])
             ->cursor();
 
-        $tally = [
-            'total'     => 0,
-            'died'      => 0,
-            'centuries' => [],
-        ];
+        $todayJulianDay = LivingIndividuals::todayJulianDay();
+        $total          = 0;
+        $died           = 0;
+        $centuries      = [];
 
         foreach ($rows as $row) {
             $birthJd = RowCast::int($row, 'birth_jd');
             $deathJd = RowCast::int($row, 'death_jd');
+            $hasDied = $deathJd > 0;
 
-            if (($birthJd <= 0) || ($deathJd <= 0) || ($deathJd < $birthJd)) {
+            if (!$hasDied && !$this->livingIds->contains(RowCast::string($row, 'xref'))) {
                 continue;
             }
 
-            $tally = self::count($tally, $row, ($deathJd - $birthJd) < self::UNDER_FIVE_THRESHOLD_DAYS);
-        }
+            $days        = ($hasDied ? $deathJd : $todayJulianDay) - $birthJd;
+            $isUnderFive = $days < self::UNDER_FIVE_THRESHOLD_DAYS;
 
-        foreach ($this->livingSurvivors() as $row) {
-            $tally = self::count($tally, $row, false);
-        }
-
-        return $this->tally = $tally;
-    }
-
-    /**
-     * The birth rows of the living individuals who have passed their fifth
-     * birthday. The birth follows the rules of the deceased: it needs a day, and
-     * a day-precise range counts with its lower bound. A birth after today is a
-     * typing error, has a negative age and is left out with the young children.
-     *
-     * @return Generator<int, object>
-     */
-    private function livingSurvivors(): Generator
-    {
-        $todayJulianDay = LivingIndividuals::todayJulianDay();
-
-        $rows = BirthDeathPairsQuery::births($this->tree, true)
-            ->groupBy('individuals.i_id')
-            ->select([
-                'individuals.i_id AS xref',
-                DateAggregate::preferGregorianCalendar('birth', 'birth_type'),
-                DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
-                DateAggregate::preferGregorian('birth', 'd_year', 'birth_year'),
-            ])
-            ->cursor();
-
-        foreach ($rows as $row) {
-            if (!$this->livingIds->contains(RowCast::string($row, 'xref'))) {
+            // A death before the birth is a recording error, a birth after today a
+            // typing error. The outcome of a living child under five is open.
+            if (
+                ($days < 0)
+                || ($isUnderFive && !$hasDied)
+            ) {
                 continue;
             }
 
-            if (($todayJulianDay - RowCast::int($row, 'birth_jd')) < self::UNDER_FIVE_THRESHOLD_DAYS) {
+            ++$total;
+
+            if ($isUnderFive) {
+                ++$died;
+            }
+
+            $birthYear = GregorianDate::year(
+                RowCast::string($row, 'birth_type'),
+                RowCast::int($row, 'birth_year'),
+                $birthJd,
+            );
+
+            if ($birthYear === 0) {
                 continue;
             }
 
-            yield $row;
-        }
-    }
+            $century = CenturyName::fromYear($birthYear);
 
-    /**
-     * Add one individual to the counters of the tree and of its birth century.
-     *
-     * @param array{total: int, died: int, centuries: array<int, array{total: int, died: int}>} $tally       The counters so far
-     * @param object                                                                            $row         The row with the birth of the individual
-     * @param bool                                                                              $isUnderFive Whether the individual died before the fifth birthday
-     *
-     * @return array{total: int, died: int, centuries: array<int, array{total: int, died: int}>} The new counters
-     */
-    private static function count(array $tally, object $row, bool $isUnderFive): array
-    {
-        $died = $isUnderFive ? 1 : 0;
-
-        ++$tally['total'];
-        $tally['died'] += $died;
-
-        $birthYear = GregorianDate::year(
-            RowCast::string($row, 'birth_type'),
-            RowCast::int($row, 'birth_year'),
-            RowCast::int($row, 'birth_jd'),
-        );
-
-        if ($birthYear === 0) {
-            return $tally;
+            $centuries[$century]['total'] = ($centuries[$century]['total'] ?? 0) + 1;
+            $centuries[$century]['died']  = ($centuries[$century]['died'] ?? 0) + ($isUnderFive ? 1 : 0);
         }
 
-        $century = CenturyName::fromYear($birthYear);
-
-        $tally['centuries'][$century] ??= ['total' => 0, 'died' => 0];
-        ++$tally['centuries'][$century]['total'];
-        $tally['centuries'][$century]['died'] += $died;
-
-        return $tally;
+        return $this->tally = [
+            'total'     => $total,
+            'died'      => $died,
+            'centuries' => $centuries,
+        ];
     }
 }
