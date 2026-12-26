@@ -17,10 +17,11 @@ use Fisharebest\Webtrees\I18N;
  * Pure helper for the localised decade labels every per-decade widget renders.
  * Mirrors {@see CenturyName} so the family-tab stacked-bar, the divorce-cohort
  * line, the parenthood trend, and any future per-decade aggregate share one
- * source of truth for the two display forms — the short suffix label used on
- * the X axis ("1900s" / "1900er") and the long-form range label used as the
- * chart-tooltip header ("Period: 1900–1909" / "Zeitraum: 1900–1909"). Year
- * digits go through `(string)` so neither form picks up the locale's thousands
+ * source of truth for the display forms: the short suffix label used on the X
+ * axis ("1900s" / "1900er"), the long-form range label used as the
+ * chart-tooltip header ("Period: 1900–1909" / "Zeitraum: 1900–1909") and the
+ * labels of a running total ("Up to the 1900s" / "Bis zu den 1900er Jahren").
+ * Year digits go through `(string)` so no form picks up the locale's thousands
  * separator (raw `1900`, not "1.900").
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
@@ -55,6 +56,39 @@ final readonly class DecadeName
         }
 
         return I18N::translate('%ss', (string) $decadeStart);
+    }
+
+    /**
+     * Label of a running total that includes the whole decade, "Up to the 1900s".
+     * The text takes the bare year and not the short label of {@see self::for()},
+     * because many languages inflect the decade inside the sentence. A BCE decade
+     * has a text of its own, because the place of the era marker inside the
+     * sentence depends on the language.
+     */
+    public static function upTo(int $decadeStart): string
+    {
+        if ($decadeStart < 0) {
+            // I18N: %s is a year such as 50, the text adds the word or ending for the decade itself.
+            return I18N::translate('Up to the %ss BCE', (string) (-$decadeStart));
+        }
+
+        // I18N: %s is a year such as 1660, the text adds the word or ending for the decade itself.
+        return I18N::translate('Up to the %ss', (string) $decadeStart);
+    }
+
+    /**
+     * Label of a running total over several decades, "Up to the end of the 1900s".
+     * Takes the last decade of the group and follows the rules of {@see self::upTo()}.
+     */
+    public static function upToEndOf(int $decadeStart): string
+    {
+        if ($decadeStart < 0) {
+            // I18N: %s is a year such as 50, the text adds the word or ending for the decade itself.
+            return I18N::translate('Up to the end of the %ss BCE', (string) (-$decadeStart));
+        }
+
+        // I18N: %s is a year such as 1660, the text adds the word or ending for the decade itself.
+        return I18N::translate('Up to the end of the %ss', (string) $decadeStart);
     }
 
     /**

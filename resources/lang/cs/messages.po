@@ -596,7 +596,7 @@ msgstr[0] "%s-letý odstup"
 msgstr[1] "%s-leté odstupy"
 msgstr[2] "%s-letých odstupů"
 
-#: src/Support/Locale/DecadeName.php:54 src/Support/Locale/DecadeName.php:57
+#: src/Support/Locale/DecadeName.php:55 src/Support/Locale/DecadeName.php:58
 #, php-format
 msgid "%ss"
 msgstr "%s. léta"
@@ -2522,7 +2522,7 @@ msgstr "Osoby spojené partnerstvím"
 msgid "People joined by partnership · median life around %s"
 msgstr "Osoby spojené partnerstvím · medián života kolem %s"
 
-#: src/Support/Locale/DecadeName.php:86 src/Support/Locale/DecadeName.php:93
+#: src/Support/Locale/DecadeName.php:120 src/Support/Locale/DecadeName.php:127
 #, php-format
 msgid "Period: %1$s–%2$s"
 msgstr "Období: %1$s–%2$s"
@@ -3047,15 +3047,29 @@ msgstr "Typické rozpětí"
 msgid "Unbroken partner-to-partner line"
 msgstr "Nepřerušená linie partner–partner"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:77
+#. I18N: %s is a year such as 1660, the text adds the word or ending for the decade itself.
+#: src/Support/Locale/DecadeName.php:76
 #, php-format
-msgid "Up to the %s"
-msgstr "Do %s"
+msgid "Up to the %ss"
+msgstr "Do %s. let"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:78
+#. I18N: %s is a year such as 50, the text adds the word or ending for the decade itself.
+#: src/Support/Locale/DecadeName.php:72
 #, php-format
-msgid "Up to the end of the %s"
-msgstr "Do konce %s"
+msgid "Up to the %ss BCE"
+msgstr "Do %s. let př. n. l."
+
+#. I18N: %s is a year such as 1660, the text adds the word or ending for the decade itself.
+#: src/Support/Locale/DecadeName.php:91
+#, php-format
+msgid "Up to the end of the %ss"
+msgstr "Do konce %s. let"
+
+#. I18N: %s is a year such as 50, the text adds the word or ending for the decade itself.
+#: src/Support/Locale/DecadeName.php:87
+#, php-format
+msgid "Up to the end of the %ss BCE"
+msgstr "Do konce %s. let př. n. l."
 
 #: src/Support/Locale/ZodiacLabels.php:54
 msgid "Virgo"

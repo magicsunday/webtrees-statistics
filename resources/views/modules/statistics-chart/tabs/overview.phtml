@@ -74,8 +74,8 @@ $cumulativeBirthsPayload = LineChartPayload::singleSeries(
         $startDecade  = (int) $decade;
         $endDecade    = $startDecade + ($cumulativeBirthsBinSize - 1) * 10;
         $tooltipLabel = ($cumulativeBirthsBinSize === 1)
-            ? I18N::translate('Up to the %s', DecadeName::for($startDecade))
-            : I18N::translate('Up to the end of the %s', DecadeName::for($endDecade));
+            ? DecadeName::upTo($startDecade)
+            : DecadeName::upToEndOf($endDecade);
 
         return [
             'categoryLabel' => DecadeName::for($startDecade),
