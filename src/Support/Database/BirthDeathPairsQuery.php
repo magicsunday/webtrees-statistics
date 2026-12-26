@@ -19,12 +19,13 @@ use Illuminate\Database\Query\JoinClause;
 /**
  * Builder factory for individuals joined to their dated BIRT and DEAT events.
  * Used by every repository that needs a "deceased individual with both anchors"
- * row — child-mortality cohort survival, lifespan by sex × century, etc.
+ * row — child-mortality cohort survival, lifespan by sex × century, etc. A
+ * consumer that needs the birth alone takes the same join from {@see births()}.
  * Centralising the join here keeps jscpd quiet AND means a future date-type
  * widening only has to land in one place.
  *
- * The factory only sets up `from + 2× join + tree filter`; callers add their
- * own `select()` / `where()` / `groupBy()` on top.
+ * The factory only sets up the table, the joins and the tree filter; callers add
+ * their own `select()` / `where()` / `groupBy()` on top.
  *
  * Lives in the Support layer because the helper is consumed by multiple
  * repositories and carries no repository-specific state (it's a query template,
@@ -66,6 +67,30 @@ final readonly class BirthDeathPairsQuery
      */
     public static function for(Tree $tree, bool $requireFullDate = false): Builder
     {
+        return self::births($tree, $requireFullDate)
+            ->join('dates AS death', static function (JoinClause $join) use ($requireFullDate): void {
+                DateJoin::on(
+                    $join,
+                    'death',
+                    'i_file',
+                    'i_id',
+                    'DEAT',
+                    DateJoin::JD_GREATER_THAN_ZERO,
+                    $requireFullDate,
+                );
+            });
+    }
+
+    /**
+     * Build an `individuals` query joined to the dated BIRT rows (`birth`
+     * alias) alone, for a consumer that also counts people without a recorded
+     * death. The rules for the birth are the ones of {@see for()}.
+     *
+     * @param Tree $tree            The tree whose individuals are read
+     * @param bool $requireFullDate Whether the birth needs a day and a month
+     */
+    public static function births(Tree $tree, bool $requireFullDate = false): Builder
+    {
         $birthRepresentative = self::lowerBoundBirth($tree, $requireFullDate);
 
         return TreeScope::table($tree, 'individuals')
@@ -89,17 +114,6 @@ final readonly class BirthDeathPairsQuery
                 // consumer collapses only dates of that one day, through the
                 // Gregorian preference of {@see DateAggregate}.
                 $join->on('birth.d_julianday1', '=', 'birth_rep.min_jd');
-            })
-            ->join('dates AS death', static function (JoinClause $join) use ($requireFullDate): void {
-                DateJoin::on(
-                    $join,
-                    'death',
-                    'i_file',
-                    'i_id',
-                    'DEAT',
-                    DateJoin::JD_GREATER_THAN_ZERO,
-                    $requireFullDate,
-                );
             });
     }
 

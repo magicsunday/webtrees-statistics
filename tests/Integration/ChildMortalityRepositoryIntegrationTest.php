@@ -11,12 +11,21 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use DateTimeImmutable;
 use Fisharebest\Webtrees\DB;
+use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Repository\ChildMortalityRepository;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function array_column;
 use function count;
+use function getdate;
+use function intdiv;
+use function mb_strtoupper;
+use function sprintf;
+use function str_contains;
 
 /**
  * End-to-end test of {@see ChildMortalityRepository} backed by
@@ -27,7 +36,7 @@ use function count;
  *   I6–I10 — 20th century, survived past 5
  *   I11 — 16th century, died < 5 (single child — below cohort
  *          threshold, must be dropped from the per-century view)
- *   I12 — birth only, no death (excluded)
+ *   I12 — birth only, older than the maximum age (excluded)
  *   I13 — death only, no birth (excluded)
  *
  * Expected:
@@ -41,16 +50,15 @@ use function count;
 final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
-     * The tree-wide summary counts every individual whose BIRT and DEAT
-     * julian-days are both > 0 (regardless of recording completeness elsewhere)
-     * and computes the under-5 percentage across all of them, ignoring
-     * per-century cohort suppression.
+     * The tree-wide summary counts every individual whose survival is known
+     * (regardless of recording completeness elsewhere) and computes the under-5
+     * percentage across all of them, ignoring per-century cohort suppression.
      */
     #[Test]
     public function summaryAggregatesAcrossAllValidPairs(): void
     {
         $tree   = $this->importFixtureTree('child-mortality.ged');
-        $result = (new ChildMortalityRepository($tree))->summary();
+        $result = self::repository($tree)->summary();
 
         self::assertNotNull($result);
         self::assertSame(11, $result->total);
@@ -68,7 +76,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     public function perCenturyBreakdownSuppressesTinyCohorts(): void
     {
         $tree   = $this->importFixtureTree('child-mortality.ged');
-        $result = (new ChildMortalityRepository($tree))->byBirthCentury();
+        $result = self::repository($tree)->byBirthCentury();
 
         $centuries = array_column($result, 'century');
         self::assertNotContains(16, $centuries, '16th-century cohort has 1 child — below threshold, must be dropped');
@@ -85,7 +93,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     public function perCenturyRatesCarryNumeratorAndDenominator(): void
     {
         $tree   = $this->importFixtureTree('child-mortality.ged');
-        $result = (new ChildMortalityRepository($tree))->byBirthCentury();
+        $result = self::repository($tree)->byBirthCentury();
 
         $byCentury = [];
 
@@ -139,7 +147,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     public function summaryExcludesYearOnlyAndModifierAffectedBirthDeathPairs(): void
     {
         $tree   = $this->importFixtureTree('child-mortality-edge-cases.ged');
-        $result = (new ChildMortalityRepository($tree))->summary();
+        $result = self::repository($tree)->summary();
 
         self::assertNotNull($result);
         self::assertSame(11, $result->total, '5 (19th control) + 5 (20th control) + 1 (16th singleton); modifier rows excluded');
@@ -170,7 +178,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         $records .= "0 @S1@ INDI\n1 BIRT\n2 DATE 1 MAR 1900\n1 DEAT\n2 DATE 1 MAR 1920\n";
 
         $tree   = $this->importGedcomTree('child-mortality-qualified', "0 HEAD\n1 CHAR UTF-8\n" . $records . "0 TRLR\n");
-        $result = (new ChildMortalityRepository($tree))->summary();
+        $result = self::repository($tree)->summary();
 
         self::assertNotNull($result);
         self::assertSame(7, $result->total);
@@ -192,7 +200,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     public function summaryCollapsesDayPreciseRangedBirthPerIndividual(): void
     {
         $tree   = $this->importFixtureTree('child-mortality-day-range-dedup.ged');
-        $result = (new ChildMortalityRepository($tree))->summary();
+        $result = self::repository($tree)->summary();
 
         self::assertNotNull($result);
         self::assertSame(2, $result->total, 'Two individuals — the ranged birth counts once');
@@ -212,7 +220,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     public function perCenturyBreakdownExcludesModifierAffectedPairsBeforeCohortGate(): void
     {
         $tree   = $this->importFixtureTree('child-mortality-edge-cases.ged');
-        $result = (new ChildMortalityRepository($tree))->byBirthCentury();
+        $result = self::repository($tree)->byBirthCentury();
 
         $byCentury = [];
 
@@ -246,7 +254,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     public function countsTheLastDayBeforeTheFifthBirthdayAsUnderFive(): void
     {
         $tree   = $this->importFixtureTree('child-mortality-boundary.ged');
-        $result = (new ChildMortalityRepository($tree))->summary();
+        $result = self::repository($tree)->summary();
 
         self::assertNotNull($result);
         self::assertSame(2, $result->total);
@@ -269,7 +277,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     public function byBirthCenturyConvertsNonGregorianBirthsToTheirGregorianCentury(): void
     {
         $tree   = $this->importFixtureTree('child-mortality-non-gregorian.ged');
-        $result = (new ChildMortalityRepository($tree))->byBirthCentury();
+        $result = self::repository($tree)->byBirthCentury();
 
         $byCentury = [];
 
@@ -300,7 +308,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     public function byBirthCenturyBucketsAMultiCalendarBirthByItsRepresentativeRow(): void
     {
         $tree   = $this->importFixtureTree('child-mortality-multi-calendar.ged');
-        $result = (new ChildMortalityRepository($tree))->byBirthCentury();
+        $result = self::repository($tree)->byBirthCentury();
 
         $byCentury = [];
 
@@ -324,7 +332,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     public function theTwoCardsReadTheBirthDeathPairsOnlyOnce(): void
     {
         $tree = $this->importFixtureTree('child-mortality.ged');
-        $repo = new ChildMortalityRepository($tree);
+        $repo = self::repository($tree);
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
@@ -339,8 +347,8 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
 
         self::assertGreaterThan(0, $afterSummary);
         self::assertSame($afterSummary, $afterCenturies);
-        self::assertEquals((new ChildMortalityRepository($tree))->summary(), $summary);
-        self::assertSame((new ChildMortalityRepository($tree))->byBirthCentury(), $centuries);
+        self::assertEquals(self::repository($tree)->summary(), $summary);
+        self::assertSame(self::repository($tree)->byBirthCentury(), $centuries);
     }
 
     /**
@@ -360,7 +368,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
 
         $tree = $this->importGedcomTree('dual-calendar-birth', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
 
-        $centuries = array_column((new ChildMortalityRepository($tree))->byBirthCentury(), 'century');
+        $centuries = array_column(self::repository($tree)->byBirthCentury(), 'century');
 
         self::assertSame([20], $centuries);
     }
@@ -383,7 +391,151 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
 
         self::assertSame(
             [19],
-            array_column((new ChildMortalityRepository($tree))->byBirthCentury(), 'century'),
+            array_column(self::repository($tree)->byBirthCentury(), 'century'),
         );
+    }
+
+    /**
+     * Living people aged five or more have survived, so they enter the count of
+     * their century. Without them the running century would consist of its early
+     * deaths alone, here one of one, and fall below the cohort floor.
+     */
+    #[Test]
+    public function livingPeopleAgedFiveOrMoreCountAsSurvivorsOfTheirCentury(): void
+    {
+        $year   = getdate()['year'] - 6;
+        $people = "0 @I1@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n1 DEAT\n2 DATE 2 MAR {$year}\n";
+
+        // One XREF is made of digits only, which PHP stores as an integer key.
+        foreach (['I2', 'I3', 'I4', '905'] as $xref) {
+            $people .= "0 @{$xref}@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n";
+        }
+
+        $tree    = $this->importGedcomTree('child-mortality-living', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
+        $repo    = self::repository($tree);
+        $summary = $repo->summary();
+        $century = intdiv($year - 1, 100) + 1;
+
+        self::assertNotNull($summary);
+        self::assertSame([5, 1, 20.0], [$summary->total, $summary->died, $summary->rate]);
+        self::assertSame(
+            [['century' => $century, 'total' => 5, 'died' => 1, 'rate' => 20.0]],
+            $repo->byBirthCentury(),
+        );
+    }
+
+    /**
+     * A living child reaches the count on the day of the fifth birthday and not
+     * one day earlier, the same day from which a death no longer counts.
+     */
+    #[Test]
+    public function aLivingChildCountsFromTheFifthBirthday(): void
+    {
+        foreach ([1826 => 1, 1825 => null] as $ageInDays => $expected) {
+            $tree = $this->importGedcomTree(
+                'child-mortality-age-' . $ageInDays,
+                "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 BIRT\n2 DATE "
+                    . self::gedcomDate(-$ageInDays) . "\n0 TRLR\n",
+            );
+
+            self::assertSame($expected, self::repository($tree)->summary()?->total);
+        }
+    }
+
+    /**
+     * Whoever is neither living nor has a full pair of dates stays out: a death
+     * or a burial without a date, a birth older than the maximum age of the
+     * tree, a birth without a day and a birth in the future.
+     */
+    #[Test]
+    public function peopleWithAnUnknownOutcomeStayOut(): void
+    {
+        $year    = getdate()['year'];
+        $future  = self::gedcomDate(3000);
+        $adult   = $year - 40;
+        $ancient = $year - 200;
+
+        $tree = $this->importGedcomTree(
+            'child-mortality-unknown',
+            "0 HEAD\n1 CHAR UTF-8\n"
+                . "0 @I1@ INDI\n1 BIRT\n2 DATE 1 MAR {$adult}\n1 DEAT Y\n"
+                . "0 @I2@ INDI\n1 BIRT\n2 DATE 1 MAR {$adult}\n1 BURI\n"
+                . "0 @I3@ INDI\n1 BIRT\n2 DATE 1 MAR {$ancient}\n"
+                . "0 @I4@ INDI\n1 BIRT\n2 DATE {$adult}\n"
+                . "0 @I5@ INDI\n1 BIRT\n2 DATE {$future}\n"
+                . "0 TRLR\n",
+        );
+
+        self::assertNull(self::repository($tree)->summary());
+    }
+
+    /**
+     * A day-precise birth range and a birth given in two calendars are stored
+     * as two rows. Each living person still counts once, and a range counts with
+     * its earliest day, here the one that lies more than five years back.
+     */
+    #[Test]
+    public function aLivingPersonWithTwoBirthRowsCountsOnce(): void
+    {
+        $year = getdate()['year'] - 40;
+        $tree = $this->importGedcomTree(
+            'child-mortality-living-range',
+            "0 HEAD\n1 CHAR UTF-8\n"
+                . "0 @I1@ INDI\n1 BIRT\n2 DATE BET " . self::gedcomDate(-1830) . ' AND ' . self::gedcomDate(-1820) . "\n"
+                . "0 @I2@ INDI\n" . self::eventInBothCalendars('BIRT', $year, true)
+                . "0 TRLR\n",
+        );
+
+        self::assertSame(2, self::repository($tree)->summary()?->total);
+    }
+
+    /**
+     * A tree whose children all survived has no peak century. The card must not
+     * call a century without a single child death the darkest one.
+     *
+     * @param bool $hasDeath Whether one more child died early
+     */
+    #[Test]
+    #[TestWith([false], 'nobody died early')]
+    #[TestWith([true], 'one child died early')]
+    public function thePeakCardNamesACenturyOnlyWithAChildDeath(bool $hasDeath): void
+    {
+        $year   = getdate()['year'] - 40;
+        $people = '';
+
+        for ($number = 1; $number <= 5; ++$number) {
+            $people .= "0 @I{$number}@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n";
+        }
+
+        if ($hasDeath) {
+            $people .= "0 @I6@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n1 DEAT\n2 DATE 2 MAR {$year}\n";
+        }
+
+        $tree = $this->importGedcomTree('child-mortality-peak', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
+
+        self::assertSame(
+            $hasDeath,
+            str_contains($this->renderStatisticTab($tree, 'life-span'), 'the darkest cohort in the tree'),
+        );
+    }
+
+    /**
+     * The repository with a reader of the living individuals of its own.
+     *
+     * @param Tree $tree The tree the statistics are computed for
+     */
+    private static function repository(Tree $tree): ChildMortalityRepository
+    {
+        return new ChildMortalityRepository($tree, new LivingIds($tree));
+    }
+
+    /**
+     * The exact Gregorian GEDCOM date of a day counted from today.
+     *
+     * @param int $offset The number of days after today, negative for the past
+     */
+    private static function gedcomDate(int $offset): string
+    {
+        return mb_strtoupper((new DateTimeImmutable(sprintf('%+d days', $offset)))->format('j M Y'), 'UTF-8');
     }
 }
