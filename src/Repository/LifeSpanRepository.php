@@ -430,7 +430,8 @@ final class LifeSpanRepository
      * being dropped.
      *
      * Cohorts below {@see self::MIN_COHORT_SIZE} samples are skipped — a
-     * five-number summary on a 1-person cohort is noise.
+     * five-number summary on a 1-person cohort is noise. The running century is
+     * left out, see {@see closedCenturyObservations()}.
      *
      * @return list<array{century: int, values: list<int>, n: int}>
      */
@@ -439,7 +440,7 @@ final class LifeSpanRepository
         /** @var array<int, list<int>> $cohorts */
         $cohorts = [];
 
-        foreach ($this->lifespanObservations() as $observation) {
+        foreach ($this->closedCenturyObservations() as $observation) {
             $cohorts[$observation['century']][] = $observation['years'];
         }
 
@@ -831,8 +832,10 @@ final class LifeSpanRepository
      * labels in chronological order, two series (Male / Female). Per-cohort
      * sample counts below {@see MIN_COHORT_SIZE} carry no value, a gap in the
      * line, so a single outlier doesn't dominate the visual. The axis runs from
-     * the first to the last century in which a sex reaches that count. Lifespans are whole
-     * years, and a death before the first birthday counts as zero years.
+     * the first to the last century in which a sex reaches that count, and never
+     * reaches the running one, see {@see closedCenturyObservations()}. Lifespans
+     * are whole years, and a death before the first birthday counts as zero
+     * years.
      */
     public function averageLifespanBySexAndCentury(): LineChartPayload
     {
@@ -842,7 +845,7 @@ final class LifeSpanRepository
         /** @var array<int, array{M: array{sum: int, n: int}, F: array{sum: int, n: int}}> $cohorts */
         $cohorts = [];
 
-        foreach ($this->lifespanObservations() as $observation) {
+        foreach ($this->closedCenturyObservations() as $observation) {
             $sex = $observation['sex'];
 
             if (($sex !== 'M') && ($sex !== 'F')) {
@@ -905,14 +908,14 @@ final class LifeSpanRepository
      * recorded), so every series starts at 100 % and falls monotonically.
      * Centuries below {@see MIN_COHORT_SIZE_SURVIVAL} are dropped entirely — a
      * 20-person cohort already lets one death shift a threshold by 5 percentage
-     * points.
+     * points. The running century is left out, see {@see closedCenturyObservations()}.
      */
     public function survivalFunctionByCentury(): LineChartPayload
     {
         /** @var array<int, array{size: int, ages: list<int>}> $cohorts */
         $cohorts = [];
 
-        foreach ($this->lifespanObservations() as $observation) {
+        foreach ($this->closedCenturyObservations() as $observation) {
             $cohorts[$observation['century']] ??= ['size' => 0, 'ages' => []];
             ++$cohorts[$observation['century']]['size'];
             $cohorts[$observation['century']]['ages'][] = $observation['years'];
@@ -981,7 +984,7 @@ final class LifeSpanRepository
     /**
      * Age-at-death distribution split by sex, faceted by birth century, the
      * payload behind the population-pyramid widget. It reads the same
-     * {@see lifespanObservations()} as the box plot of
+     * {@see closedCenturyObservations()} as the box plot of
      * {@see deathAgeDistributionByCentury()}. The box plot leaves out centuries
      * below {@see MIN_COHORT_SIZE}, this card leaves out people of unknown sex.
      * An infant death belongs in the youngest band.
@@ -1007,7 +1010,7 @@ final class LifeSpanRepository
         /** @var array<int, bool> $seenCenturies */
         $seenCenturies = [];
 
-        foreach ($this->lifespanObservations() as $observation) {
+        foreach ($this->closedCenturyObservations() as $observation) {
             $sex = $observation['sex'];
 
             if (($sex !== 'M') && ($sex !== 'F')) {
@@ -1302,6 +1305,25 @@ final class LifeSpanRepository
         }
 
         return $this->lifespanObservations = $observations;
+    }
+
+    /**
+     * The lifespan observations without the birth century that is still running,
+     * for the cards that compare centuries. Whoever was born in it and has a
+     * recorded death died young, while most of its people are alive and missing
+     * here, so its ages at death say nothing about how old they become. A birth
+     * in a later century is a typing error and is left out as well.
+     *
+     * @return array<int, array{century: int, years: int, sex: string}>
+     */
+    private function closedCenturyObservations(): array
+    {
+        $runningCentury = CenturyName::fromYear(getdate()['year']);
+
+        return array_filter(
+            $this->lifespanObservations(),
+            static fn (array $observation): bool => $observation['century'] < $runningCentury,
+        );
     }
 
     /**

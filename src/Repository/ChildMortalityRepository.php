@@ -16,6 +16,8 @@ use MagicSunday\Webtrees\Statistic\Model\Metric\ChildMortalitySummary;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GregorianDate;
 use MagicSunday\Webtrees\Statistic\Support\Database\BirthDeathPairsQuery;
 use MagicSunday\Webtrees\Statistic\Support\Database\DateAggregate;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
+use MagicSunday\Webtrees\Statistic\Support\Database\LivingIndividuals;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 
@@ -23,21 +25,30 @@ use function ksort;
 use function round;
 
 /**
- * Child-mortality metrics for the LifeSpan tab — pairs every individual's BIRT
- * and DEAT julian-day, computes the WHO/UN under-5-mortality rate per cohort,
- * and produces both a tree-wide summary and a per-birth-century breakdown.
+ * Child-mortality metrics for the LifeSpan tab. Decides for every individual
+ * with a full birth date whether the fifth birthday was reached, computes the
+ * WHO/UN under-5-mortality rate per cohort, and produces both a tree-wide
+ * summary and a per-birth-century breakdown.
  *
- * The rate is a LOWER BOUND, not a true mortality rate: genealogical sources
+ * The rate is no true mortality rate and no bound for it. Genealogical sources
  * systematically under-record children who died young and left no descendants,
- * so the per-century trend reflects documentation density at least as much as
- * real mortality — it can stay flat or even rise into better-documented
- * centuries where historical mortality actually fell. Do not encode an expected
- * historical range here; the user-facing copy frames this caveat explicitly.
+ * which can make it too low. A deceased person who reached the fifth birthday is
+ * left out when the record does not name the day of the death, which can make it
+ * too high. The per-century trend therefore reflects documentation density at
+ * least as much as real mortality. It can stay flat or even rise into
+ * better-documented centuries where historical mortality actually fell. Do not
+ * encode an expected historical range here, the user-facing copy frames this
+ * caveat explicitly.
  *
- * Individuals with only BIRT or only DEAT are silently excluded — we can't
- * determine survival without both anchors, and including BIRT-only individuals
- * would skew the rate toward zero (default "no death recorded" gets misread as
- * "survived").
+ * A death is asked for only where it decides the outcome. A person who is living
+ * by the shared definition of {@see LivingIndividuals} and has passed the fifth
+ * birthday counts as a survivor, otherwise a century whose people are mostly
+ * alive would consist of its early deaths alone. A living child under five is
+ * left out, because the outcome is still open. Everybody else needs both dates,
+ * because the day of the death decides the outcome. Only the early deaths
+ * therefore count among the births of the last five years, which can make the
+ * tree-wide rate and the one of the running century too high. A death before the
+ * birth is a recording error, and the person is left out.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -47,11 +58,11 @@ final class ChildMortalityRepository
 {
     /**
      * WHO/UN standard "under-5 mortality" threshold expressed in julian days.
-     * Five calendar years span 1826 days (5 × 365.25, rounded down), so a death
-     * strictly before day 1826 falls before the fifth birthday. A flat 5 × 365 =
-     * 1825 would wrongly exclude a child who died on the last day of their fifth
-     * year. Comparable across historical periods because the cut-off is age-based
-     * rather than date-based.
+     * The day stands for the fifth birthday (5 × 365.25, rounded down). The real
+     * birthday can lie a day earlier or later, depending on the leap days in
+     * between. A death before that day counts as under-5 mortality, and a living
+     * person counts as a survivor from it on. Comparable across historical periods
+     * because the cut-off is age-based rather than date-based.
      */
     private const int UNDER_FIVE_THRESHOLD_DAYS = 1826;
 
@@ -73,17 +84,19 @@ final class ChildMortalityRepository
     private ?array $tally = null;
 
     /**
-     * @param Tree $tree The tree the statistics are computed for
+     * @param Tree      $tree      The tree the statistics are computed for
+     * @param LivingIds $livingIds The living individuals of the tree, read once per request
      */
     public function __construct(
         private readonly Tree $tree,
+        private readonly LivingIds $livingIds,
     ) {
     }
 
     /**
-     * Tree-wide child-mortality summary: count of individuals with both BIRT +
-     * DEAT dates, count of those who died before age 5, and the resulting
-     * percentage. Returns `null` if no such pair exists in the tree.
+     * Tree-wide child-mortality summary: how many individuals count by the rule
+     * of the class description, how many of them died before age 5, and the
+     * resulting percentage. Returns `null` when nobody counts.
      */
     public function summary(): ?ChildMortalitySummary
     {
@@ -98,7 +111,7 @@ final class ChildMortalityRepository
      * formatting to the consumer.
      *
      * Centuries with fewer than {@see self::MIN_COHORT_SIZE} children are
-     * dropped to keep the line from spiking on a single unlucky family; below
+     * dropped to keep the line from spiking on a single unlucky family. Below
      * that sample size the percentage is statistically meaningless and visually
      * misleading.
      *
@@ -135,8 +148,8 @@ final class ChildMortalityRepository
     }
 
     /**
-     * Build the summary of a count of valid pairs and a count of those that
-     * died before the fifth birthday. Returns null when no valid pair exists so
+     * Build the summary of a count of individuals and a count of those that
+     * died before the fifth birthday. Returns null when nobody was counted so
      * the view can render a "no data" placeholder rather than a misleading
      * "0 %".
      */
@@ -154,18 +167,16 @@ final class ChildMortalityRepository
     }
 
     /**
-     * Count the valid BIRT + DEAT pairs of the tree in one pass, overall and per
-     * birth century. A pair whose death julian-day precedes the birth (recording
-     * error) or that lacks either julian-day is left out so it cannot inflate
-     * the rate. The tree-wide count includes a pair whose birth year converts to
-     * 0, the per-century count skips it because it belongs to no century.
+     * Count the individuals by the rule of the class description, overall and
+     * per birth century. The tree-wide count includes a person whose birth year
+     * converts to 0, the per-century count skips it because it belongs to no
+     * century.
      *
-     * Every calendar participates: the julian days are calendar-neutral so the
+     * Every calendar participates. The julian days are calendar-neutral so the
      * under-five span is correct whatever calendar each date was written in, and
      * the birth year is converted to its Gregorian value via {@see GregorianDate}
      * so a non-Gregorian birth lands in the cohort century it actually belongs
-     * to. A `GROUP BY` on the individual collapses the two-row encoding of a
-     * day-precise range so the cohort counts each child once.
+     * to.
      *
      * @return array{total: int, died: int, centuries: array<int, array{total: int, died: int}>}
      */
@@ -175,14 +186,13 @@ final class ChildMortalityRepository
             return $this->tally;
         }
 
-        // A day-precise `BET`/`FROM` range survives the full-date filter — both
-        // stored rows carry a non-zero day — so the self-join would pair the
-        // one child against both birth (and both death) rows. Group by the
-        // individual and collapse each anchor onto its lower-bound julian day
-        // so every child contributes a single BIRT/DEAT pair.
-        $rows = BirthDeathPairsQuery::for($this->tree, true)
+        // A person can have several rows here. A day-precise range of the death
+        // is stored as two, and so is a birth given in two calendars. Group by
+        // the individual, so that everybody counts once.
+        $rows = BirthDeathPairsQuery::for($this->tree, requireFullDate: true, requireDeath: false)
             ->groupBy('individuals.i_id')
             ->select([
+                'individuals.i_id AS xref',
                 DateAggregate::preferGregorianCalendar('birth', 'birth_type'),
                 DateAggregate::min('birth', 'd_julianday1', 'birth_jd'),
                 DateAggregate::preferGregorian('birth', 'd_year', 'birth_year'),
@@ -190,19 +200,34 @@ final class ChildMortalityRepository
             ])
             ->cursor();
 
-        $total     = 0;
-        $died      = 0;
-        $centuries = [];
+        $todayJulianDay = LivingIndividuals::todayJulianDay();
+        $total          = 0;
+        $died           = 0;
+        $centuries      = [];
 
         foreach ($rows as $row) {
             $birthJd = RowCast::int($row, 'birth_jd');
             $deathJd = RowCast::int($row, 'death_jd');
+            $hasDied = $deathJd > 0;
 
-            if (($birthJd <= 0) || ($deathJd <= 0) || ($deathJd < $birthJd)) {
+            if (
+                !$hasDied
+                && !$this->livingIds->contains(RowCast::string($row, 'xref'))
+            ) {
                 continue;
             }
 
-            $isUnderFive = ($deathJd - $birthJd) < self::UNDER_FIVE_THRESHOLD_DAYS;
+            $days        = ($hasDied ? $deathJd : $todayJulianDay) - $birthJd;
+            $isUnderFive = $days < self::UNDER_FIVE_THRESHOLD_DAYS;
+
+            // A death before the birth is a recording error, a birth after today a
+            // typing error. The outcome of a living child under five is open.
+            if (
+                ($days < 0)
+                || ($isUnderFive && !$hasDied)
+            ) {
+                continue;
+            }
 
             ++$total;
 

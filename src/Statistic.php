@@ -660,9 +660,9 @@ final readonly class Statistic
     }
 
     /**
-     * Tree-wide under-5 child mortality summary: count of individuals with both
-     * BIRT + DEAT julian-days, count that died before age five, and the
-     * percentage. Null when no BIRT+DEAT pair exists.
+     * Tree-wide under-5 child mortality summary: how many individuals count by
+     * the rule of {@see ChildMortalityRepository}, how many of them died before
+     * age five, and the percentage. Null when nobody counts.
      */
     public function getChildMortalitySummary(): ?ChildMortalitySummary
     {

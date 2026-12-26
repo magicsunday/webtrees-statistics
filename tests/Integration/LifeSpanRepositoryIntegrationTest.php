@@ -26,12 +26,15 @@ use MagicSunday\Webtrees\Statistic\Support\Locale\CenturyName;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
 use function array_fill;
 use function array_keys;
 use function array_map;
 use function array_sum;
 use function count;
+use function getdate;
 use function implode;
+use function intdiv;
 use function range;
 use function restore_error_handler;
 use function set_error_handler;
@@ -1495,6 +1498,39 @@ final class LifeSpanRepositoryIntegrationTest extends AbstractIntegrationTestCas
         PayloadNarrowing::assertValueAt(0.0, $recent->values, 5, 'Only the 30 recorded deaths enter the recent denominator.');
         self::assertSame(['19th cent.', '20th cent.'], $mean->categories);
         self::assertSame([75.0, 20.0], $male->values);
+    }
+
+    /**
+     * The cards that compare birth centuries leave out the century that is still
+     * running, whose recorded deaths are early ones only, although its cohort
+     * reaches every floor. The year before its first one belongs to the century
+     * before it, and a birth in a later century is a typing error. The histogram
+     * across all centuries keeps everybody.
+     */
+    #[Test]
+    public function theCenturyCardsLeaveOutTheRunningCentury(): void
+    {
+        $firstYear = (intdiv(getdate()['year'] - 1, 100) * 100) + 1;
+        $records   = '';
+        $person    = 0;
+
+        foreach ([$firstYear - 1, $firstYear, $firstYear + 100] as $year) {
+            for ($index = 0; $index < 30; ++$index, ++$person) {
+                $sex = ($index % 2) === 0 ? 'M' : 'F';
+                $records .= "0 @I{$person}@ INDI\n1 SEX {$sex}\n1 BIRT\n2 DATE 1 JAN {$year}\n1 DEAT\n2 DATE 1 JAN {$year}\n";
+            }
+        }
+
+        $tree       = $this->importGedcomTree('running-century', "0 HEAD\n1 CHAR UTF-8\n" . $records . "0 TRLR\n");
+        $repository = self::lifeSpanRepository($tree);
+        $closed     = intdiv($firstYear - 1, 100);
+        $label      = CenturyName::compactLabel($closed);
+
+        self::assertSame([$closed], array_column($repository->deathAgeDistributionByCentury(), 'century'));
+        self::assertSame([$label], $repository->averageLifespanBySexAndCentury()->categories);
+        self::assertSame([$label], array_column($repository->survivalFunctionByCentury()->series, 'name'));
+        self::assertSame([$label], $repository->deathsByCenturyAgeBandSex()->groups);
+        self::assertSame(90, array_sum($repository->ageAtDeathDistribution()));
     }
 
     /**
