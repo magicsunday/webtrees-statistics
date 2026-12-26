@@ -22,7 +22,7 @@ use Illuminate\Database\Query\JoinClause;
  * their own per-query filter (sex, birth-date join). Consolidating the FAMC
  * link join into one helper keeps the column convention and condition order
  * consistent across every consumer; the child-side filter stays at each call
- * site because it varies (a sex equality, a sex `whereIn`, a date join).
+ * site because it varies (a sex equality, a date join).
  *
  * The aliases are fixed by convention: every consumer drives the query off
  * `families` aliased `fam` and joins `link AS famc`, then reads the child

@@ -311,7 +311,7 @@ final readonly class Statistic
     }
 
     /**
-     * Families whose recorded children are heavily skewed toward one sex.
+     * Families whose visible children are heavily skewed toward one sex.
      *
      * @param int   $minChildren   Minimum number of sexed children a family must have
      * @param float $skewThreshold Minimum share (0..1) the dominant sex must reach
@@ -1031,8 +1031,8 @@ final readonly class Statistic
     }
 
     /**
-     * Top-N largest families by child count, each carrying the family XREF,
-     * display label and child count.
+     * The families with the most children that the viewer may see. Each row carries
+     * the family XREF, display label and child count.
      *
      * @param int $limit Maximum number of rows.
      *
@@ -1044,9 +1044,8 @@ final readonly class Statistic
     }
 
     /**
-     * Top-N families by number of grandchildren (children of the family's own
-     * children), matching webtrees core's `topTenGrandFamily`. Each row carries
-     * the family XREF, display label and grandchild count.
+     * The families with the most grandchildren that the viewer may see. Each row
+     * carries the family XREF, display label and grandchild count.
      *
      * @param int $limit Maximum number of rows.
      *

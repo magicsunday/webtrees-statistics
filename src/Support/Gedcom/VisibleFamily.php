@@ -246,6 +246,27 @@ final readonly class VisibleFamily
     }
 
     /**
+     * One spouse of a visible family, or null when the family names none or the
+     * viewer may not see the person or the link to the person.
+     *
+     * @param Family $family The family
+     * @param string $tag    `HUSB` or `WIFE`
+     *
+     * @return Individual|null The person
+     */
+    public static function spouse(Family $family, string $tag): ?Individual
+    {
+        $spouse = ($tag === 'HUSB') ? $family->husband() : $family->wife();
+
+        // The host hands out a hidden person of a visible family as well.
+        return ($spouse instanceof Individual)
+            && $spouse->canShow()
+            && self::showsSpouse($family, $tag, $spouse->xref())
+                ? $spouse
+                : null;
+    }
+
+    /**
      * Whether the viewer may see a person as a child of a family. Neither the child
      * link of the family nor the family link of the person is restricted, and the
      * viewer may see at least one statement that names the relation. An adoption or
@@ -302,6 +323,40 @@ final readonly class VisibleFamily
         }
 
         return $children;
+    }
+
+    /**
+     * The families that a person belongs to as a spouse, as far as the viewer may
+     * see the person, the family and the link between them.
+     *
+     * @param Tree   $tree        The tree the person belongs to
+     * @param string $xref        The XREF of the person
+     * @param bool   $withRemoved Whether a family counts whose link awaits deletion,
+     *                            as webtrees lists it
+     *
+     * @return list<Family> The families
+     */
+    public static function ofSpouse(
+        Tree $tree,
+        string $xref,
+        bool $withRemoved = false,
+    ): array {
+        $families = [];
+
+        foreach (Registry::individualFactory()->make($xref, $tree)?->facts(['FAMS'], ignore_deleted: !$withRemoved) ?? [] as $fact) {
+            $family = $fact->target();
+
+            if (
+                ($family instanceof Family)
+                && $family->canShow()
+                && self::showsLink($family, 'HUSB', $xref)
+                && self::showsLink($family, 'WIFE', $xref)
+            ) {
+                $families[$family->xref()] = $family;
+            }
+        }
+
+        return array_values($families);
     }
 
     /**

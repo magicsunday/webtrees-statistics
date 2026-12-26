@@ -33,10 +33,9 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\CalendarSpan;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RecordName;
-use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleRanking;
 
-use function array_chunk;
 use function array_column;
 use function array_fill_keys;
 use function array_reverse;
@@ -465,79 +464,27 @@ final class MarriageRepository
             ->havingRaw('COUNT(*) > 1')
             ->orderByRaw('COUNT(*) DESC')
             ->orderBy('l_from')
-            ->select(['l_from AS xref', new Expression('COUNT(*) AS marriage_count')])
-            ->get()
-            ->all();
+            ->select(['l_from AS xref', new Expression('COUNT(*) AS most')])
+            ->get();
 
-        $holder = null;
-        $most   = 1;
+        $best = VisibleRanking::top(
+            $this->tree,
+            $rows,
+            1,
+            function (string $xref): ?int {
+                $families = count(VisibleFamily::ofSpouse($this->tree, $xref));
 
-        foreach (array_chunk($rows, VisibleFamily::CHUNK_SIZE) as $chunk) {
-            [$holder, $most] = VisibleFamily::withinScope(
-                $this->tree,
-                function () use ($chunk, $holder, $most): array {
-                    foreach ($chunk as $row) {
-                        $links = RowCast::int($row, 'marriage_count');
-                        $xref  = RowCast::string($row, 'xref');
+                return ($families > 1) ? $families : null;
+            },
+        )[0] ?? null;
 
-                        if ($links < $most) {
-                            break;
-                        }
-
-                        $winsTie = ($holder !== null) && (strcmp($xref, $holder) < 0);
-
-                        if (($links === $most) && !$winsTie) {
-                            continue;
-                        }
-
-                        $count = $this->visibleFamilyCount($xref);
-
-                        if (($count > $most) || (($count === $most) && $winsTie)) {
-                            $holder = $xref;
-                            $most   = $count;
-                        }
-                    }
-
-                    return [$holder, $most];
-                },
-            );
-        }
-
-        $individual = $holder === null
+        $individual = ($best === null)
             ? null
-            : Registry::individualFactory()->make($holder, $this->tree);
+            : Registry::individualFactory()->make($best['xref'], $this->tree);
 
-        return $individual instanceof Individual
-            ? new IndividualCountRecord(individual: $individual, count: $most)
+        return (($best !== null) && ($individual instanceof Individual))
+            ? new IndividualCountRecord(individual: $individual, count: $best['count'])
             : null;
-    }
-
-    /**
-     * The number of families that a person belongs to as a spouse, as far as the
-     * viewer may see the person, the family and the link between them.
-     *
-     * @param string $xref The XREF of the person
-     *
-     * @return int The number of families
-     */
-    private function visibleFamilyCount(string $xref): int
-    {
-        $families = [];
-
-        foreach (Registry::individualFactory()->make($xref, $this->tree)?->facts(['FAMS'], ignore_deleted: true) ?? [] as $fact) {
-            $family = $fact->target();
-
-            if (
-                ($family instanceof Family)
-                && $family->canShow()
-                && VisibleFamily::showsLink($family, 'HUSB', $xref)
-                && VisibleFamily::showsLink($family, 'WIFE', $xref)
-            ) {
-                $families[$family->xref()] = true;
-            }
-        }
-
-        return count($families);
     }
 
     /**

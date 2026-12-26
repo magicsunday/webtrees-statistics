@@ -12,7 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Model\Family;
 
 /**
- * One family whose recorded children are heavily skewed toward one sex. Carries
+ * One family whose visible children are heavily skewed toward one sex. Carries
  * the family XREF so two families that share a display label stay distinct, the
  * resolved display label, and the son / daughter counts the view renders as the
  * two-segment bar.
@@ -26,8 +26,8 @@ final readonly class SexRatioAnomaly
     /**
      * @param string $familyXref The family's XREF, kept so equal labels stay distinct
      * @param string $label      The human-readable display label (the couple's names)
-     * @param int    $sons       Number of sons recorded in the family
-     * @param int    $daughters  Number of daughters recorded in the family
+     * @param int    $sons       Number of sons that the card counts for the viewer
+     * @param int    $daughters  Number of daughters that the card counts for the viewer
      */
     public function __construct(
         public string $familyXref,

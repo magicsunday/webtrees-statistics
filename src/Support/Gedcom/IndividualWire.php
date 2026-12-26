@@ -13,6 +13,8 @@ namespace MagicSunday\Webtrees\Statistic\Support\Gedcom;
 
 use Fisharebest\Webtrees\Individual;
 
+use function preg_match;
+
 /**
  * Flattens a webtrees {@see Individual} to the JSON-encodable `{xref, label,
  * sex, birth, death, url}` wire row a JS/JSON consumer can drive without an
@@ -22,7 +24,7 @@ use Fisharebest\Webtrees\Individual;
  * here once.
  *
  * Privacy: the label is the record's own `fullName()` (markup stripped,
- * entities decoded), so a non-visible person already reads as "Private" without
+ * entities decoded), so a person whose name the viewer may not read is "Private" without
  * any caller-side gate. The DERIVED facts are NOT privatised by `fullName()`,
  * though. `sex()` reads the unprivatised record and `url()` is an xref deep-link, so a
  * `!canShow()` (typically living) person keeps a positionally-identifiable node in a
@@ -86,23 +88,24 @@ final readonly class IndividualWire
     }
 
     /**
-     * The sex stored in the viewer-visible SEX fact, or the unknown value when
-     * that fact is withheld (an explicit `RESN` on the fact, or a tree or
-     * individual default restriction) or carries no recognised value. Unlike
-     * `Individual::sex()`, which reads the unprivatised record, this goes
-     * through `Individual::facts()` and so honors the fact-level privacy.
+     * The sex as `Individual::sex()` reads it, taken from the SEX facts the viewer
+     * may see. The first one that starts with a known letter counts, so a spelled
+     * out value such as "Male" does as well. A withheld fact (an explicit `RESN` on
+     * the fact, or a tree or individual default restriction) does not count, unlike
+     * in `Individual::sex()`, which reads the unprivatised record.
      *
      * @param Individual $individual The visible person whose sex is read
      *
      * @return string One of `M`, `F`, `X` or `U`
      */
-    private static function visibleSex(Individual $individual): string
+    public static function visibleSex(Individual $individual): string
     {
-        $value = $individual->facts(['SEX'])->first()?->value();
+        foreach ($individual->facts(['SEX']) as $fact) {
+            if (preg_match('/^1 SEX ([MFX])/', $fact->gedcom(), $match) === 1) {
+                return $match[1];
+            }
+        }
 
-        return match ($value) {
-            'M', 'F', 'X' => $value,
-            default       => 'U',
-        };
+        return 'U';
     }
 }

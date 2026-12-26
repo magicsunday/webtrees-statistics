@@ -22,6 +22,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
+use MagicSunday\Webtrees\Statistic\Enum\Sex;
 use MagicSunday\Webtrees\Statistic\Model\Family\VisibleChildren;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\EndedMarriage;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\VisibleCouple;
@@ -33,6 +34,7 @@ use MagicSunday\Webtrees\Statistic\Support\Database\EventDateSet;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use MagicSunday\Webtrees\Statistic\Support\Database\TreeScope;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\EarliestFact;
+use MagicSunday\Webtrees\Statistic\Support\Gedcom\IndividualWire;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 
@@ -50,9 +52,8 @@ use function strval;
 use const PHP_INT_MIN;
 
 /**
- * Reads the families that the viewer may see once per request and hands their
- * dates to {@see MarriageRepository} and {@see DivorceRepository} and their
- * children to {@see ChildrenRepository}. The host
+ * Reads the families that the viewer may see once per request and hands out their
+ * dates and their children. The host
  * resolves a family together with its members, so a second walk over the families
  * of a large tree would cost as much as the first one.
  *
@@ -243,8 +244,8 @@ final class VisibleMarriageRepository
         $awaitsDeletion = $family->isPendingDeletion();
         $weddings       = $family->facts(['MARR'], ignore_deleted: !$awaitsDeletion);
         $divorces       = $family->facts(['DIV'], ignore_deleted: !$awaitsDeletion);
-        $husband        = $this->visibleSpouse($family, 'HUSB', $family->husband());
-        $wife           = $this->visibleSpouse($family, 'WIFE', $family->wife());
+        $husband        = VisibleFamily::spouse($family, 'HUSB');
+        $wife           = VisibleFamily::spouse($family, 'WIFE');
 
         return new VisibleCouple(
             $this->partner($husband),
@@ -289,7 +290,7 @@ final class VisibleMarriageRepository
      * @param Family         $family  The family
      * @param EventDate|null $wedding The earliest visible wedding of the family
      *
-     * @return VisibleChildren The number and the births of the children
+     * @return VisibleChildren The number, the births and the sexes of the children
      */
     private function visibleChildren(
         Family $family,
@@ -298,6 +299,7 @@ final class VisibleMarriageRepository
         $children = VisibleFamily::children($family);
         $dated    = [];
         $births   = [];
+        $sexes    = [];
 
         foreach ($children as $child) {
             if (!$child instanceof Individual) {
@@ -313,10 +315,13 @@ final class VisibleMarriageRepository
 
             $dated[] = $withMonth;
 
-            if (
-                ($birth instanceof EventDate)
-                && !NonBirthLinks::excludes($child, $family)
-            ) {
+            if (NonBirthLinks::excludes($child, $family)) {
+                continue;
+            }
+
+            $sexes[] = IndividualWire::visibleSex($child);
+
+            if ($birth instanceof EventDate) {
                 $births[] = $birth;
             }
         }
@@ -331,30 +336,9 @@ final class VisibleMarriageRepository
             $wedding,
             $this->firstDate($family, (new Collection($dated))->flatten(1)),
             $births,
+            count(array_keys($sexes, Sex::Male->value, true)),
+            count(array_keys($sexes, Sex::Female->value, true)),
         );
-    }
-
-    /**
-     * One spouse of a visible family, or null when the family names none or the
-     * viewer may not see the person or the link to the person.
-     *
-     * @param Family          $family The family
-     * @param string          $tag    `HUSB` or `WIFE`
-     * @param Individual|null $spouse The person whom the host names on that side
-     *
-     * @return Individual|null The person
-     */
-    private function visibleSpouse(
-        Family $family,
-        string $tag,
-        ?Individual $spouse,
-    ): ?Individual {
-        // The host hands out a hidden person of a visible family as well.
-        return ($spouse instanceof Individual)
-            && $spouse->canShow()
-            && VisibleFamily::showsSpouse($family, $tag, $spouse->xref())
-                ? $spouse
-                : null;
     }
 
     /**

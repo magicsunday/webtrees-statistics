@@ -11,16 +11,20 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
+use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Factories\CacheFactory;
+use Fisharebest\Webtrees\Registry;
 use MagicSunday\Webtrees\Statistic\Enum\MaritalBucket;
 use MagicSunday\Webtrees\Statistic\Model\Family\SexRatioAnomaly;
 use MagicSunday\Webtrees\Statistic\Model\Family\SiblingDeathCluster;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
 use function array_fill;
 use function array_map;
-use function implode;
 use function range;
+use function str_replace;
 
 /**
  * End-to-end test of the marital-status classifier against a curated GEDCOM
@@ -209,17 +213,8 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Ranked extremes follow the project's raw-rank convention: a family is
-     * ranked from its raw counts and shown with a name-privatised label — not
-     * dropped — exactly like the sibling "largest families" card.
-     * `sex-ratio-living.ged` has one living family (six living sons, no
-     * daughters, surname "Living") that clears the gates. To the importing admin
-     * the label is the real couple name.
-     *
-     * (The visitor side is a separate test: Family::fullName() memoises its
-     * rendered string on the cached record, so resolving once as admin would
-     * leak the real name into a later same-process visitor resolution — the two
-     * privacy universes must each start from a fresh import.)
+     * The administrator sees the family of the living children with the name of the
+     * couple.
      */
     #[Test]
     public function getSexRatioAnomaliesShowsTheRealLabelToTheAdmin(): void
@@ -232,30 +227,199 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
         self::assertSame('F1', $result[0]->familyXref);
         self::assertSame(6, $result[0]->sons);
         self::assertSame(0, $result[0]->daughters);
-        self::assertStringContainsString('Living', $result[0]->label, 'admin sees the real surname');
+        self::assertSame('Father Living + Mother Living', $result[0]->label);
     }
 
     /**
-     * Same fixture, anonymous visitor with live people hidden: the family is
-     * still ranked and shown with its raw 6/0 split, but the label is privatised
-     * (the real surname absent) — NOT dropped. Resolved fresh as the visitor so
-     * no admin-computed `fullName()` is cached. Resolving only the Top-N keeps
-     * this off the N+1 path (GH-186).
+     * A family that the visitor may not see leaves the card.
      */
     #[Test]
-    public function getSexRatioAnomaliesShowsAHiddenFamilyWithAPrivatisedLabel(): void
+    public function getSexRatioAnomaliesLeavesOutAHiddenFamily(): void
     {
         $tree = $this->importFixtureTree('sex-ratio-living.ged');
         $this->actAsVisitorWithLivingHidden($tree);
 
-        $result = self::familyRepository($tree)->getSexRatioAnomalies();
+        self::assertSame([], self::familyRepository($tree)->getSexRatioAnomalies());
+    }
 
-        self::assertCount(1, $result, 'the family is ranked + shown, not dropped');
-        self::assertSame('F1', $result[0]->familyXref);
-        self::assertSame(6, $result[0]->sons, 'raw split preserved');
-        self::assertSame(0, $result[0]->daughters);
-        self::assertNotSame('', $result[0]->label, 'a privatised placeholder label is still rendered');
-        self::assertStringNotContainsString('Living', $result[0]->label, 'the real surname is privatised for the visitor');
+    /**
+     * A hidden child changes the ratio in both directions. Without its sixth son
+     * `F1` is too small for the card, and without its two sons `F2` has daughters
+     * only.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesCountsTheVisibleChildrenOnly(): void
+    {
+        $hidden = "1 RESN confidential\n";
+        $gedcom = self::ratioGedcom([
+            'F1' => [...array_fill(0, 5, ['M', '']), ['M', $hidden]],
+            'F2' => [...array_fill(0, 6, ['F', '']), ...array_fill(0, 2, ['M', $hidden])],
+        ]);
+
+        // Without a rule of its own a family with a hidden member is hidden as well.
+        $tree = $this->importGedcomTree('hidden-ratio', str_replace("@ FAM\n", "@ FAM\n1 RESN none\n", $gedcom));
+        $tree->setPreference('SHOW_PRIVATE_RELATIONSHIPS', '0');
+
+        self::assertSame([['F1', 6, 0]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+
+        Auth::logout();
+
+        self::assertSame([['F2', 0, 6]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+    }
+
+    /**
+     * A family whose dominant sex has exactly the required share is in the list.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesIncludesTheThreshold(): void
+    {
+        $gedcom = self::ratioGedcom([
+            'F1' => [...array_fill(0, 8, ['M', '']), ...array_fill(0, 2, ['F', ''])],
+        ]);
+
+        $tree = $this->importGedcomTree('sex-ratio-threshold', $gedcom);
+
+        self::assertSame([['F1', 8, 2]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies(6, 0.8)));
+    }
+
+    /**
+     * A child whose recorded sex the viewer may not see counts for neither sex, so
+     * the family of the visitor is too small for the card.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesLeavesOutAHiddenSex(): void
+    {
+        $gedcom = self::ratioGedcom([
+            'F1' => [...array_fill(0, 5, ['M', '']), ["M\n2 RESN confidential", '']],
+        ]);
+
+        $tree = $this->importGedcomTree('hidden-sex-ratio', $gedcom);
+
+        self::assertSame([['F1', 6, 0]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+
+        Auth::logout();
+
+        self::assertSame([], self::familyRepository($tree)->getSexRatioAnomalies());
+        self::assertSame(
+            [['F1', 5, 0]],
+            $this->triples(self::familyRepository($tree)->getSexRatioAnomalies(5)),
+            'the family and the other children stay visible',
+        );
+    }
+
+    /**
+     * A child counts with the sex that webtrees shows for it.
+     *
+     * @param string $sex The value of the SEX line, with further lines of the child
+     */
+    #[Test]
+    #[DataProvider('sexesThatWebtreesReadsAsMale')]
+    public function getSexRatioAnomaliesReadsTheSexAsWebtreesDoes(string $sex): void
+    {
+        $tree = $this->importGedcomTree(
+            'read-sex-ratio',
+            self::ratioGedcom(['F1' => [...array_fill(0, 5, ['M', '']), [$sex, '']]]),
+        );
+
+        self::assertSame([['F1', 6, 0]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function sexesThatWebtreesReadsAsMale(): iterable
+    {
+        yield 'a spelled out value' => ['Male'];
+        yield 'a known value after an unknown one' => ["U\n1 SEX M"];
+    }
+
+    /**
+     * A child of unknown sex counts for an editor with the sex that a change
+     * awaiting approval gives it.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesCountsAPendingSexForAnEditor(): void
+    {
+        $tree = $this->importGedcomTree(
+            'pending-sex-ratio',
+            self::ratioGedcom(['F1' => [...array_fill(0, 5, ['M', '']), ['U', '']]]),
+        );
+
+        self::assertSame([], self::familyRepository($tree)->getSexRatioAnomalies());
+
+        $this->loginAsEditor($tree);
+
+        $child = "0 @I6@ INDI\n1 NAME Child /Ratio/\n1 SEX U\n1 DEAT Y\n1 FAMC @F1@";
+        $this->addPendingChange($tree, 'I6', $child, str_replace('SEX U', 'SEX M', $child));
+        Registry::cache(new CacheFactory());
+
+        self::assertSame([['F1', 6, 0]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+    }
+
+    /**
+     * A sex that an editor replaced still counts until the change is approved, as
+     * webtrees shows it.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesKeepsAReplacedSexForAnEditor(): void
+    {
+        $tree = $this->importGedcomTree(
+            'replaced-sex-ratio',
+            self::ratioGedcom(['F1' => array_fill(0, 6, ['M', ''])]),
+        );
+
+        $this->loginAsEditor($tree);
+
+        $child = "0 @I6@ INDI\n1 NAME Child /Ratio/\n1 SEX M\n1 DEAT Y\n1 FAMC @F1@";
+        $this->addPendingChange($tree, 'I6', $child, str_replace('SEX M', 'SEX F', $child));
+        Registry::cache(new CacheFactory());
+
+        self::assertSame('M', Registry::individualFactory()->make('I6', $tree)?->sex());
+        self::assertSame([['F1', 6, 0]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+    }
+
+    /**
+     * An adopted child does not count, in whatever letter case it writes the
+     * pointer to the family.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesLeavesOutAnAdoptedChildInAnyLetterCase(): void
+    {
+        $gedcom = self::ratioGedcom(['F1' => [...array_fill(0, 6, ['F', '']), ['F', "2 PEDI adopted\n"]]]);
+        $gedcom = str_replace("1 FAMC @F1@\n2 PEDI adopted\n", "1 FAMC @f1@\n2 PEDI adopted\n", $gedcom, $replaced);
+
+        self::assertSame(1, $replaced, 'precondition: the adopted child writes the pointer in lower case');
+
+        $tree = $this->importGedcomTree('letter-case-ratio', $gedcom);
+
+        self::assertSame([['F1', 0, 6]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+    }
+
+    /**
+     * Families with the given children, all of them dead.
+     *
+     * @param array<string, list<array{string, string}>> $children The sex and the lines below the family link of each child, by family
+     *
+     * @return string The GEDCOM text
+     */
+    private static function ratioGedcom(array $children): string
+    {
+        $records = '';
+        $number  = 0;
+
+        foreach ($children as $family => $links) {
+            $pointers = '';
+
+            foreach ($links as [$sex, $detail]) {
+                ++$number;
+                $pointers .= '1 CHIL @I' . $number . "@\n";
+                $records  .= '0 @I' . $number . "@ INDI\n1 NAME Child /Ratio/\n1 SEX " . $sex . "\n1 DEAT Y\n1 FAMC @" . $family . "@\n" . $detail;
+            }
+
+            $records .= '0 @' . $family . "@ FAM\n" . $pointers;
+        }
+
+        return "0 HEAD\n1 CHAR UTF-8\n" . $records . "0 TRLR\n";
     }
 
     /**
@@ -400,22 +564,7 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
             'F3' => [...array_fill(0, 5, ['F', '']), ['F', "2 STAT disproven\n"]],
         ];
 
-        $records = [];
-        $number  = 0;
-
-        foreach ($children as $family => $links) {
-            $pointers = '';
-
-            foreach ($links as [$sex, $detail]) {
-                ++$number;
-                $pointers .= '1 CHIL @I' . $number . "@\n";
-                $records[] = '0 @I' . $number . "@ INDI\n1 NAME Child /Ratio/\n1 SEX " . $sex . "\n1 FAMC @" . $family . "@\n" . $detail;
-            }
-
-            $records[] = '0 @' . $family . "@ FAM\n" . $pointers;
-        }
-
-        $tree   = $this->importGedcomTree('birth-ratio', "0 HEAD\n1 CHAR UTF-8\n" . implode('', $records) . "0 TRLR\n");
+        $tree   = $this->importGedcomTree('birth-ratio', self::ratioGedcom($children));
         $result = self::familyRepository($tree)->getSexRatioAnomalies();
 
         self::assertSame(['F1'], array_column($result, 'familyXref'));
