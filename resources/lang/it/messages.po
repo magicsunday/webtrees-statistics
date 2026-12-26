@@ -1276,6 +1276,10 @@ msgstr "Divorzi per mese"
 msgid "Documentation"
 msgstr "Documentazione"
 
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:469
+msgid "Duration"
+msgstr "Durata"
+
 #: src/Support/Locale/HistoricalEventCatalog.php:256
 msgid "Dutch famine (1944–1945)"
 msgstr ""

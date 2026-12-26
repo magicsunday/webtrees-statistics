@@ -1205,6 +1205,10 @@ msgstr "各月份离婚数"
 msgid "Documentation"
 msgstr ""
 
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:469
+msgid "Duration"
+msgstr "时长"
+
 #: src/Support/Locale/HistoricalEventCatalog.php:256
 msgid "Dutch famine (1944–1945)"
 msgstr ""

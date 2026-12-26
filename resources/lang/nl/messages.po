@@ -1312,6 +1312,10 @@ msgstr "Echtscheidingen per maand"
 msgid "Documentation"
 msgstr "Documentatie"
 
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:469
+msgid "Duration"
+msgstr "Duur"
+
 #: src/Support/Locale/HistoricalEventCatalog.php:256
 msgid "Dutch famine (1944–1945)"
 msgstr "Nederlandse hongersnood (1944–1945)"
