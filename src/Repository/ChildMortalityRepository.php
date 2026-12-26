@@ -30,12 +30,13 @@ use function round;
  * WHO/UN under-5-mortality rate per cohort, and produces both a tree-wide
  * summary and a per-birth-century breakdown.
  *
- * The rate is a LOWER BOUND, not a true mortality rate: genealogical sources
- * systematically under-record children who died young and left no descendants,
- * so the per-century trend reflects documentation density at least as much as
- * real mortality — it can stay flat or even rise into better-documented
- * centuries where historical mortality actually fell. Do not encode an expected
- * historical range here; the user-facing copy frames this caveat explicitly.
+ * The rate is no true mortality rate. Apart from the births of the last five
+ * years, see below, it is a LOWER BOUND: genealogical sources systematically
+ * under-record children who died young and left no descendants, so the
+ * per-century trend reflects documentation density at least as much as real
+ * mortality. It can stay flat or even rise into better-documented centuries
+ * where historical mortality actually fell. Do not encode an expected
+ * historical range here, the user-facing copy frames this caveat explicitly.
  *
  * A death is asked for only where it decides the outcome. A person who is living
  * by the shared definition of {@see LivingIndividuals} and has passed the fifth
@@ -44,7 +45,8 @@ use function round;
  * left out, because the outcome is still open. Everybody else needs both dates,
  * because a deceased person without a full date of death says nothing about
  * survival. Only the early deaths therefore count among the births of the last
- * five years, so the rate of the running century can be too high.
+ * five years, which can make the tree-wide rate and the one of the running
+ * century too high.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -186,11 +188,9 @@ final class ChildMortalityRepository
             return $this->tally;
         }
 
-        // A day-precise `BET`/`FROM` range survives the full-date filter — both
-        // stored rows carry a non-zero day — so the self-join would pair the
-        // one child against both birth (and both death) rows. Group by the
-        // individual and collapse each anchor onto its lower-bound julian day
-        // so every child contributes a single row.
+        // A person can have several rows here. A day-precise range of the death
+        // is stored as two, and so is a birth given in two calendars. Group by
+        // the individual, so that everybody counts once.
         $rows = BirthDeathPairsQuery::for($this->tree, true, false)
             ->groupBy('individuals.i_id')
             ->select([

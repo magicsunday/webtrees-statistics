@@ -434,8 +434,8 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * A living child reaches the count on the day of the fifth birthday and not
-     * one day earlier, the same day from which a death no longer counts.
+     * A living child reaches the count 1826 days after the birth and not one day
+     * earlier, the same day from which a death no longer counts.
      */
     #[Test]
     public function aLivingChildCountsFromTheFifthBirthday(): void

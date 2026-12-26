@@ -20,8 +20,8 @@ without it, living people count.
 - The age that a living person has today is never taken as a lifespan. It would treat everybody as if they
   died today.
 - A living child under five is left out of the child mortality, because the outcome is still open. This
-  means that only the early deaths count among the births of the last five years, so the value of the
-  current century can be too high.
+  means that only the early deaths count among the births of the last five years, which can make the overall
+  rate and the value of the current century too high.
 - A deceased person without a date of death is left out of every card above.
 
 ## Who is living

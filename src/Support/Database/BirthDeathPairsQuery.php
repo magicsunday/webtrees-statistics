@@ -18,9 +18,8 @@ use Illuminate\Database\Query\JoinClause;
 
 /**
  * Builder factory for individuals joined to their dated BIRT and DEAT events.
- * Used by every repository that needs a "deceased individual with both anchors"
- * row — child-mortality cohort survival, lifespan by sex × century, etc. A
- * consumer that also counts people without a dated death asks for them.
+ * A row is a deceased individual with both dates. A consumer that also counts
+ * people without a dated death passes `$requireDeath = false`.
  * Centralising the join here keeps jscpd quiet AND means a future date-type
  * widening only has to land in one place.
  *
