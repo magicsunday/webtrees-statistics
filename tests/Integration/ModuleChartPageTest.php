@@ -16,6 +16,7 @@ use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Module\ModuleThemeInterface;
 use Fisharebest\Webtrees\Module\WebtreesTheme;
 use Fisharebest\Webtrees\Registry;
@@ -28,12 +29,18 @@ use MagicSunday\Webtrees\Statistic\Normalization\Contract\OccupationNormalizerIn
 use MagicSunday\Webtrees\Statistic\Test\Support\Normalization\StubOccupationNormalizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
+use function array_column;
+use function array_map;
+use function array_unique;
 use function file_get_contents;
+use function preg_grep;
 use function preg_match_all;
 use function preg_quote;
 use function realpath;
+use function route;
 use function trim;
 
 /**
@@ -167,6 +174,299 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * The page appears before any figure of the tree is computed. It shows a placeholder
+     * for each figure and names the action that delivers them.
+     */
+    #[Test]
+    public function pageLeavesTheFiguresOfTheHeaderToTheirOwnRequest(): void
+    {
+        $module = new Module();
+        $module->setName('webtrees-statistics');
+
+        $request = $this->chartRequest();
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+        $document = self::parseHtml((string) $module->getChartAction($request)->getBody());
+        $queries  = array_column(DB::connection()->getQueryLog(), 'query');
+        DB::connection()->disableQueryLog();
+
+        self::assertNotSame([], $queries);
+        self::assertSame([], preg_grep('/count\\(|families|dates|link/i', $queries));
+        self::assertSame(['…', '…', '…', '…', '…', '…'], self::textsOf($document, 'wt-stat-hero-stat-num'));
+
+        $host = self::elementsOf($document, '//*[@data-hero-url]')[0] ?? null;
+
+        self::assertSame(
+            self::actionAddress('Hero'),
+            $host?->getAttribute('data-hero-url'),
+        );
+    }
+
+    /**
+     * The script of the page finds in the markup what it reads: the texts of a failure on
+     * the root, the figures of the header as the place of its failure, the address of each
+     * tab and the pane that its link names. The page loads the script and then starts it with
+     * its root.
+     */
+    #[Test]
+    public function pageCarriesWhatItsScriptReads(): void
+    {
+        $module = new Module();
+        $module->setName('webtrees-statistics');
+
+        $document = $this->renderChartDocument($module);
+        $root     = $document->getElementById('statistics-tabs');
+
+        self::assertInstanceOf(DOMElement::class, $root);
+
+        $attributes = [
+            'data-load-error'     => 'This content could not be loaded.',
+            'data-load-retry'     => 'Try again',
+            'data-load-exhausted' => 'This content still could not be loaded. Reload the page to try again.',
+            'data-widget-error'   => 'This chart could not be drawn.',
+        ];
+
+        foreach ($attributes as $attribute => $text) {
+            self::assertSame($text, $root->getAttribute($attribute));
+        }
+
+        self::assertCount(1, self::elementsOf($document, '//*[@data-hero-url]//*[@class="wt-stat-hero-stats"]'));
+
+        $links = self::elementsOf(
+            $document,
+            '//a[@data-bs-toggle="tab"][contains(@class, "wt-stat-nav-btn")]',
+        );
+
+        self::assertSame(
+            array_map(
+                self::actionAddress(...),
+                ['Overview', 'Names', 'LifeSpan', 'Family', 'Places', 'TreeHealth'],
+            ),
+            array_map(
+                static fn (DOMElement $link): string => $link->getAttribute('data-wt-href'),
+                $links,
+            ),
+        );
+
+        $paneAddresses = array_map(
+            static fn (DOMElement $pane): string => '#' . $pane->getAttribute('id'),
+            self::elementsOf($document, '//*[@role="tabpanel"]'),
+        );
+
+        self::assertCount(6, array_unique($paneAddresses));
+        self::assertSame(
+            $paneAddresses,
+            array_map(
+                static fn (DOMElement $link): string => $link->getAttribute('href'),
+                $links,
+            ),
+        );
+
+        $script = $module->assetUrl('js/statistics-' . Module::CUSTOM_VERSION . '.min.js');
+        $start  = "WebtreesStatistic.startPage(document.getElementById('statistics-tabs'));";
+
+        self::assertCount(
+            1,
+            self::elementsOf(
+                $document,
+                '//script[normalize-space(.)="' . $start . '"]/preceding::script[@src="' . $script . '"]',
+            ),
+        );
+    }
+
+    /**
+     * The header action delivers each figure with its own label and value.
+     *
+     * @param string       $fixture The GEDCOM file of the tree
+     * @param list<string> $figures The figures in the order of the header
+     */
+    #[Test]
+    #[DataProvider('headerFigures')]
+    public function headerActionDeliversTheFigures(
+        string $fixture,
+        array $figures,
+    ): void {
+        $module = new Module();
+        $module->setName('webtrees-statistics');
+
+        $document = self::parseHtml((string) $module->getHeroAction($this->chartRequest($fixture))->getBody());
+
+        self::assertSame($figures, self::textsOf($document, 'wt-stat-hero-stat-num'));
+        self::assertSame(
+            ['Individuals', 'Families', 'Generations', 'Avg. generation length', 'Completeness', 'Sourced'],
+            self::textsOf($document, 'wt-stat-hero-stat-lab'),
+        );
+        self::assertCount(
+            6,
+            self::elementsOf(
+                $document,
+                '//*[contains(@class, "wt-stat-hero-stat-num")]/following-sibling::*[@class="wt-stat-hero-stat-lab"]',
+            ),
+            'Each figure stands above its label',
+        );
+    }
+
+    /**
+     * Trees that together tell every figure from the others, so that a figure in the wrong
+     * place is noticed. Without a parent and a child who are both dated the average
+     * generation length has no value and shows a dash.
+     *
+     * @return array<string, array{0: string, 1: list<string>}>
+     */
+    public static function headerFigures(): array
+    {
+        return [
+            'average and shares with a value'      => ['tree-health.ged', ['6', '1', '1', '27yr', '8.3%', '33.3%']],
+            'average with a fraction'              => ['age-at-first-child.ged', ['9', '3', '1', '28.3yr', '8.3%', '0%']],
+            'more families than generations'       => ['grandchild-families.ged', ['30', '9', '2', '—', '19.2%', '0%']],
+            'no families, so no generation at all' => ['oldest-ties.ged', ['5', '0', '0', '—', '0%', '0%']],
+        ];
+    }
+
+    /**
+     * The script of the page takes only an answer with this header as content.
+     *
+     * @param string $action The method of the action
+     */
+    #[Test]
+    #[DataProvider('contentActions')]
+    public function actionMarksItsAnswerAsContent(string $action): void
+    {
+        $module = new Module();
+        $module->setName('webtrees-statistics');
+
+        /** @var callable(ServerRequestInterface): ResponseInterface $handler */
+        $handler = [$module, $action];
+
+        self::assertTrue($handler($this->chartRequest())->hasHeader('X-Statistics-Content'));
+    }
+
+    /**
+     * The actions whose answers the script of the page loads.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function contentActions(): array
+    {
+        return [
+            'page header' => ['getHeroAction'],
+            'overview'    => ['getOverviewAction'],
+            'names'       => ['getNamesAction'],
+            'life span'   => ['getLifeSpanAction'],
+            'family'      => ['getFamilyAction'],
+            'places'      => ['getPlacesAction'],
+            'tree health' => ['getTreeHealthAction'],
+        ];
+    }
+
+    /**
+     * The header names the decades of the first and of the last birth and the number of
+     * centuries between them.
+     *
+     * @param string $fixture The GEDCOM file of the tree
+     * @param string $period  The expected text after the title of the tree
+     * @param string $span    The expected span in the text below the title
+     */
+    #[Test]
+    #[DataProvider('headerPeriods')]
+    public function headerActionNamesThePeriodOfTheTree(
+        string $fixture,
+        string $period,
+        string $span,
+    ): void {
+        $module = new Module();
+        $module->setName('webtrees-statistics');
+
+        $document = self::parseHtml((string) $module->getHeroAction($this->chartRequest($fixture))->getBody());
+        $tree     = Registry::container()->get(Tree::class);
+
+        self::assertInstanceOf(Tree::class, $tree);
+        self::assertSame([$tree->title() . $period], self::textsOf($document, 'wt-stat-hero-eyebrow'));
+        self::assertStringContainsString($span, self::textsOf($document, 'wt-stat-hero-deck')[0] ?? '');
+    }
+
+    /**
+     * A tree within one century, one across several and one without a dated birth.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function headerPeriods(): array
+    {
+        return [
+            'one century'       => ['oldest-ties.ged', ' · 1900s – 1930s', 'overview of a single century:'],
+            'several centuries' => ['event-heatmap-wide.ged', ' · 1500s – 2000s', 'overview of six centuries:'],
+            'no dated birth'    => ['kinship.ged', '', 'A statistical overview: births'],
+        ];
+    }
+
+    /**
+     * Returns the address of an action for the tree of the last request.
+     *
+     * @param string $action The name of the action
+     */
+    private static function actionAddress(string $action): string
+    {
+        $tree = Registry::container()->get(Tree::class);
+        self::assertInstanceOf(Tree::class, $tree);
+
+        return route(
+            'module',
+            [
+                'module' => 'webtrees-statistics',
+                'action' => $action,
+                'tree'   => $tree->name(),
+            ],
+        );
+    }
+
+    /**
+     * Returns the trimmed text of every element with the given class.
+     *
+     * @param DOMDocument $document The document to search
+     * @param string      $class    The class name
+     *
+     * @return list<string>
+     */
+    private static function textsOf(
+        DOMDocument $document,
+        string $class,
+    ): array {
+        return array_map(
+            static fn (DOMElement $element): string => trim($element->textContent),
+            self::elementsOf(
+                $document,
+                '//*[contains(concat(" ", normalize-space(@class), " "), " ' . $class . ' ")]',
+            ),
+        );
+    }
+
+    /**
+     * Returns the elements that a path selects.
+     *
+     * @param DOMDocument $document The document to search
+     * @param string      $path     The XPath expression
+     *
+     * @return list<DOMElement>
+     */
+    private static function elementsOf(
+        DOMDocument $document,
+        string $path,
+    ): array {
+        $nodes = (new DOMXPath($document))->query($path);
+        self::assertNotFalse($nodes);
+
+        $elements = [];
+
+        foreach ($nodes as $node) {
+            self::assertInstanceOf(DOMElement::class, $node);
+            $elements[] = $node;
+        }
+
+        return $elements;
+    }
+
+    /**
      * Render the chart page and parse its markup into a document.
      *
      * @param Module $module The module whose chart action renders the page
@@ -179,9 +479,7 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
     }
 
     /**
-     * Render the page the way the chart route does: bind the tree and the user
-     * into the request, register the view namespace of the module and let the
-     * action build the response.
+     * Render the page the way the chart route does.
      *
      * @param Module $module The module whose chart action renders the page
      *
@@ -189,7 +487,20 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
      */
     private function renderChartPage(Module $module): string
     {
-        $tree = $this->importFixtureTree('oldest-ties.ged');
+        return (string) $module->getChartAction($this->chartRequest())->getBody();
+    }
+
+    /**
+     * Prepares what an action of the chart needs: bind the tree and the user into
+     * the request and register the view namespace of the module.
+     *
+     * @param string $fixture The GEDCOM file of the tree
+     *
+     * @return ServerRequestInterface The request of the action
+     */
+    private function chartRequest(string $fixture = 'oldest-ties.ged'): ServerRequestInterface
+    {
+        $tree = $this->importFixtureTree($fixture);
 
         Registry::container()->set(Tree::class, $tree);
         Registry::container()->set(ModuleThemeInterface::class, new WebtreesTheme());
@@ -219,6 +530,6 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
         // The layout reads the request again from the container.
         Registry::container()->set(ServerRequestInterface::class, $request);
 
-        return (string) $module->getChartAction($request)->getBody();
+        return $request;
     }
 }

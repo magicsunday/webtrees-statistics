@@ -9,16 +9,16 @@
 
 declare(strict_types=1);
 
+use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\View;
-use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
 
 /**
  * @var Tree                 $tree       The current tree
  * @var array<string,string> $tabs
  * @var string               $module     The name of the module
  * @var string               $title
- * @var HeroStats            $hero       Aggregated headline metrics for the hero header
+ * @var string               $heroUrl    URL that delivers the header with its figures
  * @var string               $javascript The javascript library to use
  * @var string               $stylesheet URL of the module-wide stylesheet
  * @var string               $geoJsonUrl URL of the world-map GeoJSON, resolved through assetUrl()
@@ -83,9 +83,19 @@ use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
 </h2>
 
 <div class="wt-page-content wt-chart wt-statistics-chart" id="statistics-tabs"
-     data-geojson-url="<?php echo e($geoJsonUrl); ?>">
+     data-geojson-url="<?php echo e($geoJsonUrl); ?>"
+     data-load-error="<?php echo e(I18N::translate('This content could not be loaded.')); ?>"
+     data-load-retry="<?php echo e(I18N::translate('Try again')); ?>"
+     data-load-exhausted="<?php echo e(I18N::translate('This content still could not be loaded. Reload the page to try again.')); ?>"
+     data-widget-error="<?php echo e(I18N::translate('This chart could not be drawn.')); ?>">
     <div class="wt-stat-app">
-        <?php echo view($module . '::modules/statistics-chart/components/hero', ['tree' => $tree, 'hero' => $hero]); ?>
+        <?php
+        // The figures of the header read the whole tree, so they load on their
+        // own and do not hold back the page.
+?>
+        <div data-hero-url="<?php echo e($heroUrl); ?>">
+            <?php echo view($module . '::modules/statistics-chart/components/hero', ['tree' => $tree, 'hero' => null]); ?>
+        </div>
 
         <nav class="wt-stat-nav" aria-label="<?php echo e($title); ?>">
             <ul class="nav nav-tabs wt-stat-nav-tabs" role="tablist">
@@ -124,39 +134,8 @@ use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
 </div>
 
 <?php View::push('javascript'); ?>
-<script>
-
-'use strict';
-
-// Bootstrap tabs — load content dynamically using AJAX, then run
-// the widget dispatcher on the freshly-injected pane so every
-// `[data-widget]` element inside it gets rendered.
-$('#statistics-tabs a[data-bs-toggle="tab"][data-wt-href]').on("show.bs.tab", function () {
-    $(this.getAttribute("href") + ":empty").load(this.dataset.wtHref, function () {
-        if (window.WebtreesStatistic && typeof window.WebtreesStatistic.renderWidgets === "function") {
-            window.WebtreesStatistic.renderWidgets(this);
-        }
-    });
-});
-
-// If the URL contains a fragment, then activate the corresponding tab.
-// Use a prefix on the fragment, to prevent scrolling to the element.
-let target = window.location.hash.replace("tab-", "");
-let tab = document.querySelector("#statistics-tabs .nav-link[href='" + target + "']");
-
-// If not, then activate the first tab.
-tab = tab ?? document.querySelector("#statistics-tabs .nav-link");
-tab.click();
-
-// If the user selects a tab, update the URL to reflect this
-$('#statistics-tabs a[data-bs-toggle="tab"]').on("shown.bs.tab", function (e) {
-    window.location.hash = "tab-" + e.target.href.substring(e.target.href.indexOf('#') + 1);
-});
-
-</script>
-<?php View::endpush(); ?>
-
-
-<?php View::push('javascript'); ?>
 <script src="<?php echo e($javascript); ?>"></script>
+<script>
+    WebtreesStatistic.startPage(document.getElementById('statistics-tabs'));
+</script>
 <?php View::endpush(); ?>

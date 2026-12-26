@@ -657,7 +657,7 @@ msgstr ""
 "sont associés qu'à un seul lieu répertorié, ce qui traduit aussi souvent une "
 "lacune dans les données géographiques qu'une vie véritablement sédentaire."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:26
+#: resources/views/modules/statistics-chart/components/hero.phtml:25
 #, php-format
 msgid ""
 "A statistical overview of a single century: births, marriages, migrations "
@@ -672,7 +672,7 @@ msgstr[1] ""
 "Un aperçu statistique sur %s siècles — naissances, mariages, migrations et "
 "lacunes dans les archives."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:31
+#: resources/views/modules/statistics-chart/components/hero.phtml:30
 msgid ""
 "A statistical overview: births, marriages, migrations and gaps in the "
 "archive."
@@ -875,7 +875,7 @@ msgstr ""
 "Moyenne calculée sur chaque couple parent-enfant avec des dates de naissance "
 "analysables."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:81
+#: resources/views/modules/statistics-chart/components/hero.phtml:48
 msgid "Avg. generation length"
 msgstr "Long. moy. de génération"
 
@@ -1090,7 +1090,7 @@ msgstr "Religions courantes"
 msgid "Common surnames"
 msgstr "Noms de famille courants"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:88
+#: resources/views/modules/statistics-chart/components/hero.phtml:54
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:450
 msgid "Completeness"
 msgstr "Complétude"
@@ -2151,7 +2151,7 @@ msgid "Life event"
 msgstr "Événement de vie"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:591
-#: src/Module.php:353
+#: src/Module.php:362
 msgid "Life span"
 msgstr "Durée de vie"
 
@@ -2508,7 +2508,7 @@ msgstr ""
 msgid "Outlier marriages"
 msgstr "Mariages atypiques"
 
-#: src/Module.php:351
+#: src/Module.php:360
 msgid "Overview"
 msgstr "Vue d'ensemble"
 
@@ -2762,7 +2762,7 @@ msgstr "Couverture des sources, complétude et longueur moyenne de génération"
 msgid "Source-citation coverage"
 msgstr "Couverture des citations de sources"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:95
+#: resources/views/modules/statistics-chart/components/hero.phtml:60
 msgid "Sourced"
 msgstr "Documenté"
 
@@ -2774,7 +2774,7 @@ msgstr "Famine soviétique de 1930–1933"
 msgid "Spanish Civil War and post-war years (1936–1942)"
 msgstr "Guerre civile espagnole et après-guerre (1936–1942)"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:47
+#: resources/views/modules/statistics-chart/components/hero.phtml:85
 msgctxt "hero title"
 msgid "Statistics"
 msgstr "Statistiques"
@@ -2999,6 +2999,19 @@ msgstr ""
 msgid "Thirty Years’ War (1618–1648)"
 msgstr "Guerre de Trente Ans (1618–1648)"
 
+#: resources/views/modules/statistics-chart/page.phtml:90
+msgid "This chart could not be drawn."
+msgstr "Ce graphique n'a pas pu être dessiné."
+
+#: resources/views/modules/statistics-chart/page.phtml:87
+msgid "This content could not be loaded."
+msgstr "Ce contenu n'a pas pu être chargé."
+
+#: resources/views/modules/statistics-chart/page.phtml:89
+msgid "This content still could not be loaded. Reload the page to try again."
+msgstr ""
+"Ce contenu n'a toujours pas pu être chargé. Rechargez la page pour réessayer."
+
 #: resources/views/modules/statistics-chart/tabs/places.phtml:163
 msgid "Three views of every individual · birth, residence, death"
 msgstr "Trois vues de chaque personne · naissance, résidence, décès"
@@ -3057,7 +3070,7 @@ msgstr ""
 msgid "Tree growth over time"
 msgstr "Croissance de l'arbre dans le temps"
 
-#: src/Module.php:356
+#: src/Module.php:365
 msgid "Tree health"
 msgstr "Santé de l'arbre"
 
@@ -3073,6 +3086,10 @@ msgstr "Type d'arbre"
 #: src/Repository/ChildrenRepository.php:633
 msgid "Triplets"
 msgstr "Triplés"
+
+#: resources/views/modules/statistics-chart/page.phtml:88
+msgid "Try again"
+msgstr "Réessayer"
 
 #: src/Repository/ChildrenRepository.php:632
 msgid "Twins"
@@ -3541,7 +3558,7 @@ msgid_plural "years"
 msgstr[0] "an"
 msgstr[1] "ans"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:76
+#: resources/views/modules/statistics-chart/components/hero.phtml:51
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:469
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:485
 msgid "yr"

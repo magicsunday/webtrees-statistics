@@ -4,8 +4,8 @@ import terser from "@rollup/plugin-terser";
 import license from "rollup-plugin-license";
 
 export default [
-    // statistics.js (UMD for window.WebtreesStatistic global consumed by the
-    // Bootstrap tab-show callback in page.phtml)
+    // statistics.js (UMD, page.phtml starts the page through the global
+    // window.WebtreesStatistic)
     {
         input: "resources/js/modules/index.js",
         output: [

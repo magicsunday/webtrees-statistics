@@ -157,6 +157,10 @@ The dashboard ships with light- and dark-mode visuals; the module reads `data-bs
 - Make sure the module is enabled in the Control Panel under Modules > Charts.
 - Check that your PHP version is 8.3 or a later PHP 8 release.
 
+**A tab says that it could not be loaded**
+- Use the button to try again. On a large tree the calculation can exceed the time or memory limit of the server. The page itself waits two minutes.
+- When every attempt fails, start with the website logs of webtrees. A limit of PHP is reported in the PHP error log instead, raise `max_execution_time` or `memory_limit` then. The web server in front of PHP can have a time limit of its own, such as `fastcgi_read_timeout` of nginx, and reports it in its own error log.
+
 **Charts do not render / tabs are empty**
 - Clear your browser cache and reload the page.
 - Open the browser developer console — a missing widget bundle usually surfaces as a `MIME type` or `404` error on `/index.php?route=…&asset=js/statistics-<version>.min.js`.

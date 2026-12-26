@@ -218,7 +218,7 @@ jest.unstable_mockModule("d3-geo", () => ({
     geoMercator: () => ({ fitSize: () => {} }),
 }));
 
-const { renderWidgets } = await import("../modules/index.js");
+const { renderWidgets, startPage } = await import("../modules/index.js");
 
 describe("renderWidgets", () => {
     beforeEach(() => {
@@ -397,6 +397,71 @@ describe("renderWidgets", () => {
         expect(donutDrawSpy.mock.calls[1][1]).toEqual([{ label: "X", value: 2 }]);
 
         errorSpy.mockRestore();
+    });
+
+    test("shows a failure in the card of a throwing widget and draws the ones after it", () => {
+        jest.spyOn(console, "error").mockImplementation(() => {});
+        donutDrawSpy.mockImplementationOnce(() => {
+            throw new Error("broken payload");
+        });
+        document.body.innerHTML = `
+            <div data-widget-error="Not drawn.">
+                <div data-widget="donut-chart" data-payload="[]"></div>
+                <div data-widget="stream-graph" data-payload="{}"></div>
+            </div>`;
+
+        renderWidgets(document);
+
+        expect(document.querySelector("[data-widget] [role=alert]")?.textContent).toBe(
+            "Not drawn.",
+        );
+        expect(streamGraphDrawSpy).toHaveBeenCalledTimes(1);
+    });
+
+    test("draws the widgets of a tab that the page has loaded", async () => {
+        const originalFetch = global.fetch;
+
+        global.fetch = jest.fn(async () => ({
+            status: 200,
+            headers: new Headers({ "X-Statistics-Content": "1" }),
+            text: async () => '<div data-widget="donut-chart" data-payload="[]"></div>',
+        }));
+        document.body.innerHTML = `
+            <div><a class="wt-stat-nav-btn" href="#a" data-wt-href="/a"></a><div id="a"></div></div>`;
+
+        const link = /** @type {HTMLElement} */ (document.querySelector("a"));
+
+        // Stands in for Bootstrap, which announces the tab that a click opens.
+        link.addEventListener("click", (event) => {
+            event.preventDefault();
+            link.dispatchEvent(new Event("show.bs.tab", { bubbles: true }));
+        });
+
+        startPage(/** @type {HTMLElement} */ (document.body.firstElementChild));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(donutDrawSpy).toHaveBeenCalledTimes(1);
+
+        global.fetch = originalFetch;
+        window.history.replaceState(null, "", "/");
+    });
+
+    test("shows a failure in the card of a map that cannot be drawn", async () => {
+        jest.spyOn(console, "error").mockImplementation(() => {});
+        worldMapDrawSpy.mockImplementationOnce(() => {
+            throw new Error("broken payload");
+        });
+        document.body.innerHTML = `
+            <div data-widget-error="Not drawn.">
+                <div data-widget="world-map" data-payload="[]"></div>
+            </div>`;
+
+        renderWidgets(document);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(document.querySelector("[data-widget] [role=alert]")?.textContent).toBe(
+            "Not drawn.",
+        );
     });
 
     test("dispatches every widget type in a multi-card tab", async () => {
