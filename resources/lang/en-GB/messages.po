@@ -1444,6 +1444,7 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:630
 #: resources/views/modules/statistics-chart/tabs/family.phtml:636
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:624
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:238
 msgid "Extremes"
 msgstr ""
 
@@ -2783,6 +2784,7 @@ msgstr ""
 msgid "Tree health"
 msgstr ""
 
+#. I18N: best values such as the oldest person, not database records
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:236
 msgid "Tree records"
 msgstr ""

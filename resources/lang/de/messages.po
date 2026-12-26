@@ -1645,6 +1645,7 @@ msgstr "Extrem"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:630
 #: resources/views/modules/statistics-chart/tabs/family.phtml:636
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:624
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:238
 msgid "Extremes"
 msgstr "Extreme"
 
@@ -3175,6 +3176,7 @@ msgstr "Stammbaumwachstum über die Zeit"
 msgid "Tree health"
 msgstr "Stammbaumqualität"
 
+#. I18N: best values such as the oldest person, not database records
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:236
 msgid "Tree records"
 msgstr "Rekorde im Stammbaum"
