@@ -47,33 +47,28 @@ final readonly class BirthDeathPairsQuery
      * Build an `individuals` query joined to dated BIRT (`birth` alias) and
      * DEAT (`death` alias) rows, restricted to the given tree.
      *
-     * Pass `$requireFullDate = true` when the consumer evaluates the
-     * BIRT-to-DEAT diff day-precisely (e.g. the child-mortality under-5
-     * threshold). The flag drops year-only / month-only records and the BEF /
-     * AFT / ABT / BET..AND / FROM..TO modifier rows that have no day, which
-     * webtrees writes with `d_day = 0` plus a synthesised default julian-day.
-     * Those rows would otherwise produce phantom under-5 entries from the
-     * 01.01.YYYY anchor, and BET..AND / FROM..TO would additionally double-count
-     * the same individual via their two-row encoding. The flag only catches the
-     * `d_day = 0` rows, though. A qualified date that names a day (`AFT 5 MAY
-     * 1901`) is stored like an exact date and passes, and a DAY-precise range
-     * (`BET 5 JAN AND 20 JAN`) writes two rows that both carry a non-zero day
-     * and survive it, so a consumer that joins this template still has to
-     * collapse per individual (e.g. `GROUP BY i_id` with `MIN(d_julianday1)`)
-     * to avoid the double-count. Year-granularity consumers (mean lifespan, age
-     * distribution) leave the flag at its `false` default so their cohorts keep
-     * the historical-era modifier rows.
+     * Pass `$requireFullBirthDate = true` when the consumer counts days from the
+     * birth (e.g. to the fifth birthday). The flag drops the birth rows without a
+     * day, because webtrees stores the first and the last day of the year or the
+     * month for them. A qualified birth that names a day (`AFT 5 MAY 1901`) is
+     * stored like an exact date and passes. The death keeps every resolvable
+     * date. `d_julianday1` and `d_julianday2` of its rows name the first and the
+     * last day of the date as written, because a qualifier such as before, after
+     * or about is not stored.
      *
-     * @param Tree $tree            The tree whose individuals are read
-     * @param bool $requireFullDate Whether the dates need a day and a month
-     * @param bool $requireDeath    Whether to leave out individuals without such a death, whose `death` columns are null otherwise
+     * A range is stored as two rows, so a consumer collapses the rows per
+     * individual (e.g. with `GROUP BY i_id`).
+     *
+     * @param Tree $tree                 The tree whose individuals are read
+     * @param bool $requireFullBirthDate Whether the birth needs a day and a month
+     * @param bool $requireDeath         Whether to leave out individuals without a dated death, whose `death` columns are null otherwise
      */
     public static function for(
         Tree $tree,
-        bool $requireFullDate = false,
+        bool $requireFullBirthDate = false,
         bool $requireDeath = true,
     ): Builder {
-        $birthRepresentative = self::lowerBoundBirth($tree, $requireFullDate);
+        $birthRepresentative = self::lowerBoundBirth($tree, $requireFullBirthDate);
 
         return TreeScope::table($tree, 'individuals')
             ->joinSub($birthRepresentative, 'birth_rep', static function (JoinClause $join): void {
@@ -81,7 +76,7 @@ final readonly class BirthDeathPairsQuery
                     ->on('birth_rep.d_file', '=', 'i_file')
                     ->on('birth_rep.d_gid', '=', 'i_id');
             })
-            ->join('dates AS birth', static function (JoinClause $join) use ($requireFullDate): void {
+            ->join('dates AS birth', static function (JoinClause $join) use ($requireFullBirthDate): void {
                 DateJoin::on(
                     $join,
                     'birth',
@@ -89,7 +84,7 @@ final readonly class BirthDeathPairsQuery
                     'i_id',
                     'BIRT',
                     DateJoin::JD_GREATER_THAN_ZERO,
-                    $requireFullDate,
+                    $requireFullBirthDate,
                 );
 
                 // Pin the birth to the lowest julian day of the individual, so a
@@ -99,7 +94,7 @@ final readonly class BirthDeathPairsQuery
             })
             ->join(
                 'dates AS death',
-                static function (JoinClause $join) use ($requireFullDate): void {
+                static function (JoinClause $join): void {
                     DateJoin::on(
                         $join,
                         'death',
@@ -107,7 +102,6 @@ final readonly class BirthDeathPairsQuery
                         'i_id',
                         'DEAT',
                         DateJoin::JD_GREATER_THAN_ZERO,
-                        $requireFullDate,
                     );
                 },
                 type: $requireDeath ? 'inner' : 'left',
@@ -121,16 +115,16 @@ final readonly class BirthDeathPairsQuery
      * day-precision) so the representative is drawn from exactly the rows the
      * birth join keeps.
      *
-     * @param Tree $tree            The tree to scope the birth rows to
-     * @param bool $requireFullDate Whether to restrict to day-precise rows (`d_day`/`d_mon` > 0)
+     * @param Tree $tree                 The tree to scope the birth rows to
+     * @param bool $requireFullBirthDate Whether to restrict to day-precise rows (`d_day`/`d_mon` > 0)
      */
-    private static function lowerBoundBirth(Tree $tree, bool $requireFullDate): Builder
+    private static function lowerBoundBirth(Tree $tree, bool $requireFullBirthDate): Builder
     {
         $query = TreeScope::table($tree, 'dates')
             ->where('d_fact', '=', 'BIRT')
             ->where('d_julianday1', '>', 0);
 
-        if ($requireFullDate) {
+        if ($requireFullBirthDate) {
             $query
                 ->where('d_day', '>', 0)
                 ->where('d_mon', '>', 0);

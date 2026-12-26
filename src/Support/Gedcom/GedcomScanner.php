@@ -168,27 +168,42 @@ final readonly class GedcomScanner
      */
     public static function extractAllEventPlaces(string $gedcom, string $tag): array
     {
+        return self::extractAllEventSubValues($gedcom, $tag, 'PLAC');
+    }
+
+    /**
+     * Extract the first `2 <subTag>` value of every occurrence of a level-1 event.
+     * An occurrence without such a value adds nothing to the list.
+     *
+     * @param string $gedcom   Raw GEDCOM record body
+     * @param string $eventTag Level-1 event tag whose occurrences to scan (e.g. 'DEAT')
+     * @param string $subTag   Level-2 sub-tag whose values to collect (e.g. 'DATE')
+     *
+     * @return list<string>
+     */
+    public static function extractAllEventSubValues(string $gedcom, string $eventTag, string $subTag): array
+    {
         // The tag line may carry a value (`1 RESI Y`), so the rest of that line
         // belongs to the block, while the lookahead keeps a longer tag out.
-        if (preg_match_all('/\n1 ' . preg_quote($tag, '/') . '(?= |\n|$)[^\n]*(?:\n[2-9].*)*/', $gedcom, $blocks) === 0) {
+        if (preg_match_all('/\n1 ' . preg_quote($eventTag, '/') . '(?= |\n|$)[^\n]*(?:\n[2-9].*)*/', $gedcom, $blocks) === 0) {
             return [];
         }
 
-        $places = [];
+        $values = [];
 
         foreach ($blocks[0] as $block) {
-            if (preg_match('/\n2 PLAC +([^\n]+)/', $block, $placeMatch) !== 1) {
+            if (preg_match('/\n2 ' . preg_quote($subTag, '/') . ' +([^\n]+)/', $block, $match) !== 1) {
                 continue;
             }
 
-            $place = trim($placeMatch[1]);
+            $value = trim($match[1]);
 
-            if ($place !== '') {
-                $places[] = $place;
+            if ($value !== '') {
+                $values[] = $value;
             }
         }
 
-        return $places;
+        return $values;
     }
 
     /**
