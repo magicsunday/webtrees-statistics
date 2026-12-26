@@ -21,6 +21,7 @@ use MagicSunday\Webtrees\Statistic\Repository\GenerationDepthRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GenerationDepth;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 use function array_column;
@@ -246,30 +247,53 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     }
 
     /**
-     * An ancestor with a malformed family leaves the ranking and the next one
-     * moves up. A member reads the relatives of the ancestor, because the record
+     * The lines that make the family or the own record of an ancestor malformed. The
+     * test writes the change of the person straight into the table, because webtrees
+     * rejects such a record when it is saved.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function malformedLineProvider(): iterable
+    {
+        yield 'a family of the ancestor' => ['1 9FOO x', '1 NOTE x'];
+        yield 'the record of the ancestor' => ['1 NOTE x', '1 9FOO x'];
+    }
+
+    /**
+     * An ancestor whom webtrees cannot read leaves the ranking and the next one moves
+     * up. The families decide on the visibility of the ancestor, because the record
      * names no death and no date.
+     *
+     * @param string $familyLine A line in a family of the ancestor
+     * @param string $personLine A line in the pending record of the ancestor
      */
     #[Test]
-    public function anAncestorWithAMalformedFamilyMakesRoomForTheNextOne(): void
-    {
+    #[DataProvider('malformedLineProvider')]
+    public function anUnreadableAncestorMakesRoomForTheNextOne(
+        string $familyLine,
+        string $personLine,
+    ): void {
+        $ancestor = "0 @I1@ INDI\n1 NAME Anna /Broken/\n1 FAMS @F1@\n1 FAMS @F9@";
+
         $tree = $this->importGedcomTree(
-            'descendants-malformed-family',
+            'descendants-malformed-record',
             "0 HEAD\n1 CHAR UTF-8\n"
-            . "0 @I1@ INDI\n1 NAME Anna /Broken/\n1 FAMS @F1@\n1 FAMS @F9@\n"
+            . "{$ancestor}\n"
             . "0 @I2@ INDI\n1 NAME Berta /Child/\n1 DEAT Y\n1 FAMC @F1@\n1 FAMS @F2@\n"
             . "0 @I3@ INDI\n1 NAME Carl /Grandchild/\n1 DEAT Y\n1 FAMC @F2@\n"
             . "0 @F1@ FAM\n1 WIFE @I1@\n1 CHIL @I2@\n"
             . "0 @F2@ FAM\n1 WIFE @I2@\n1 CHIL @I3@\n"
-            . "0 @F9@ FAM\n1 WIFE @I1@\n1 9FOO x\n0 TRLR\n",
+            . "0 @F9@ FAM\n1 WIFE @I1@\n{$familyLine}\n0 TRLR\n",
         );
-        $this->loginAsMember($tree);
+
+        $this->addPendingChange($tree, 'I1', $ancestor, "{$ancestor}\n{$personLine}");
+        $this->loginAsEditor($tree);
 
         try {
             $podium = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
                 ->topAncestorsByDescendantCount(1);
         } catch (InvalidArgumentException) {
-            self::fail('A malformed family must not break the ranking.');
+            self::fail('A malformed record must not break the ranking.');
         }
 
         self::assertSame(['I2'], array_column($podium, 'xref'));
