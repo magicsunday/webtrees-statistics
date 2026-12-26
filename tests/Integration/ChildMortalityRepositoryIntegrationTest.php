@@ -186,15 +186,11 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * A day-precise `BET 5 JAN 1900 AND 20 JAN 1900` birth survives the
-     * full-date filter — both stored rows carry a non-zero day and month — so
-     * it slips past the year-only / modifier guard that catches the coarser
-     * ranges. Without a per-individual collapse the BIRT-to-DEAT self-join then
-     * pairs the one child's death against both birth rows, counting the
-     * under-five death twice and inflating the cohort. The deduplicated fixture
-     * pairs that ranged child (died at three) with a precise survivor, so the
-     * summary must read two individuals, one death, 50 % — not the pre-fix
-     * three / two / 66.7 %.
+     * A day-precise `BET 5 JAN 1900 AND 20 JAN 1900` birth is stored as two rows
+     * that both name a day, so the full-date filter keeps both. The query joins
+     * only the row with the earliest day, so the child counts once. The fixture
+     * pairs that child (died at three) with a precise survivor, so the summary
+     * must read two individuals, one death, 50 %.
      */
     #[Test]
     public function summaryCollapsesDayPreciseRangedBirthPerIndividual(): void
@@ -242,13 +238,11 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * Boundary of the under-5 day threshold. A child who lived exactly 1825 days
-     * (1 Jan 1850 → 31 Dec 1854, four years and 364 days — still before the fifth
-     * birthday) MUST count as under-5; a child who lived 1826 days (1 Jan 1860 →
-     * 31 Dec 1864, the fifth-birthday mark) MUST NOT. The threshold therefore has
-     * to be 1826 days with a strict `<` comparison: at 1825 days the first child
-     * would be wrongly excluded, undercounting genuine under-5 deaths by a day at
-     * the edge — and the explanation copy already states "1826 days".
+     * Boundary of the under-5 day threshold. The 1826th day after the birth stands
+     * for the fifth birthday, as the info text says. A child who lived 1825 days
+     * (1 Jan 1850 → 31 Dec 1854) counts as under-5. A child who lived 1826 days
+     * (1 Jan 1860 → 31 Dec 1864) counts as a survivor, although the calendar
+     * birthday is the next day. A threshold of 1825 days would miss the first one.
      */
     #[Test]
     public function countsTheLastDayBeforeTheFifthBirthdayAsUnderFive(): void
@@ -258,7 +252,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
 
         self::assertNotNull($result);
         self::assertSame(2, $result->total);
-        self::assertSame(1, $result->died, '1825-day child is under-5; the 1826-day child has reached five');
+        self::assertSame(1, $result->died, '1825-day child is under-5; the 1826-day child counts as five');
         self::assertSame(50.0, $result->rate);
     }
 

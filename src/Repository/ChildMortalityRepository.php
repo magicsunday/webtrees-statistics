@@ -30,23 +30,24 @@ use function round;
  * WHO/UN under-5-mortality rate per cohort, and produces both a tree-wide
  * summary and a per-birth-century breakdown.
  *
- * The rate is no true mortality rate. Apart from the births of the last five
- * years, see below, it is a LOWER BOUND: genealogical sources systematically
- * under-record children who died young and left no descendants, so the
- * per-century trend reflects documentation density at least as much as real
- * mortality. It can stay flat or even rise into better-documented centuries
- * where historical mortality actually fell. Do not encode an expected
- * historical range here, the user-facing copy frames this caveat explicitly.
+ * The rate is no true mortality rate and no bound for it. Genealogical sources
+ * systematically under-record children who died young and left no descendants,
+ * which can make it too low. A deceased person who reached the fifth birthday is
+ * left out when the record does not name the day of the death, which can make it
+ * too high. The per-century trend therefore reflects documentation density at
+ * least as much as real mortality. It can stay flat or even rise into
+ * better-documented centuries where historical mortality actually fell. Do not
+ * encode an expected historical range here, the user-facing copy frames this
+ * caveat explicitly.
  *
  * A death is asked for only where it decides the outcome. A person who is living
  * by the shared definition of {@see LivingIndividuals} and has passed the fifth
  * birthday counts as a survivor, otherwise a century whose people are mostly
  * alive would consist of its early deaths alone. A living child under five is
  * left out, because the outcome is still open. Everybody else needs both dates,
- * because a deceased person without a full date of death says nothing about
- * survival. Only the early deaths therefore count among the births of the last
- * five years, which can make the tree-wide rate and the one of the running
- * century too high.
+ * because the day of the death decides the outcome. Only the early deaths
+ * therefore count among the births of the last five years, which can make the
+ * tree-wide rate and the one of the running century too high.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -56,11 +57,11 @@ final class ChildMortalityRepository
 {
     /**
      * WHO/UN standard "under-5 mortality" threshold expressed in julian days.
-     * Five calendar years span 1826 days (5 × 365.25, rounded down), so a death
-     * strictly before day 1826 falls before the fifth birthday. A flat 5 × 365 =
-     * 1825 would wrongly exclude a child who died on the last day of their fifth
-     * year. Comparable across historical periods because the cut-off is age-based
-     * rather than date-based.
+     * The day stands for the fifth birthday (5 × 365.25, rounded down). The real
+     * birthday can lie a day earlier or later, depending on the leap days in
+     * between. A death before that day counts as under-5 mortality, and a living
+     * person counts as a survivor from it on. Comparable across historical periods
+     * because the cut-off is age-based rather than date-based.
      */
     private const int UNDER_FIVE_THRESHOLD_DAYS = 1826;
 
