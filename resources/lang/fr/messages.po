@@ -1094,7 +1094,7 @@ msgstr "Complétude"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:476
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:397
 msgid "Composition"
-msgstr "Composition"
+msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:740
 msgid "Connected and unconnected sub-trees"
