@@ -230,8 +230,9 @@ final class TenantIsolationIntegrationTest extends AbstractIntegrationTestCase
         $gedcom = file_get_contents(__DIR__ . '/../fixtures/' . $fixture);
         self::assertNotFalse($gedcom);
 
-        // The reference result comes from a tree that is alone in the database.
-        $alone    = $this->importGedcomTree('alone', $gedcom);
+        // The reference result comes from a tree that is alone in the database. It
+        // has the name of the tree under test, because a link holds that name.
+        $alone    = $this->importGedcomTree('subject', $gedcom);
         $baseline = $query($alone);
 
         self::assertTrue($baseline['witnessed'], 'The tree alone has to yield data that the witness of the case accepts.');

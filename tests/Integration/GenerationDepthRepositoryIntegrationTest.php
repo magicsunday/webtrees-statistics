@@ -190,7 +190,8 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     /**
      * The podium ranks by the raw descendant count, but a living ancestor a
      * visitor cannot see keeps a privatised label. The row stays in the
-     * ranking, and the real name does not reach the visitor.
+     * ranking, and neither the real name nor the page of the record reaches the
+     * visitor.
      */
     #[Test]
     public function topAncestorsByDescendantCountPrivatisesTheLabelOfALivingAncestorForAVisitor(): void
@@ -205,6 +206,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
         $leader = $asAdministrator[0] ?? self::fail('Expected a ranked ancestor');
 
         self::assertStringContainsString('Grandparent', $leader->label);
+        self::assertStringContainsString('I2', $leader->url);
 
         Auth::logout();
 
@@ -217,7 +219,28 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
 
         foreach ($asVisitor as $entry) {
             self::assertStringNotContainsString('Test', $entry->label);
+            self::assertSame('', $entry->url);
         }
+    }
+
+    /**
+     * A tree can show the names of living people whose records stay hidden. Such a
+     * row keeps the name and gets no link.
+     */
+    #[Test]
+    public function aHiddenAncestorWithAVisibleNameGetsNoLink(): void
+    {
+        $tree = $this->importFixtureTree('generation-depth.ged');
+        $tree->setPreference('SHOW_LIVING_NAMES', (string) Auth::PRIV_PRIVATE);
+        $this->actAsVisitorWithLivingHidden($tree);
+
+        $entries = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
+            ->topAncestorsByDescendantCount(10);
+
+        $leader = $entries[0] ?? self::fail('Expected a ranked ancestor');
+
+        self::assertStringContainsString('Grandparent', $leader->label);
+        self::assertSame('', $leader->url);
     }
 
     /**

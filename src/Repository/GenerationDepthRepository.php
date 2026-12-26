@@ -261,8 +261,8 @@ final readonly class GenerationDepthRepository
             // One row per ancestor in a list (not a name-keyed map), so
             // two same-named ancestors stay distinct; the XREF is the
             // row's stable identity.
-            $entries[] = new RankingEntry(
-                $row['xref'],
+            $entries[] = RankingEntry::forRecord(
+                $individual,
                 RecordName::plain($individual->fullName()),
                 $row['count'],
             );

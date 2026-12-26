@@ -1116,6 +1116,33 @@
     color:       var(--ink-3);
 }
 
+/* The name of a ranked record. The link cuts a long name itself, because a
+   clipping name column would cut off its focus ring as well. */
+.wt-statistics-chart .wt-stat-podium-name:has(.wt-stat-record-link) {
+    overflow: visible;
+}
+
+.wt-statistics-chart .wt-stat-record-link {
+    display:         block;
+    width:           fit-content;
+    max-width:       100%;
+    overflow:        hidden;
+    text-overflow:   ellipsis;
+    color:           inherit;
+    text-decoration: none;
+}
+
+.wt-statistics-chart .wt-stat-record-link:hover,
+.wt-statistics-chart .wt-stat-record-link:focus-visible {
+    text-decoration: underline;
+}
+
+.wt-statistics-chart .wt-stat-record-link:focus-visible {
+    outline:        2px solid var(--wine);
+    outline-offset: 2px;
+    border-radius:  2px;
+}
+
 /* On the narrow breakpoint the bar slides under the name, which takes over the
    width of the bar and wraps instead of being cut. */
 @media (max-width: 760px) {
