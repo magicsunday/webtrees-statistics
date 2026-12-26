@@ -62,6 +62,37 @@ final class DecadeNameTest extends TestCase
     }
 
     /**
+     * The labels of a running total, per decade and per group of decades.
+     *
+     * @return array<string, array{int, string, string}>
+     */
+    public static function runningTotalProvider(): array
+    {
+        return [
+            'CE 1660s' => [1660, 'Up to the 1660s', 'Up to the end of the 1660s'],
+            'CE 0s'    => [0, 'Up to the 0s', 'Up to the end of the 0s'],
+            'BCE 50s'  => [-50, 'Up to the 50s BCE', 'Up to the end of the 50s BCE'],
+        ];
+    }
+
+    /**
+     * The texts add the decade ending themselves, so it must not appear twice.
+     */
+    #[Test]
+    #[DataProvider('runningTotalProvider')]
+    public function runningTotalLabelsHoldTheDecadeEndingOnce(
+        int $decadeStart,
+        string $upTo,
+        string $upToEndOf,
+    ): void {
+        (new Webtrees())->bootstrap();
+        I18N::init('en-US', true);
+
+        self::assertSame($upTo, DecadeName::upTo($decadeStart));
+        self::assertSame($upToEndOf, DecadeName::upToEndOf($decadeStart));
+    }
+
+    /**
      * Long-range cases: CE single and five-decade bins, plus BCE single and
      * five-decade bins counting years down from earliest to latest.
      *

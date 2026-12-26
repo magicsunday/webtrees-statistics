@@ -597,7 +597,7 @@ msgstr[0] "%s-летний промежуток"
 msgstr[1] "%s-летние промежутки"
 msgstr[2] "%s-летние промежутки"
 
-#: src/Support/Locale/DecadeName.php:54 src/Support/Locale/DecadeName.php:57
+#: src/Support/Locale/DecadeName.php:55 src/Support/Locale/DecadeName.php:58
 #, php-format
 msgid "%ss"
 msgstr "%s-е"
@@ -2419,7 +2419,7 @@ msgstr ""
 msgid "People joined by partnership · median life around %s"
 msgstr ""
 
-#: src/Support/Locale/DecadeName.php:86 src/Support/Locale/DecadeName.php:93
+#: src/Support/Locale/DecadeName.php:120 src/Support/Locale/DecadeName.php:127
 #, php-format
 msgid "Period: %1$s–%2$s"
 msgstr "Период: %1$s–%2$s"
@@ -2914,15 +2914,29 @@ msgstr ""
 msgid "Unbroken partner-to-partner line"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:77
+#. I18N: %s is a year such as 1660, the text adds the word or ending for the decade itself.
+#: src/Support/Locale/DecadeName.php:76
 #, php-format
-msgid "Up to the %s"
+msgid "Up to the %ss"
 msgstr "До %s-х годов"
 
-#: resources/views/modules/statistics-chart/tabs/overview.phtml:78
+#. I18N: %s is a year such as 50, the text adds the word or ending for the decade itself.
+#: src/Support/Locale/DecadeName.php:72
 #, php-format
-msgid "Up to the end of the %s"
+msgid "Up to the %ss BCE"
+msgstr "До %s-х годов до н. э."
+
+#. I18N: %s is a year such as 1660, the text adds the word or ending for the decade itself.
+#: src/Support/Locale/DecadeName.php:91
+#, php-format
+msgid "Up to the end of the %ss"
 msgstr "До конца %s-х годов"
+
+#. I18N: %s is a year such as 50, the text adds the word or ending for the decade itself.
+#: src/Support/Locale/DecadeName.php:87
+#, php-format
+msgid "Up to the end of the %ss BCE"
+msgstr "До конца %s-х годов до н. э."
 
 #: src/Support/Locale/ZodiacLabels.php:54
 msgid "Virgo"
