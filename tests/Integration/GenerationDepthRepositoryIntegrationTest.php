@@ -14,6 +14,7 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Individual;
+use InvalidArgumentException;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Model\Tree\GenerationDepthReport;
 use MagicSunday\Webtrees\Statistic\Repository\GenerationDepthRepository;
@@ -22,6 +23,7 @@ use MagicSunday\Webtrees\Statistic\Support\Calc\GenerationDepth;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
 use function array_map;
 use function array_search;
 use function count;
@@ -241,6 +243,36 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
 
         self::assertStringContainsString('Grandparent', $leader->label);
         self::assertSame('', $leader->url);
+    }
+
+    /**
+     * An ancestor with a malformed family leaves the ranking and the next one
+     * moves up. A member reads the relatives of the ancestor, because the record
+     * names no death and no date.
+     */
+    #[Test]
+    public function anAncestorWithAMalformedFamilyMakesRoomForTheNextOne(): void
+    {
+        $tree = $this->importGedcomTree(
+            'descendants-malformed-family',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "0 @I1@ INDI\n1 NAME Anna /Broken/\n1 FAMS @F1@\n1 FAMS @F9@\n"
+            . "0 @I2@ INDI\n1 NAME Berta /Child/\n1 DEAT Y\n1 FAMC @F1@\n1 FAMS @F2@\n"
+            . "0 @I3@ INDI\n1 NAME Carl /Grandchild/\n1 DEAT Y\n1 FAMC @F2@\n"
+            . "0 @F1@ FAM\n1 WIFE @I1@\n1 CHIL @I2@\n"
+            . "0 @F2@ FAM\n1 WIFE @I2@\n1 CHIL @I3@\n"
+            . "0 @F9@ FAM\n1 WIFE @I1@\n1 9FOO x\n0 TRLR\n",
+        );
+        $this->loginAsMember($tree);
+
+        try {
+            $podium = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
+                ->topAncestorsByDescendantCount(1);
+        } catch (InvalidArgumentException) {
+            self::fail('A malformed family must not break the ranking.');
+        }
+
+        self::assertSame(['I2'], array_column($podium, 'xref'));
     }
 
     /**
