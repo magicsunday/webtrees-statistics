@@ -14,6 +14,7 @@ use MagicSunday\Webtrees\Statistic\Aggregator\ProgressBarRowMapper;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\View\EmptyStatePlaceholder;
 use MagicSunday\Webtrees\Statistic\View\ProgressBarAccent;
+use MagicSunday\Webtrees\Statistic\View\RecordLink;
 
 /**
  * Top-N horizontal-bar list — one row per entry as
@@ -60,7 +61,7 @@ $fill   = 'linear-gradient(90deg, ' . $accent . ', color-mix(in srgb, ' . $accen
             <?php if ($showRank) { ?>
                 <span class="wt-stat-hbar-rank wt-stat-figure"><?php echo e($row['rank']); ?></span>
             <?php } ?>
-            <span class="wt-stat-hbar-label"><?php echo e($row['label']); ?></span>
+            <span class="wt-stat-hbar-label"><?php echo RecordLink::render($row['label'], $row['url']); ?></span>
             <span class="wt-stat-hbar-track">
                 <span class="wt-stat-hbar-fill" style="width: <?php echo $row['percentage']; ?>%; background: <?php echo e($fill); ?>;"></span>
             </span>

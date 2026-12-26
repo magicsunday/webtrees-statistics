@@ -14,14 +14,17 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Individual;
+use InvalidArgumentException;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Model\Tree\GenerationDepthReport;
 use MagicSunday\Webtrees\Statistic\Repository\GenerationDepthRepository;
 use MagicSunday\Webtrees\Statistic\Repository\ParentMapRepository;
 use MagicSunday\Webtrees\Statistic\Support\Calc\GenerationDepth;
 use MagicSunday\Webtrees\Statistic\Support\Database\NonBirthLinks;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_column;
 use function array_map;
 use function array_search;
 use function count;
@@ -190,7 +193,8 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
     /**
      * The podium ranks by the raw descendant count, but a living ancestor a
      * visitor cannot see keeps a privatised label. The row stays in the
-     * ranking, and the real name does not reach the visitor.
+     * ranking, and neither the real name nor the page of the record reaches the
+     * visitor.
      */
     #[Test]
     public function topAncestorsByDescendantCountPrivatisesTheLabelOfALivingAncestorForAVisitor(): void
@@ -205,6 +209,7 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
         $leader = $asAdministrator[0] ?? self::fail('Expected a ranked ancestor');
 
         self::assertStringContainsString('Grandparent', $leader->label);
+        self::assertStringContainsString('I2', $leader->url);
 
         Auth::logout();
 
@@ -217,7 +222,81 @@ final class GenerationDepthRepositoryIntegrationTest extends AbstractIntegration
 
         foreach ($asVisitor as $entry) {
             self::assertStringNotContainsString('Test', $entry->label);
+            self::assertSame('', $entry->url);
         }
+    }
+
+    /**
+     * A tree can show the names of living people whose records stay hidden. Such a
+     * row keeps the name and gets no link.
+     */
+    #[Test]
+    public function aHiddenAncestorWithAVisibleNameGetsNoLink(): void
+    {
+        $tree = $this->importFixtureTree('generation-depth.ged');
+        $tree->setPreference('SHOW_LIVING_NAMES', (string) Auth::PRIV_PRIVATE);
+        $this->actAsVisitorWithLivingHidden($tree);
+
+        $entries = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
+            ->topAncestorsByDescendantCount(10);
+
+        $leader = $entries[0] ?? self::fail('Expected a ranked ancestor');
+
+        self::assertStringContainsString('Grandparent', $leader->label);
+        self::assertSame('', $leader->url);
+    }
+
+    /**
+     * The lines that make the family or the own record of an ancestor malformed. The
+     * test writes the change of the person straight into the table, because webtrees
+     * rejects such a record when it is saved.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function malformedLineProvider(): iterable
+    {
+        yield 'a family of the ancestor' => ['1 9FOO x', '1 NOTE x'];
+        yield 'the record of the ancestor' => ['1 NOTE x', '1 9FOO x'];
+    }
+
+    /**
+     * An ancestor whom webtrees cannot read leaves the ranking and the next one moves
+     * up. The families decide on the visibility of the ancestor, because the record
+     * names no death and no date.
+     *
+     * @param string $familyLine A line in a family of the ancestor
+     * @param string $personLine A line in the pending record of the ancestor
+     */
+    #[Test]
+    #[DataProvider('malformedLineProvider')]
+    public function anUnreadableAncestorMakesRoomForTheNextOne(
+        string $familyLine,
+        string $personLine,
+    ): void {
+        $ancestor = "0 @I1@ INDI\n1 NAME Anna /Broken/\n1 FAMS @F1@\n1 FAMS @F9@";
+
+        $tree = $this->importGedcomTree(
+            'descendants-malformed-record',
+            "0 HEAD\n1 CHAR UTF-8\n"
+            . "{$ancestor}\n"
+            . "0 @I2@ INDI\n1 NAME Berta /Child/\n1 DEAT Y\n1 FAMC @F1@\n1 FAMS @F2@\n"
+            . "0 @I3@ INDI\n1 NAME Carl /Grandchild/\n1 DEAT Y\n1 FAMC @F2@\n"
+            . "0 @F1@ FAM\n1 WIFE @I1@\n1 CHIL @I2@\n"
+            . "0 @F2@ FAM\n1 WIFE @I2@\n1 CHIL @I3@\n"
+            . "0 @F9@ FAM\n1 WIFE @I1@\n{$familyLine}\n0 TRLR\n",
+        );
+
+        $this->addPendingChange($tree, 'I1', $ancestor, "{$ancestor}\n{$personLine}");
+        $this->loginAsEditor($tree);
+
+        try {
+            $podium = (new GenerationDepthRepository($tree, new ParentMapRepository($tree, new NonBirthLinks($tree))))
+                ->topAncestorsByDescendantCount(1);
+        } catch (InvalidArgumentException) {
+            self::fail('A malformed record must not break the ranking.');
+        }
+
+        self::assertSame(['I2'], array_column($podium, 'xref'));
     }
 
     /**

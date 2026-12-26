@@ -13,6 +13,7 @@ use Fisharebest\Webtrees\I18N;
 use MagicSunday\Webtrees\Statistic\Aggregator\ProgressBarRowMapper;
 use MagicSunday\Webtrees\Statistic\View\EmptyStatePlaceholder;
 use MagicSunday\Webtrees\Statistic\View\ProgressBarAccent;
+use MagicSunday\Webtrees\Statistic\View\RecordLink;
 
 /**
  * Top-N podium list — one row per entry as
@@ -53,7 +54,7 @@ $accent = ProgressBarAccent::for($class)->value;
         ?>
         <div class="wt-stat-podium-row">
             <span class="wt-stat-podium-rank wt-stat-figure"><?php echo e($row['rank']); ?></span>
-            <span class="wt-stat-podium-name"><?php echo e($row['label']); ?></span>
+            <span class="wt-stat-podium-name"><?php echo RecordLink::render($row['label'], $row['url']); ?></span>
             <span class="wt-stat-podium-bar">
                 <span class="wt-stat-podium-fill" style="width: <?php echo $row['percentage']; ?>%; background: <?php echo e($accent); ?>;"></span>
             </span>

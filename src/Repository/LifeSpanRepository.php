@@ -583,8 +583,8 @@ final class LifeSpanRepository
         }
 
         return array_map(
-            static fn (array $candidate): RankingEntry => new RankingEntry(
-                $candidate['individual']->xref(),
+            static fn (array $candidate): RankingEntry => RankingEntry::forRecord(
+                $candidate['individual'],
                 PlainName::fromIndividual($candidate['individual']),
                 $candidate['years'],
             ),
@@ -1427,8 +1427,8 @@ final class LifeSpanRepository
             }
 
             $ranked[] = [
-                'entry' => new RankingEntry(
-                    $span['individual']->xref(),
+                'entry' => RankingEntry::forRecord(
+                    $span['individual'],
                     PlainName::fromIndividual($span['individual']),
                     CalendarSpan::wholeYears($span['birthJd'], $span['deathJd']),
                 ),

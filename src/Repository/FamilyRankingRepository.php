@@ -277,7 +277,7 @@ final readonly class FamilyRankingRepository
             $family = $this->visibleFamily($xref);
 
             if ($family instanceof Family) {
-                $entries[] = new RankingEntry($family->xref(), RecordName::plain($family->fullName()), $count);
+                $entries[] = RankingEntry::forRecord($family, RecordName::plain($family->fullName()), $count);
             }
         }
 

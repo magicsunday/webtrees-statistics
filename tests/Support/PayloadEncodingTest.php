@@ -66,7 +66,7 @@ final class PayloadEncodingTest extends TestCase
         yield 'rate count' => [new RateCount(3, 9), '{"value":3,"total":9}'];
         yield 'winter peak' => [new WinterPeakScore(0.6, 2, 5), '{"score":0.6,"seasonCount":2,"total":5}'];
         yield 'population pyramid' => [new PopulationPyramidPayload(['m', 'f'], ['0-9'], [[['left' => 1, 'right' => 2]]]), '{"groups":["m","f"],"bands":["0-9"],"data":[[{"left":1,"right":2}]]}'];
-        yield 'ranking entry' => [new RankingEntry('I1', 'Ä "Q"', 7), '{"xref":"I1","label":"\\u00c4 \\"Q\\"","value":7}'];
+        yield 'ranking entry' => [new RankingEntry('I1', 'Ä "Q"', 7), '{"xref":"I1","label":"\\u00c4 \\"Q\\"","value":7,"url":""}'];
         yield 'sankey link with samples' => [new SankeyLink(0, 1, 5, [new SankeySample('Ö', 'I2')]), '{"source":0,"target":1,"value":5,"samples":[{"name":"\\u00d6","xref":"I2"}]}'];
         yield 'sankey sample' => [new SankeySample('A', 'I3'), '{"name":"A","xref":"I3"}'];
         yield 'stacked bar with a series' => [

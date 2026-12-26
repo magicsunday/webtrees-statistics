@@ -70,6 +70,20 @@ final class ProgressBarRowMapperTest extends TestCase
     }
 
     /**
+     * A row that stands for a record carries its page. A category has no page, so
+     * its row stays without a link.
+     */
+    #[Test]
+    public function onlyTheRowOfARecordCarriesAPage(): void
+    {
+        $ofRecords    = ProgressBarRowMapper::fromRankingEntries([new RankingEntry('I1', 'Hans Müller', 5, '/individual/I1')]);
+        $ofCategories = ProgressBarRowMapper::toRows(['Baker' => 5]);
+
+        self::assertSame('/individual/I1', $ofRecords[0]['url'] ?? null);
+        self::assertSame('', $ofCategories[0]['url'] ?? null);
+    }
+
+    /**
      * A list whose every value is non-positive yields no rows: the percentage
      * basis would be zero, so the card shows the empty placeholder rather than
      * zero-width bars. Covers both the zero and the negative branch of the

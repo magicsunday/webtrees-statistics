@@ -14,6 +14,7 @@ namespace MagicSunday\Webtrees\Statistic\Repository;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
+use InvalidArgumentException;
 use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Model\Tree\GenerationDepthReport;
 use MagicSunday\Webtrees\Statistic\Support\Calc\DescendantRanking;
@@ -246,26 +247,32 @@ final readonly class GenerationDepthRepository
         $childrenOf = GenerationDepth::childrenMap($this->parentMapRepository->build());
 
         // The ranking is lazy and leaves out the individuals without a
-        // descendant. A record that cannot be built is skipped and the next
-        // row takes its place, so the podium still holds as many rows as
+        // descendant. A record that cannot be built or read is skipped and the
+        // next row takes its place, so the podium still holds as many rows as
         // there are individuals to show.
         $entries = [];
 
         foreach (DescendantRanking::inRankOrder($childrenOf) as $row) {
-            $individual = Registry::individualFactory()->make($row['xref'], $this->tree);
+            try {
+                $individual = Registry::individualFactory()->make($row['xref'], $this->tree);
 
-            if (!$individual instanceof Individual) {
+                if (!$individual instanceof Individual) {
+                    continue;
+                }
+
+                // One row per ancestor in a list (not a name-keyed map), so
+                // two same-named ancestors stay distinct; the XREF is the
+                // row's stable identity.
+                $entries[] = RankingEntry::forRecord(
+                    $individual,
+                    RecordName::plain($individual->fullName()),
+                    $row['count'],
+                );
+            } catch (InvalidArgumentException) {
+                // The host rejects a malformed record, the one of the ancestor or
+                // one of a relative that is read for the visibility.
                 continue;
             }
-
-            // One row per ancestor in a list (not a name-keyed map), so
-            // two same-named ancestors stay distinct; the XREF is the
-            // row's stable identity.
-            $entries[] = new RankingEntry(
-                $row['xref'],
-                RecordName::plain($individual->fullName()),
-                $row['count'],
-            );
 
             if (count($entries) >= $topN) {
                 break;
