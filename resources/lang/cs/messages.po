@@ -1342,6 +1342,10 @@ msgstr "Rozvody podle měsíců"
 msgid "Documentation"
 msgstr "Dokumentace"
 
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:469
+msgid "Duration"
+msgstr "Délka"
+
 #: src/Support/Locale/HistoricalEventCatalog.php:256
 msgid "Dutch famine (1944–1945)"
 msgstr "Nizozemský hladomor (1944–1945)"
