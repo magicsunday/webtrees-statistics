@@ -14,8 +14,9 @@ namespace MagicSunday\Webtrees\Statistic\View;
 use function e;
 
 /**
- * The name of a ranked person or family as markup, linked to the page of the
- * record. The ranking lists share it.
+ * The label of a list row as markup. A row that stands for a record links the
+ * label to the page of the record when the viewer may see it. The podium and the
+ * progress list share it.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -33,7 +34,7 @@ final readonly class RecordLink
     /**
      * The escaped label, inside a link when there is a page to link to.
      *
-     * @param string $label The name as plain text
+     * @param string $label The label as plain text
      * @param string $url   The page of the record, empty for a label without a link
      */
     public static function render(
