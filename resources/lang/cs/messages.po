@@ -858,10 +858,6 @@ msgid ""
 "reached each age"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:476
-msgid "Anomaly"
-msgstr "Anomálie"
-
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:618
 msgid "Anomaly years"
 msgstr "Roky s anomálií"
@@ -1128,6 +1124,7 @@ msgstr "Častá příjmení"
 msgid "Completeness"
 msgstr "Úplnost"
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:476
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:397
 msgid "Composition"
 msgstr "Složení"
@@ -1588,13 +1585,15 @@ msgstr "Rodiny s výrazně nevyváženým poměrem synů a dcer"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:481
 #, php-format
 msgid ""
-"Families with at least six recorded children where one sex makes up at least "
-"80 %% of them. Children with no recorded sex are left out of the ratio. Each "
-"bar is split into sons and daughters in proportion to the two counts. Ranked "
-"by how lopsided the ratio is, then by the number of children."
+"Families with at least six children recorded as male or female where one sex "
+"makes up at least 80 %% of them. Such a ratio also happens by chance, so it "
+"does not need a special reason. Children with no recorded sex are left out. "
+"Each bar is split into sons and daughters in proportion to the two counts. "
+"Ranked by how lopsided the ratio is, then by the number of children."
 msgstr ""
-"Rodiny s alespoň šesti zaznamenanými dětmi, kde jedno pohlaví tvoří alespoň "
-"80 %% z nich. Děti bez zaznamenaného pohlaví se do poměru nezapočítávají. "
+"Rodiny s alespoň šesti dětmi zaznamenanými jako muž nebo žena, kde jedno "
+"pohlaví tvoří alespoň 80 %% z nich. Takový poměr vzniká i náhodou, nemusí "
+"tedy mít zvláštní důvod. Děti bez zaznamenaného pohlaví se nezapočítávají. "
 "Každý sloupec je rozdělen na syny a dcery v poměru obou počtů. Řazeno podle "
 "toho, jak nevyvážený poměr je, a poté podle počtu dětí."
 
@@ -2462,6 +2461,10 @@ msgstr ""
 "století nahoře. Kohorty menší než pět osob jsou skryté, protože jediný život "
 "nemůže reprezentovat celé století."
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:474
+msgid "One-sided sex ratios"
+msgstr "Nevyvážené poměry pohlaví"
+
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:425
 msgid ""
 "Only individuals with a recorded birth date and a recorded death date are "
@@ -2643,10 +2646,6 @@ msgstr "Sedmiletá válka (1756–1763)"
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:92
 msgid "Sex, status, marital state"
 msgstr "Pohlaví, stav, rodinný stav"
-
-#: resources/views/modules/statistics-chart/tabs/family.phtml:474
-msgid "Sex-ratio anomalies"
-msgstr "Anomálie poměru pohlaví"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:406
 msgid "Share of children born within one day of a sibling in the same family"

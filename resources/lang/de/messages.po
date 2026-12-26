@@ -852,10 +852,6 @@ msgstr ""
 "Anteil der Personen mit erfasstem Geburts- und Sterbedatum, die das "
 "jeweilige Alter erreichten"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:476
-msgid "Anomaly"
-msgstr "Anomalie"
-
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:618
 msgid "Anomaly years"
 msgstr "Anomaliejahre"
@@ -1126,6 +1122,7 @@ msgstr "Häufige Nachnamen"
 msgid "Completeness"
 msgstr "Vollständigkeit"
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:476
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:397
 msgid "Composition"
 msgstr "Zusammensetzung"
@@ -1655,21 +1652,23 @@ msgstr "Untergang der Ming-Dynastie (1620–1644)"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:475
 msgid "Families with a strongly one-sided ratio of sons to daughters"
-msgstr "Familien mit auffällig einseitigem Geschlechterverhältnis"
+msgstr "Familien mit stark einseitigem Geschlechterverhältnis"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:481
 #, php-format
 msgid ""
-"Families with at least six recorded children where one sex makes up at least "
-"80 %% of them. Children with no recorded sex are left out of the ratio. Each "
-"bar is split into sons and daughters in proportion to the two counts. Ranked "
-"by how lopsided the ratio is, then by the number of children."
+"Families with at least six children recorded as male or female where one sex "
+"makes up at least 80 %% of them. Such a ratio also happens by chance, so it "
+"does not need a special reason. Children with no recorded sex are left out. "
+"Each bar is split into sons and daughters in proportion to the two counts. "
+"Ranked by how lopsided the ratio is, then by the number of children."
 msgstr ""
-"Familien mit mindestens sechs erfassten Kindern, bei denen ein Geschlecht "
-"mindestens 80 %% ausmacht. Kinder ohne erfasstes Geschlecht bleiben beim "
-"Verhältnis außen vor. Jeder Balken teilt die Familie proportional in Söhne "
-"und Töchter auf. Sortiert nach Einseitigkeit des Verhältnisses, dann nach "
-"Kinderzahl."
+"Familien mit mindestens sechs Kindern, die als männlich oder weiblich "
+"erfasst sind und von denen ein Geschlecht mindestens 80 %% ausmacht. Ein "
+"solches Verhältnis entsteht auch durch Zufall, es braucht also keinen "
+"besonderen Grund. Kinder ohne erfasstes Geschlecht bleiben außen vor. Jeder "
+"Balken teilt die Familie proportional in Söhne und Töchter auf. Sortiert "
+"nach Einseitigkeit des Verhältnisses, dann nach Kinderzahl."
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:427
 msgid "Families with vs without children"
@@ -2557,6 +2556,10 @@ msgstr ""
 "unten, Hundertjährige oben. Kohorten kleiner als fünf Personen werden "
 "ausgeblendet. Ein einzelnes Leben kann kein Jahrhundert repräsentieren."
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:474
+msgid "One-sided sex ratios"
+msgstr "Einseitige Geschlechterverhältnisse"
+
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:425
 msgid ""
 "Only individuals with a recorded birth date and a recorded death date are "
@@ -2757,10 +2760,6 @@ msgstr "Siebenjähriger Krieg (1756–1763)"
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:92
 msgid "Sex, status, marital state"
 msgstr "Geschlecht, Status, Familienstand"
-
-#: resources/views/modules/statistics-chart/tabs/family.phtml:474
-msgid "Sex-ratio anomalies"
-msgstr "Auffällige Geschlechterverhältnisse"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:406
 msgid "Share of children born within one day of a sibling in the same family"

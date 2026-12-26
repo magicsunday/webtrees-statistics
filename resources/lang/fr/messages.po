@@ -823,10 +823,6 @@ msgid ""
 "reached each age"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:476
-msgid "Anomaly"
-msgstr "Anomalie"
-
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:618
 msgid "Anomaly years"
 msgstr "Années d'anomalie"
@@ -1095,9 +1091,10 @@ msgstr "Noms de famille courants"
 msgid "Completeness"
 msgstr "Complétude"
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:476
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:397
 msgid "Composition"
-msgstr ""
+msgstr "Composition"
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:740
 msgid "Connected and unconnected sub-trees"
@@ -1576,17 +1573,19 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:481
 #, php-format
 msgid ""
-"Families with at least six recorded children where one sex makes up at least "
-"80 %% of them. Children with no recorded sex are left out of the ratio. Each "
-"bar is split into sons and daughters in proportion to the two counts. Ranked "
-"by how lopsided the ratio is, then by the number of children."
+"Families with at least six children recorded as male or female where one sex "
+"makes up at least 80 %% of them. Such a ratio also happens by chance, so it "
+"does not need a special reason. Children with no recorded sex are left out. "
+"Each bar is split into sons and daughters in proportion to the two counts. "
+"Ranked by how lopsided the ratio is, then by the number of children."
 msgstr ""
-"Familles comptant au moins six enfants recensés, dont au moins 80 %% "
-"appartiennent à un même sexe. Les enfants dont le sexe n'est pas renseigné "
-"ne sont pas pris en compte dans ce ratio. Chaque barre est divisée entre "
-"fils et filles proportionnellement au nombre de chacun. Classement établi "
-"d'abord en fonction du degré de déséquilibre du ratio, puis en fonction du "
-"nombre d'enfants."
+"Familles comptant au moins six enfants enregistrés comme garçon ou fille, "
+"dont au moins 80 %% appartiennent à un même sexe. Un tel rapport se produit "
+"aussi par hasard et n'a donc pas besoin d'une raison particulière. Les "
+"enfants dont le sexe n'est pas renseigné ne sont pas pris en compte. Chaque "
+"barre est divisée entre fils et filles proportionnellement au nombre de "
+"chacun. Classement établi d'abord en fonction du degré de déséquilibre du "
+"ratio, puis en fonction du nombre d'enfants."
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:427
 msgid "Families with vs without children"
@@ -2487,6 +2486,10 @@ msgstr ""
 "centenaires en haut. Les cohortes de moins de cinq individus sont masquées. "
 "Une seule vie ne peut représenter tout un siècle."
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:474
+msgid "One-sided sex ratios"
+msgstr "Rapports déséquilibrés entre les sexes"
+
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:425
 msgid ""
 "Only individuals with a recorded birth date and a recorded death date are "
@@ -2671,10 +2674,6 @@ msgstr "Guerre de Sept Ans (1756–1763)"
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:92
 msgid "Sex, status, marital state"
 msgstr "Sexe, statut, état civil"
-
-#: resources/views/modules/statistics-chart/tabs/family.phtml:474
-msgid "Sex-ratio anomalies"
-msgstr "Anomalies du rapport entre les sexes"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:406
 msgid "Share of children born within one day of a sibling in the same family"

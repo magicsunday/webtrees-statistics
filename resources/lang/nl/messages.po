@@ -823,10 +823,6 @@ msgid ""
 "reached each age"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:476
-msgid "Anomaly"
-msgstr "Afwijking"
-
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:618
 msgid "Anomaly years"
 msgstr "Afwijkende jaren"
@@ -1094,6 +1090,7 @@ msgstr "Veelvoorkomende achternamen"
 msgid "Completeness"
 msgstr "Volledigheid"
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:476
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:397
 msgid "Composition"
 msgstr "Samenstelling"
@@ -1565,21 +1562,24 @@ msgstr "Val van de Ming-dynastie (1620–1644)"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:475
 msgid "Families with a strongly one-sided ratio of sons to daughters"
-msgstr "Gezinnen met een opvallend scheve verhouding tussen zonen en dochters"
+msgstr "Gezinnen met een sterk scheve verhouding tussen zonen en dochters"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:481
 #, php-format
 msgid ""
-"Families with at least six recorded children where one sex makes up at least "
-"80 %% of them. Children with no recorded sex are left out of the ratio. Each "
-"bar is split into sons and daughters in proportion to the two counts. Ranked "
-"by how lopsided the ratio is, then by the number of children."
+"Families with at least six children recorded as male or female where one sex "
+"makes up at least 80 %% of them. Such a ratio also happens by chance, so it "
+"does not need a special reason. Children with no recorded sex are left out. "
+"Each bar is split into sons and daughters in proportion to the two counts. "
+"Ranked by how lopsided the ratio is, then by the number of children."
 msgstr ""
-"Gezinnen met ten minste zes geregistreerde kinderen, waarbij één geslacht "
-"minstens 80 %% van hen uitmaakt. Kinderen zonder geregistreerd geslacht "
-"worden buiten de verhouding gelaten. Elke balk wordt opgesplitst in zonen en "
-"dochters in verhouding tot hun aantallen. Gerangschikt op hoe scheef de "
-"verhouding is, en vervolgens op het aantal kinderen."
+"Gezinnen met ten minste zes kinderen die als mannelijk of vrouwelijk zijn "
+"geregistreerd, waarbij één geslacht minstens 80 %% van hen uitmaakt. Zo’n "
+"verhouding ontstaat ook door toeval en heeft dus geen bijzondere reden "
+"nodig. Kinderen zonder geregistreerd geslacht worden weggelaten. Elke balk "
+"wordt opgesplitst in zonen en dochters in verhouding tot hun aantallen. "
+"Gerangschikt op hoe scheef de verhouding is, en vervolgens op het aantal "
+"kinderen."
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:427
 msgid "Families with vs without children"
@@ -2470,6 +2470,10 @@ msgstr ""
 "bovenaan. Cohorten kleiner dan vijf personen worden verborgen. Eén leven kan "
 "een hele eeuw niet representeren."
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:474
+msgid "One-sided sex ratios"
+msgstr "Eenzijdige geslachtsverhoudingen"
+
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:425
 msgid ""
 "Only individuals with a recorded birth date and a recorded death date are "
@@ -2653,10 +2657,6 @@ msgstr "Zevenjarige Oorlog (1756–1763)"
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:92
 msgid "Sex, status, marital state"
 msgstr "Geslacht, status, burgerlijke staat"
-
-#: resources/views/modules/statistics-chart/tabs/family.phtml:474
-msgid "Sex-ratio anomalies"
-msgstr "Afwijkende geslachtsverhouding"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:406
 msgid "Share of children born within one day of a sibling in the same family"

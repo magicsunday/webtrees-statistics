@@ -64,7 +64,7 @@ A value below its floor is not shown.
 | Divorce rate by marriage decade | 3 marriages, or 1 % of all counted marriages, rounded down, if that is more |
 | Sibling deaths in the same year | 2 families that lost 2 children each |
 | Occupation inheritance | 2 people per flow |
-| Sex-ratio anomalies | 6 children recorded as male or female, 80 % of one sex |
+| One-sided sex ratios | 6 children recorded as male or female, 80 % of one sex |
 | Cards on the partnership reach | A connected group of 3 people |
 
 In a timeline of rates or averages, a period below the floor stays on the axis as a gap when it lies between
@@ -96,10 +96,10 @@ without a recorded child death.
 - Occupations and religions count mentions, names count people, the age at marriage counts marriages.
 - Adoption and foster links are not followed in the cards on ancestors, descendants and cousin marriages, the
   occupation inheritance, the age at the first child, the multiple births, the sibling age gap and the
-  sex-ratio anomalies. The other cards on children and grandchildren count every child that the family names.
+  one-sided sex ratios. The other cards on children and grandchildren count every child that the family names.
 - Two people can read different numbers, because these cards count only what the viewer may see: marriages and
   divorces, the surname diagram of the couples, children per family, sibling age gap, multiple births, first
-  children by month, the sex-ratio anomalies, the largest families and the families with the most
+  children by month, the one-sided sex ratios, the largest families and the families with the most
   grandchildren, the people with the most children or marriages, mortality outliers, sibling deaths,
   the oldest living people, occupations and their inheritance, religions, causes of death and
   partnerships. The privacy rules of the cards are in the key patterns of
