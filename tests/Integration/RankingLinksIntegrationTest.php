@@ -14,6 +14,7 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
+use function array_map;
 use function date;
 use function preg_match_all;
 
@@ -27,27 +28,38 @@ use function preg_match_all;
 final class RankingLinksIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
-     * The tabs with a ranking list and the records that their lists name.
+     * The tabs with a ranking list and the records that their lists link to, for an
+     * administrator and for a visitor who does not see living people.
      *
-     * @return iterable<string, array{string, list<string>}>
+     * @return iterable<string, array{string, bool, list<string>}>
      */
     public static function rankingTabProvider(): iterable
     {
-        yield 'the oldest people' => ['life-span', ['H', 'C', 'G', 'L']];
-        yield 'the most descendants' => ['tree-health', ['H', 'C']];
-        yield 'the largest families and the most grandchildren' => ['family', ['F1', 'F2', 'F1']];
+        $people    = ['H Hans Test', 'C Carl Test', 'G Gerd Test'];
+        $ancestors = ['H Hans Test', 'C Carl Test'];
+        $families  = ['F1 Hans Test + … …', 'F2 Carl Test + … …', 'F1 Hans Test + … …'];
+
+        yield 'the oldest people' => ['life-span', false, [...$people, 'L Lena Test']];
+        yield 'the oldest people for a visitor' => ['life-span', true, $people];
+        yield 'the most descendants' => ['tree-health', false, $ancestors];
+        yield 'the most descendants for a visitor' => ['tree-health', true, $ancestors];
+        yield 'the largest families and the most grandchildren' => ['family', false, $families];
+        yield 'the largest families and the most grandchildren for a visitor' => ['family', true, $families];
     }
 
     /**
-     * Each name of a ranking list links to the page of its record.
+     * Each name of a ranking list links to the page of its record when the viewer may
+     * see the record.
      *
-     * @param string       $tab      The tab that shows the list
-     * @param list<string> $expected The linked records in the order of the lists
+     * @param string       $tab       The tab that shows the list
+     * @param bool         $asVisitor Whether a visitor reads the tab instead of an administrator
+     * @param list<string> $expected  The linked records with their names in the order of the lists
      */
     #[Test]
     #[DataProvider('rankingTabProvider')]
     public function theNamesLinkToTheirRecords(
         string $tab,
+        bool $asVisitor,
         array $expected,
     ): void {
         $tree = $this->importGedcomTree(
@@ -62,12 +74,19 @@ final class RankingLinksIntegrationTest extends AbstractIntegrationTestCase
             . "0 TRLR\n",
         );
 
+        if ($asVisitor) {
+            $this->actAsVisitorWithLivingHidden($tree);
+        }
+
         preg_match_all(
-            '~<a class="wt-stat-record-link" href="[^"]*(?:%2F|/)(?:individual|family)(?:%2F|/)([^%/"]+)~',
+            '~<a class="wt-stat-record-link" href="[^"]*(?:%2F|/)(?:individual|family)(?:%2F|/)([^%/"]+)[^>]*>([^<]*)</a>~',
             $this->renderStatisticTab($tree, $tab),
             $matches,
         );
 
-        self::assertSame($expected, $matches[1]);
+        self::assertSame(
+            $expected,
+            array_map(static fn (string $xref, string $name): string => $xref . ' ' . $name, $matches[1], $matches[2]),
+        );
     }
 }
