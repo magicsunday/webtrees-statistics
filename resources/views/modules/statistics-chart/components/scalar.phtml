@@ -13,8 +13,8 @@ declare(strict_types=1);
  * Renders a single big-number readout — used by data-quality cards that
  * surface one tree-wide metric (e.g. average generation length). When
  * `$scale` is supplied the readout grows a labelled scale-track with
- * a marker at the value's position, mirroring design2's `gs-scale`
- * block.
+ * a marker at the value's position that repeats `$value`, mirroring
+ * design2's `gs-scale` block.
  *
  * @var string                                                                                       $value     Pre-formatted primary value (e.g. "28 years")
  * @var string                                                                                       $caption   Short caption shown beneath the value
@@ -46,7 +46,7 @@ if ($scale !== null) {
             <div class="wt-stat-scale-label"><?php echo e((string) $scale['label']); ?></div>
             <div class="wt-stat-scale-track">
                 <div class="wt-stat-scale-marker" style="left: <?php echo e((string) $markerPercent); ?>%;">
-                    <span class="wt-stat-scale-marker-num"><?php echo e((string) $scale['current']); ?></span>
+                    <span class="wt-stat-scale-marker-num"><?php echo e($value); ?></span>
                 </div>
             </div>
             <div class="wt-stat-scale-axis">

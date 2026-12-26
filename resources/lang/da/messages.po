@@ -1477,8 +1477,9 @@ msgstr "Ekstrem"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:630
 #: resources/views/modules/statistics-chart/tabs/family.phtml:636
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:624
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:238
 msgid "Extremes"
-msgstr ""
+msgstr "Ekstremer"
 
 #: src/Support/Locale/HistoricalEventCatalog.php:218
 msgid "Fall of the Ming dynasty (1620–1644)"
@@ -2831,9 +2832,10 @@ msgstr "Stamtræets vækst over tid"
 msgid "Tree health"
 msgstr "Træets tilstand"
 
+#. I18N: best values such as the oldest person, not database records
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:236
 msgid "Tree records"
-msgstr "Træregistreringer"
+msgstr "Rekorder i stamtræet"
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:767
 msgid "Tree type"

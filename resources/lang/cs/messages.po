@@ -1573,6 +1573,7 @@ msgstr "Extrém"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:630
 #: resources/views/modules/statistics-chart/tabs/family.phtml:636
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:624
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:238
 msgid "Extremes"
 msgstr "Extrémy"
 
@@ -3017,9 +3018,10 @@ msgstr "Růst stromu v čase"
 msgid "Tree health"
 msgstr "Zdraví stromu"
 
+#. I18N: best values such as the oldest person, not database records
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:236
 msgid "Tree records"
-msgstr "Záznamy stromu"
+msgstr "Rekordy stromu"
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:767
 msgid "Tree type"

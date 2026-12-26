@@ -233,9 +233,9 @@ echo Section::create(I18N::translate('The extremes of the tree'))
     ->withSub(I18N::translate('Oldest, longest marriages, largest families · records that anchor the dataset'))
     ->render();
 
-echo Card::for($module, I18N::translate('Tree records'))
+echo Card::for($module, /* I18N: best values such as the oldest person, not database records */ I18N::translate('Tree records'))
     ->withSub(I18N::translate('Hall of fame across the whole tree'))
-    ->withEyebrow(I18N::translate('Records'))
+    ->withEyebrow(I18N::translate('Extremes'))
     ->withAccent(Accent::Ochre)
     ->withIllustration(Illustration::Laurel)
     ->withSpan(12)

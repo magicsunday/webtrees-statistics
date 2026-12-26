@@ -1527,8 +1527,9 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:630
 #: resources/views/modules/statistics-chart/tabs/family.phtml:636
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:624
+#: resources/views/modules/statistics-chart/tabs/overview.phtml:238
 msgid "Extremes"
-msgstr ""
+msgstr "Крайности"
 
 #: src/Support/Locale/HistoricalEventCatalog.php:218
 msgid "Fall of the Ming dynasty (1620–1644)"
@@ -2884,9 +2885,10 @@ msgstr "Рост древа во времени"
 msgid "Tree health"
 msgstr "Состояние дерева"
 
+#. I18N: best values such as the oldest person, not database records
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:236
 msgid "Tree records"
-msgstr "Записи дерева"
+msgstr "Рекорды дерева"
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:767
 msgid "Tree type"
