@@ -12,6 +12,8 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Factories\CacheFactory;
+use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -19,6 +21,7 @@ use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleFamily;
 use MagicSunday\Webtrees\Statistic\Support\Gedcom\VisibleRanking;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 
@@ -314,6 +317,74 @@ final class FamilyRankingPrivacyIntegrationTest extends AbstractIntegrationTestC
 
         self::assertSame(['F2' => 3, 'F1' => 2], self::numbers($ranking->topLargestFamilies(2)));
         self::assertSame(['F1' => 2], self::numbers($ranking->topLargestFamilies(1)));
+    }
+
+    /**
+     * The accepted records decide who is checked for the most children, so the first
+     * child of a person counts for an editor only once it is approved.
+     */
+    #[Test]
+    public function aFirstChildThatAwaitsApprovalBringsNoPersonIn(): void
+    {
+        $family = "0 @F1@ FAM\n1 HUSB @H@";
+        $tree   = $this->tree(
+            'ranking-first-child',
+            "0 HEAD\n1 CHAR UTF-8\n0 @H@ INDI\n1 SEX M\n1 FAMS @F1@\n0 @C1@ INDI\n1 SEX F\n" . $family . "\n0 TRLR\n",
+        );
+
+        $this->loginAsEditor($tree);
+        $this->addPendingChange($tree, 'F1', $family, $family . "\n1 CHIL @C1@");
+        Registry::cache(new CacheFactory());
+
+        self::assertSame(1, Registry::familyFactory()->make('F1', $tree)?->numberOfChildren(), 'precondition: the editor sees the child');
+        self::assertNull((new FamilyRankingRepository($tree))->mostChildrenPerPersonRecord());
+    }
+
+    /**
+     * A child, a recorded number or a family link that an editor removed still counts
+     * until the change is approved, as in the numbers that webtrees shows.
+     *
+     * @param string $xref The XREF of the changed record
+     * @param string $line The removed line
+     */
+    #[Test]
+    #[DataProvider('linesThatAwaitDeletion')]
+    public function aLineThatAwaitsDeletionCountsAsInWebtrees(string $xref, string $line): void
+    {
+        $tree     = $this->tree('ranking-line-deletion', str_replace("0 @F2@ FAM\n", "0 @F2@ FAM\n1 NCHI 4\n", self::gedcom(2)));
+        $accepted = Registry::gedcomRecordFactory()->make($xref, $tree)?->gedcom() ?? '';
+        $pending  = str_replace("\n" . $line, '', $accepted, $removed);
+
+        self::assertSame(1, $removed, 'precondition: the record holds the line');
+
+        Registry::cache(new CacheFactory());
+
+        $this->loginAsEditor($tree);
+        $this->addPendingChange($tree, $xref, $accepted, $pending);
+
+        $ranking = new FamilyRankingRepository($tree);
+
+        self::assertSame(['F2' => 4, 'F1' => 2, 'F3' => 1], self::numbers($ranking->topLargestFamilies(3)));
+        self::assertSame(['F1' => 1], self::numbers($ranking->topGrandchildFamilies(3)));
+        self::assertSame(['F2', 6], self::holders($ranking));
+    }
+
+    /**
+     * The lines of a child, of a recorded number, of a family of the person with the
+     * most children, of the family of a child and of a grandchild, each with the
+     * record that holds it.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function linesThatAwaitDeletion(): array
+    {
+        return [
+            'a child of the family'     => ['F1', '1 CHIL @C1@'],
+            'a recorded number'         => ['F2', '1 NCHI 4'],
+            'a family of the person'    => ['H', '1 FAMS @F1@'],
+            'the own family of a child' => ['C1', '1 FAMS @F3@'],
+            'a grandchild'              => ['F3', '1 CHIL @G@'],
+        ];
     }
 
     /**

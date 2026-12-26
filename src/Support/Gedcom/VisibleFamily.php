@@ -329,16 +329,21 @@ final readonly class VisibleFamily
      * The families that a person belongs to as a spouse, as far as the viewer may
      * see the person, the family and the link between them.
      *
-     * @param Tree   $tree The tree the person belongs to
-     * @param string $xref The XREF of the person
+     * @param Tree   $tree        The tree the person belongs to
+     * @param string $xref        The XREF of the person
+     * @param bool   $withRemoved Whether a family counts whose link awaits deletion,
+     *                            as webtrees lists it
      *
      * @return list<Family> The families
      */
-    public static function ofSpouse(Tree $tree, string $xref): array
-    {
+    public static function ofSpouse(
+        Tree $tree,
+        string $xref,
+        bool $withRemoved = false,
+    ): array {
         $families = [];
 
-        foreach (Registry::individualFactory()->make($xref, $tree)?->facts(['FAMS'], ignore_deleted: true) ?? [] as $fact) {
+        foreach (Registry::individualFactory()->make($xref, $tree)?->facts(['FAMS'], ignore_deleted: !$withRemoved) ?? [] as $fact) {
             $family = $fact->target();
 
             if (

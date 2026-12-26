@@ -170,7 +170,7 @@ final readonly class FamilyRankingRepository
                 $listed   = [];
                 $unlisted = 0;
 
-                foreach (VisibleFamily::ofSpouse($this->tree, $xref) as $family) {
+                foreach (VisibleFamily::ofSpouse($this->tree, $xref, withRemoved: true) as $family) {
                     $children = [];
                     $recorded = 0;
 
