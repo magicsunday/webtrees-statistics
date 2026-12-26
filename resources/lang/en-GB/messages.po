@@ -2829,7 +2829,7 @@ msgstr ""
 #: src/Support/Locale/DecadeName.php:72
 #, php-format
 msgid "Up to the %ss BCE"
-msgstr ""
+msgstr "Up to the %ss ʙᴄ"
 
 #. I18N: %s is a year such as 1660, the text adds the word or ending for the decade itself.
 #: src/Support/Locale/DecadeName.php:91
@@ -2841,7 +2841,7 @@ msgstr ""
 #: src/Support/Locale/DecadeName.php:87
 #, php-format
 msgid "Up to the end of the %ss BCE"
-msgstr ""
+msgstr "Up to the end of the %ss ʙᴄ"
 
 #: src/Support/Locale/ZodiacLabels.php:54
 msgid "Virgo"

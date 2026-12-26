@@ -30,7 +30,8 @@ use function sprintf;
 final class DecadeTextCatalogueTest extends TestCase
 {
     /**
-     * The labels of the decades 1660 and 50 BCE in every translated language.
+     * The labels of the decades 1660 and 50 BCE per language. The catalogue of British
+     * English holds only the texts that differ, so it has no label for 1660.
      *
      * @return array<string, array{string, string, string, string, string}>
      */
@@ -57,6 +58,13 @@ final class DecadeTextCatalogueTest extends TestCase
                 'Bis Ende der 1660er Jahre',
                 'Bis zu den 50er Jahren v. u. Z.',
                 'Bis Ende der 50er Jahre v. u. Z.',
+            ],
+            'en-GB' => [
+                'en-GB',
+                '',
+                '',
+                'Up to the 50s ʙᴄ',
+                'Up to the end of the 50s ʙᴄ',
             ],
             'fr' => [
                 'fr',
