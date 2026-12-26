@@ -38,6 +38,8 @@
             "advisories": {
                 "ignore-id": {
                     "PKSA-pfdn-kcbw-n4m7": "UPSTREAM-PINNED: league/commonmark advisory without a CVE, fixed in a public release but exact-pinned below it by every supported fisharebest/webtrees release. Transitive dependency of the required fisharebest/webtrees, the module ships none. Remove once the supported webtrees range no longer pins an affected version.",
+                    "PKSA-b3p7-s4gx-q5h5": "UPSTREAM-PINNED: nesbot/carbon advisory without a CVE, fixed in a public release but exact-pinned below it by every supported fisharebest/webtrees release. Transitive dependency of the required fisharebest/webtrees, the module ships none. Remove once the supported webtrees range no longer pins an affected version.",
+                    "PKSA-nd2j-dhbc-377c": "UPSTREAM-PINNED: nesbot/carbon advisory without a CVE, fixed in a public release but exact-pinned below it by every supported fisharebest/webtrees release. Transitive dependency of the required fisharebest/webtrees, the module ships none. Remove once the supported webtrees range no longer pins an affected version.",
                     "PKSA-2q83-1815-s24b": "UPSTREAM-PINNED: tecnickcom/tcpdf advisory without a CVE, fixed in a public release but exact-pinned below it by every supported fisharebest/webtrees release. Transitive dependency of the required fisharebest/webtrees, the module ships none. Remove once the supported webtrees range no longer pins an affected version."
                 }
             }
