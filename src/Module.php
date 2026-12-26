@@ -17,6 +17,7 @@ use Fisharebest\Webtrees\Module\ModuleChartInterface;
 use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Module\StatisticsChartModule;
 use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\View;
 use MagicSunday\Webtrees\ModuleBase\Contract\ModuleAssetUrlInterface;
@@ -33,10 +34,11 @@ use function realpath;
 /**
  * Entry point for the webtrees Statistics chart module. Renders the six-tab
  * navigation page (Overview / Names / LifeSpan / Family / Places / Tree health)
- * over the {@see StatisticsChartModule} chart route. Each tab is served as a
- * separate AJAX action and renders its own template under `tabs/`; the
- * top-level page wires the AJAX URLs, hero stats, stylesheet, JavaScript bundle
- * and the title font that the front-end consumes.
+ * over the {@see StatisticsChartModule} chart route. Each tab and the
+ * header with its figures is served as a separate AJAX action, a tab from its
+ * own template under `tabs/`. The top-level page wires the URLs of these
+ * actions, the stylesheet, the JavaScript bundle and the title font that the
+ * front-end consumes.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -151,11 +153,10 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
 
     /**
      * Renders the top-level page that hosts the six-tab navigation skeleton.
-     * Builds the action → AJAX-URL map for the nav strip, fetches the hero
-     * aggregate (tree-wide headline numbers), and exposes the bundle,
-     * stylesheet and title font asset URLs the front-end consumes. The tabs
-     * themselves are lazy-loaded by the JavaScript bundle once the user
-     * activates them.
+     * Builds the action → AJAX-URL map for the nav strip and exposes the bundle,
+     * stylesheet and title font asset URLs the front-end consumes. The page
+     * itself computes no figure of the tree. The JavaScript bundle loads the
+     * header right away and each tab when it is shown for the first time.
      *
      * @param ServerRequestInterface $request Incoming HTTP request
      *
@@ -170,24 +171,14 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
         Auth::checkComponentAccess($this, ModuleChartInterface::class, $tree, $user);
 
         // One entry per tab — translated label → AJAX URL the front-end
-        // calls when the user activates the tab. Keeping the catalog
+        // calls when the tab is shown for the first time. Keeping the catalog
         // server-side keeps the page shell static and lets the
         // ModuleTest lock the routing surface in place.
         $tabs = [];
 
         foreach ($this->tabCatalog() as $action => $label) {
-            $tabs[$label] = route(
-                'module',
-                [
-                    'module' => $this->name(),
-                    'action' => $action,
-                    'tree'   => $tree->name(),
-                ],
-            );
+            $tabs[$label] = $this->actionUrl($action, $tree);
         }
-
-        $statistic = Registry::container()->get(Statistic::class);
-        assert($statistic instanceof Statistic);
 
         return $this->viewResponse(
             $this->name() . '::modules/statistics-chart/page',
@@ -196,7 +187,7 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
                 'tabs'       => $tabs,
                 'title'      => $this->title(),
                 'tree'       => $tree,
-                'hero'       => $statistic->getHeroStats(),
+                'heroUrl'    => $this->actionUrl('Hero', $tree),
                 'javascript' => $this->assetUrl('js/statistics-' . self::CUSTOM_VERSION . '.min.js'),
                 'stylesheet' => $this->assetUrl('css/statistics.css'),
                 // Resolved server-side: the module's route name derives from
@@ -212,6 +203,24 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
                     'cyrillic' => $this->assetUrl('fonts/Marmelad-Regular-cyrillic.woff2'),
                 ],
             ]
+        );
+    }
+
+    /**
+     * Render the page header with its headline figures.
+     *
+     * @param ServerRequestInterface $request Incoming HTTP request
+     */
+    public function getHeroAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $this->checkChartAccess($request);
+
+        return $this->ajaxResponse(
+            'components/hero',
+            [
+                'tree' => Validator::attributes($request)->tree(),
+                'hero' => $this->statistic()->getHeroStats(),
+            ],
         );
     }
 
@@ -392,14 +401,63 @@ final class Module extends StatisticsChartModule implements ModuleAssetUrlInterf
     {
         $this->checkChartAccess($request);
 
+        return $this->ajaxResponse(
+            'tabs/' . $template,
+            [
+                'module'    => $this->name(),
+                'statistic' => $this->statistic(),
+            ],
+        );
+    }
+
+    /**
+     * Render a template without the page layout around it. The header tells the
+     * script of the page that the template was rendered completely. Neither an
+     * error page nor the output of a fatal error carries it.
+     *
+     * @param string                       $template Template path without extension, relative to the chart views
+     * @param array<string, object|string> $data     Variables of the template
+     */
+    private function ajaxResponse(
+        string $template,
+        array $data,
+    ): ResponseInterface {
         $this->layout = 'layouts/ajax';
 
         return $this->viewResponse(
-            $this->name() . '::modules/statistics-chart/tabs/' . $template,
+            $this->name() . '::modules/statistics-chart/' . $template,
+            $data,
+        )->withHeader('X-Statistics-Content', '1');
+    }
+
+    /**
+     * Returns the statistics of the tree that the request names.
+     */
+    private function statistic(): Statistic
+    {
+        $statistic = Registry::container()->get(Statistic::class);
+        assert($statistic instanceof Statistic);
+
+        return $statistic;
+    }
+
+    /**
+     * Returns the URL of an action of this module.
+     *
+     * @param string $action Action name without the `get` prefix and the `Action` suffix
+     * @param Tree   $tree   Tree the action reads
+     */
+    private function actionUrl(
+        string $action,
+        Tree $tree,
+    ): string {
+        return route(
+            'module',
             [
-                'module'    => $this->name(),
-                'statistic' => Registry::container()->get(Statistic::class),
-            ]
+                'module' => $this->name(),
+                'action' => $action,
+                'tree'   => $tree->name(),
+            ],
         );
     }
 }

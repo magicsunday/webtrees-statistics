@@ -44,6 +44,8 @@ final class TabAccessIntegrationTest extends AbstractIntegrationTestCase
     public static function tabActionProvider(): array
     {
         return [
+            // The action of the page header.
+            'Hero' => ['getHeroAction'],
             // The module's own six tab actions.
             'Overview'   => ['getOverviewAction'],
             'Names'      => ['getNamesAction'],

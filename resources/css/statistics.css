@@ -801,6 +801,39 @@
     color:       var(--ink-3);
 }
 
+/* The message and the retry button of a failed request stand in place of the
+   content of the tab or of the figures in the header. */
+.wt-statistics-chart .wt-stat-load-error {
+    padding:    48px 16px;
+    text-align: center;
+    font-size:  14px;
+    color:      var(--ink-2);
+}
+
+/* Only the resting state, so that the theme still marks hover and focus. */
+.wt-statistics-chart .wt-stat-load-error .btn {
+    --bs-btn-color:        var(--ink-2);
+    --bs-btn-border-color: var(--ink-2);
+}
+
+/* A widget that could not be drawn. The reader has to notice the message, so it
+   stands out more than the placeholder of an empty widget. */
+.wt-statistics-chart .chart-empty-state[role="alert"] {
+    color: var(--ink-2);
+}
+
+.wt-statistics-chart .wt-stat-hero .wt-stat-load-error {
+    grid-column: 1 / -1;
+    padding:     0;
+    text-align:  start;
+    color:       var(--hero-fg-mute);
+}
+
+.wt-statistics-chart .wt-stat-hero .wt-stat-load-error .btn {
+    border-color: currentColor;
+    color:        var(--hero-fg);
+}
+
 /* Card footer — every card carries one, even when no info button is
    rendered. The dashed separator gives every card a consistent
    bottom rhythm regardless of whether the card opted in to the

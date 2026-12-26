@@ -647,7 +647,7 @@ msgid ""
 "truly settled life."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:26
+#: resources/views/modules/statistics-chart/components/hero.phtml:25
 #, php-format
 msgid ""
 "A statistical overview of a single century: births, marriages, migrations "
@@ -662,7 +662,7 @@ msgstr[1] ""
 "A statistical reading of one family tree over %s centuries — births, "
 "marriages, migrations and gaps in the archive."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:31
+#: resources/views/modules/statistics-chart/components/hero.phtml:30
 msgid ""
 "A statistical overview: births, marriages, migrations and gaps in the "
 "archive."
@@ -854,7 +854,7 @@ msgstr "Gennemsnit: %s"
 msgid "Averaged across every parent-child pair with parseable birth dates."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:81
+#: resources/views/modules/statistics-chart/components/hero.phtml:48
 msgid "Avg. generation length"
 msgstr "Gns. generationslængde"
 
@@ -1065,7 +1065,7 @@ msgstr "Almindelige religioner"
 msgid "Common surnames"
 msgstr "Almindelige efternavne"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:88
+#: resources/views/modules/statistics-chart/components/hero.phtml:54
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:450
 msgid "Completeness"
 msgstr "Fuldstændighed"
@@ -1982,7 +1982,7 @@ msgid "Life event"
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:591
-#: src/Module.php:353
+#: src/Module.php:362
 msgid "Life span"
 msgstr "Levetid"
 
@@ -2327,7 +2327,7 @@ msgstr ""
 msgid "Outlier marriages"
 msgstr ""
 
-#: src/Module.php:351
+#: src/Module.php:360
 msgid "Overview"
 msgstr "Oversigt"
 
@@ -2575,7 +2575,7 @@ msgstr ""
 msgid "Source-citation coverage"
 msgstr "Kildecitations-dækning"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:95
+#: resources/views/modules/statistics-chart/components/hero.phtml:60
 msgid "Sourced"
 msgstr ""
 
@@ -2587,7 +2587,7 @@ msgstr ""
 msgid "Spanish Civil War and post-war years (1936–1942)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:47
+#: resources/views/modules/statistics-chart/components/hero.phtml:85
 msgctxt "hero title"
 msgid "Statistics"
 msgstr "Statistik"
@@ -2772,6 +2772,19 @@ msgstr ""
 msgid "Thirty Years’ War (1618–1648)"
 msgstr ""
 
+#: resources/views/modules/statistics-chart/page.phtml:90
+msgid "This chart could not be drawn."
+msgstr "Dette diagram kunne ikke tegnes."
+
+#: resources/views/modules/statistics-chart/page.phtml:87
+msgid "This content could not be loaded."
+msgstr "Dette indhold kunne ikke indlæses."
+
+#: resources/views/modules/statistics-chart/page.phtml:89
+msgid "This content still could not be loaded. Reload the page to try again."
+msgstr ""
+"Dette indhold kunne stadig ikke indlæses. Genindlæs siden for at prøve igen."
+
 #: resources/views/modules/statistics-chart/tabs/places.phtml:163
 msgid "Three views of every individual · birth, residence, death"
 msgstr "Tre visninger af hver person · fødsel, bopæl, død"
@@ -2828,7 +2841,7 @@ msgstr ""
 msgid "Tree growth over time"
 msgstr "Stamtræets vækst over tid"
 
-#: src/Module.php:356
+#: src/Module.php:365
 msgid "Tree health"
 msgstr "Træets tilstand"
 
@@ -2844,6 +2857,10 @@ msgstr ""
 #: src/Repository/ChildrenRepository.php:633
 msgid "Triplets"
 msgstr "Trillinger"
+
+#: resources/views/modules/statistics-chart/page.phtml:88
+msgid "Try again"
+msgstr "Prøv igen"
 
 #: src/Repository/ChildrenRepository.php:632
 msgid "Twins"
@@ -3286,7 +3303,7 @@ msgid_plural "years"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:76
+#: resources/views/modules/statistics-chart/components/hero.phtml:51
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:469
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:485
 msgid "yr"

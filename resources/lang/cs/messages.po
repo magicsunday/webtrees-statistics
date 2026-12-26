@@ -696,7 +696,7 @@ msgstr ""
 "místo, což je stejně často mezera v dokumentaci míst jako skutečně usedlý "
 "život."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:26
+#: resources/views/modules/statistics-chart/components/hero.phtml:25
 #, php-format
 msgid ""
 "A statistical overview of a single century: births, marriages, migrations "
@@ -712,7 +712,7 @@ msgstr[1] ""
 msgstr[2] ""
 "Statistický přehled %s století: narození, sňatky, migrace a mezery v archivu."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:31
+#: resources/views/modules/statistics-chart/components/hero.phtml:30
 msgid ""
 "A statistical overview: births, marriages, migrations and gaps in the "
 "archive."
@@ -908,7 +908,7 @@ msgstr "Průměr: %s"
 msgid "Averaged across every parent-child pair with parseable birth dates."
 msgstr "Průměr ze všech dvojic rodič–dítě se zpracovatelnými daty narození."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:81
+#: resources/views/modules/statistics-chart/components/hero.phtml:48
 msgid "Avg. generation length"
 msgstr "Prům. délka generace"
 
@@ -1123,7 +1123,7 @@ msgstr "Častá vyznání"
 msgid "Common surnames"
 msgstr "Častá příjmení"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:88
+#: resources/views/modules/statistics-chart/components/hero.phtml:54
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:450
 msgid "Completeness"
 msgstr "Úplnost"
@@ -2135,7 +2135,7 @@ msgid "Life event"
 msgstr "Životní událost"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:591
-#: src/Module.php:353
+#: src/Module.php:362
 msgid "Life span"
 msgstr "Délka života"
 
@@ -2483,7 +2483,7 @@ msgstr ""
 msgid "Outlier marriages"
 msgstr "Odlehlá manželství"
 
-#: src/Module.php:351
+#: src/Module.php:360
 msgid "Overview"
 msgstr "Přehled"
 
@@ -2732,7 +2732,7 @@ msgstr "Pokrytí prameny, úplnost a průměrná délka generace"
 msgid "Source-citation coverage"
 msgstr "Pokrytí citacemi pramenů"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:95
+#: resources/views/modules/statistics-chart/components/hero.phtml:60
 msgid "Sourced"
 msgstr "Doloženo prameny"
 
@@ -2744,7 +2744,7 @@ msgstr "Sovětský hladomor 1930–1933"
 msgid "Spanish Civil War and post-war years (1936–1942)"
 msgstr "Španělská občanská válka a poválečná léta (1936–1942)"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:47
+#: resources/views/modules/statistics-chart/components/hero.phtml:85
 msgctxt "hero title"
 msgid "Statistics"
 msgstr "Statistika"
@@ -2958,6 +2958,20 @@ msgstr ""
 msgid "Thirty Years’ War (1618–1648)"
 msgstr "Třicetiletá válka (1618–1648)"
 
+#: resources/views/modules/statistics-chart/page.phtml:90
+msgid "This chart could not be drawn."
+msgstr "Tento graf se nepodařilo vykreslit."
+
+#: resources/views/modules/statistics-chart/page.phtml:87
+msgid "This content could not be loaded."
+msgstr "Tento obsah se nepodařilo načíst."
+
+#: resources/views/modules/statistics-chart/page.phtml:89
+msgid "This content still could not be loaded. Reload the page to try again."
+msgstr ""
+"Tento obsah se stále nepodařilo načíst. Načtěte stránku znovu a zkuste to "
+"ještě jednou."
+
 #: resources/views/modules/statistics-chart/tabs/places.phtml:163
 msgid "Three views of every individual · birth, residence, death"
 msgstr "Tři pohledy na každou osobu · narození, bydliště, úmrtí"
@@ -3014,7 +3028,7 @@ msgstr "Tradice"
 msgid "Tree growth over time"
 msgstr "Růst stromu v čase"
 
-#: src/Module.php:356
+#: src/Module.php:365
 msgid "Tree health"
 msgstr "Zdraví stromu"
 
@@ -3030,6 +3044,10 @@ msgstr "Typ stromu"
 #: src/Repository/ChildrenRepository.php:633
 msgid "Triplets"
 msgstr "Trojčata"
+
+#: resources/views/modules/statistics-chart/page.phtml:88
+msgid "Try again"
+msgstr "Zkusit znovu"
 
 #: src/Repository/ChildrenRepository.php:632
 msgid "Twins"
@@ -3489,7 +3507,7 @@ msgstr[0] "rok"
 msgstr[1] "roky"
 msgstr[2] "let"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:76
+#: resources/views/modules/statistics-chart/components/hero.phtml:51
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:469
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:485
 msgid "yr"

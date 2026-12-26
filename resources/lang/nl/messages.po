@@ -655,7 +655,7 @@ msgstr ""
 "hebben slechts één geregistreerde plaats, wat even vaak wijst op een gebrek "
 "aan plaatsdocumentatie als op een daadwerkelijk sedentair bestaan."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:26
+#: resources/views/modules/statistics-chart/components/hero.phtml:25
 #, php-format
 msgid ""
 "A statistical overview of a single century: births, marriages, migrations "
@@ -670,7 +670,7 @@ msgstr[1] ""
 "Een statistisch overzicht van %s eeuwen: geboorten, huwelijken, migraties en "
 "hiaten in het archief."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:31
+#: resources/views/modules/statistics-chart/components/hero.phtml:30
 msgid ""
 "A statistical overview: births, marriages, migrations and gaps in the "
 "archive."
@@ -873,7 +873,7 @@ msgstr "Gemiddeld: %s"
 msgid "Averaged across every parent-child pair with parseable birth dates."
 msgstr "Gemiddeld over alle ouder-kindparen met verwerkbare geboortedatums."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:81
+#: resources/views/modules/statistics-chart/components/hero.phtml:48
 msgid "Avg. generation length"
 msgstr "Gem. generatielengte"
 
@@ -1089,7 +1089,7 @@ msgstr "Veelvoorkomende religies"
 msgid "Common surnames"
 msgstr "Veelvoorkomende achternamen"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:88
+#: resources/views/modules/statistics-chart/components/hero.phtml:54
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:450
 msgid "Completeness"
 msgstr "Volledigheid"
@@ -2137,7 +2137,7 @@ msgid "Life event"
 msgstr "Levensgebeurtenis"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:591
-#: src/Module.php:353
+#: src/Module.php:362
 msgid "Life span"
 msgstr "Levensduur"
 
@@ -2491,7 +2491,7 @@ msgstr ""
 msgid "Outlier marriages"
 msgstr "Uitbijterhuwelijken"
 
-#: src/Module.php:351
+#: src/Module.php:360
 msgid "Overview"
 msgstr "Overzicht"
 
@@ -2743,7 +2743,7 @@ msgstr "Brondekking, volledigheid en gemiddelde generatielengte"
 msgid "Source-citation coverage"
 msgstr "Dekking van bronvermeldingen"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:95
+#: resources/views/modules/statistics-chart/components/hero.phtml:60
 msgid "Sourced"
 msgstr "Met bronvermelding"
 
@@ -2755,7 +2755,7 @@ msgstr "Sovjet-hongersnood van 1930–1933"
 msgid "Spanish Civil War and post-war years (1936–1942)"
 msgstr "Spaanse Burgeroorlog en naoorlogse jaren (1936–1942)"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:47
+#: resources/views/modules/statistics-chart/components/hero.phtml:85
 msgctxt "hero title"
 msgid "Statistics"
 msgstr "Statistieken"
@@ -2975,6 +2975,20 @@ msgstr ""
 msgid "Thirty Years’ War (1618–1648)"
 msgstr "Dertigjarige Oorlog (1618–1648)"
 
+#: resources/views/modules/statistics-chart/page.phtml:90
+msgid "This chart could not be drawn."
+msgstr "Deze grafiek kon niet worden getekend."
+
+#: resources/views/modules/statistics-chart/page.phtml:87
+msgid "This content could not be loaded."
+msgstr "Deze inhoud kon niet worden geladen."
+
+#: resources/views/modules/statistics-chart/page.phtml:89
+msgid "This content still could not be loaded. Reload the page to try again."
+msgstr ""
+"Deze inhoud kon nog steeds niet worden geladen. Laad de pagina opnieuw om "
+"het nog eens te proberen."
+
 #: resources/views/modules/statistics-chart/tabs/places.phtml:163
 msgid "Three views of every individual · birth, residence, death"
 msgstr "Drie weergaven van elke persoon · geboorte, woonplaats, overlijden"
@@ -3033,7 +3047,7 @@ msgstr "Traditie"
 msgid "Tree growth over time"
 msgstr "Stamboomgroei over de tijd"
 
-#: src/Module.php:356
+#: src/Module.php:365
 msgid "Tree health"
 msgstr "Stamboomkwaliteit"
 
@@ -3049,6 +3063,10 @@ msgstr "Boomtype"
 #: src/Repository/ChildrenRepository.php:633
 msgid "Triplets"
 msgstr "Drielingen"
+
+#: resources/views/modules/statistics-chart/page.phtml:88
+msgid "Try again"
+msgstr "Opnieuw proberen"
 
 #: src/Repository/ChildrenRepository.php:632
 msgid "Twins"
@@ -3516,7 +3534,7 @@ msgid_plural "years"
 msgstr[0] "jaar"
 msgstr[1] "jaren"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:76
+#: resources/views/modules/statistics-chart/components/hero.phtml:51
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:469
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:485
 msgid "yr"

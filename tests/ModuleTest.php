@@ -80,14 +80,15 @@ final class ModuleTest extends TestCase
     }
 
     /**
-     * One row per tab action — extend whenever a new tab is added, and the
-     * signature lock-in covers it for free.
+     * One row per tab action and one for the header. Extend it whenever a tab is
+     * added, and the signature lock-in covers it for free.
      *
      * @return array<string, array{0: string}>
      */
     public static function tabActionMethodProvider(): array
     {
         return [
+            'Hero'       => ['getHeroAction'],
             'Overview'   => ['getOverviewAction'],
             'Names'      => ['getNamesAction'],
             'TreeHealth' => ['getTreeHealthAction'],

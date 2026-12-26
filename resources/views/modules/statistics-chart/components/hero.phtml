@@ -16,19 +16,53 @@ use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\SpelledNumber;
 
 /**
- * @var Tree      $tree The current tree
- * @var HeroStats $hero Aggregated headline metrics
+ * @var Tree           $tree The current tree
+ * @var HeroStats|null $hero Aggregated headline metrics, null while they are still loading
  */
-$generations = $hero->maxGenerationDepth;
-$avgGenYears = $hero->averageGenerationYears;
-$deckText    = ($hero->centurySpan > 0)
+$centurySpan = $hero->centurySpan ?? 0;
+$deckText    = ($centurySpan > 0)
     ? I18N::plural(
         'A statistical overview of a single century: births, marriages, migrations and gaps in the archive.',
         'A statistical overview of %s centuries: births, marriages, migrations and gaps in the archive.',
-        $hero->centurySpan,
-        SpelledNumber::for($hero->centurySpan),
+        $centurySpan,
+        SpelledNumber::for($centurySpan),
     )
     : I18N::translate('A statistical overview: births, marriages, migrations and gaps in the archive.');
+
+// One entry per figure. A figure without a value shows a dash, or an ellipsis
+// while the figures are still loading.
+$stats = [
+    [
+        'label' => I18N::translate('Individuals'),
+        'value' => $hero?->individuals,
+    ],
+    [
+        'label' => I18N::translate('Families'),
+        'value' => $hero?->families,
+    ],
+    [
+        'label' => I18N::translate('Generations'),
+        'value' => $hero?->maxGenerationDepth,
+    ],
+    [
+        'label'    => I18N::translate('Avg. generation length'),
+        'value'    => $hero?->averageGenerationYears,
+        'decimals' => 1,
+        'unit'     => I18N::translate('yr'),
+    ],
+    [
+        'label'    => I18N::translate('Completeness'),
+        'value'    => ($hero !== null) ? ($hero->pedigreeCompleteness * 100) : null,
+        'decimals' => 1,
+        'unit'     => '%',
+    ],
+    [
+        'label'    => I18N::translate('Sourced'),
+        'value'    => ($hero !== null) ? ($hero->sourceCitationCoverage * 100) : null,
+        'decimals' => 1,
+        'unit'     => '%',
+    ],
+];
 
 // Eyebrow tag: tree title + earliest/latest birth decade range when
 // both endpoints are known, mirroring the mockup's "Stammbaum X ·
@@ -36,7 +70,11 @@ $deckText    = ($hero->centurySpan > 0)
 // the DecadeName::for helper ("1490s" in English, "1490er" in German).
 $eyebrow = $tree->title();
 
-if (($hero->decadeFrom !== null) && ($hero->decadeTo !== null)) {
+if (
+    ($hero !== null)
+    && ($hero->decadeFrom !== null)
+    && ($hero->decadeTo !== null)
+) {
     $eyebrow .= ' · ' . DecadeName::for($hero->decadeFrom)
         . ' – ' . DecadeName::for($hero->decadeTo);
 }
@@ -55,45 +93,19 @@ $titleText = I18N::translateContext('hero title', 'Statistics');
         </div>
 
         <div class="wt-stat-hero-stats">
-            <div class="wt-stat-hero-stat">
-                <div class="wt-stat-hero-stat-num"><?php echo e(I18N::number($hero->individuals)); ?></div>
-                <div class="wt-stat-hero-stat-lab"><?php echo e(I18N::translate('Individuals')); ?></div>
-            </div>
+            <?php foreach ($stats as $stat) { ?>
+                <div class="wt-stat-hero-stat">
+                    <?php if ($stat['value'] !== null) { ?>
+                        <div class="wt-stat-hero-stat-num">
+                            <?php echo e(I18N::number($stat['value'], $stat['decimals'] ?? 0)); ?><?php if (isset($stat['unit'])) { ?><span class="wt-stat-hero-stat-unit"><?php echo e($stat['unit']); ?></span><?php } ?>
 
-            <div class="wt-stat-hero-stat">
-                <div class="wt-stat-hero-stat-num"><?php echo e(I18N::number($hero->families)); ?></div>
-                <div class="wt-stat-hero-stat-lab"><?php echo e(I18N::translate('Families')); ?></div>
-            </div>
-
-            <div class="wt-stat-hero-stat">
-                <div class="wt-stat-hero-stat-num"><?php echo e(I18N::number($generations)); ?></div>
-                <div class="wt-stat-hero-stat-lab"><?php echo e(I18N::translate('Generations')); ?></div>
-            </div>
-
-            <div class="wt-stat-hero-stat">
-                <?php if ($avgGenYears !== null) { ?>
-                    <div class="wt-stat-hero-stat-num">
-                        <?php echo e(I18N::number($avgGenYears, 1)); ?><span class="wt-stat-hero-stat-unit"><?php echo e(I18N::translate('yr')); ?></span>
-                    </div>
-                <?php } else { ?>
-                    <div class="wt-stat-hero-stat-num wt-stat-hero-stat-empty">&mdash;</div>
-                <?php } ?>
-                <div class="wt-stat-hero-stat-lab"><?php echo e(I18N::translate('Avg. generation length')); ?></div>
-            </div>
-
-            <div class="wt-stat-hero-stat">
-                <div class="wt-stat-hero-stat-num">
-                    <?php echo e(I18N::number($hero->pedigreeCompleteness * 100, 1)); ?><span class="wt-stat-hero-stat-unit">%</span>
+                        </div>
+                    <?php } else { ?>
+                        <div class="wt-stat-hero-stat-num wt-stat-hero-stat-empty"><?php echo ($hero !== null) ? '&mdash;' : '&hellip;'; ?></div>
+                    <?php } ?>
+                    <div class="wt-stat-hero-stat-lab"><?php echo e($stat['label']); ?></div>
                 </div>
-                <div class="wt-stat-hero-stat-lab"><?php echo e(I18N::translate('Completeness')); ?></div>
-            </div>
-
-            <div class="wt-stat-hero-stat">
-                <div class="wt-stat-hero-stat-num">
-                    <?php echo e(I18N::number($hero->sourceCitationCoverage * 100, 1)); ?><span class="wt-stat-hero-stat-unit">%</span>
-                </div>
-                <div class="wt-stat-hero-stat-lab"><?php echo e(I18N::translate('Sourced')); ?></div>
-            </div>
+            <?php } ?>
         </div>
     </div>
 

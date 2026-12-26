@@ -31,6 +31,7 @@ import {
     WorldMap,
 } from "@magicsunday/webtrees-chart-lib/widgets";
 
+import { startPage as startPageWith } from "./page.js";
 import { createRevealController } from "./reveal.js";
 
 // Fallback only. The real URL is resolved server-side and handed over on the
@@ -255,7 +256,16 @@ export function renderWidgets(root) {
             options.animateOnReveal = true;
         }
 
-        const instance = widget(node, data, options);
+        let instance;
+
+        try {
+            instance = widget(node, data, options);
+        } catch (error) {
+            // One failing widget must not stop the ones after it.
+            showWidgetFailure(node, error);
+
+            return;
+        }
 
         // Async widgets (world-map) return a Promise instead of the widget
         // instance. Collect the instance and arm the reveal inside the .then so
@@ -264,22 +274,22 @@ export function renderWidgets(root) {
         if (instance instanceof Promise) {
             // Async widgets resolve in their own microtask, after the draw pass
             // has flushed layout, so they can reveal directly.
-            instance.then((resolved) => {
-                // The statistics chart is loaded into the page over AJAX, so a
-                // tab swap or reload can detach this node before the async widget
-                // resolves. Abort if it is no longer in the document — touching a
-                // detached node would only leak a held reference.
-                if (!node.isConnected) {
-                    return;
-                }
+            instance
+                .then((resolved) => {
+                    // The node can have left the document before the async widget
+                    // resolves. Touching it then would only leak a held reference.
+                    if (!node.isConnected) {
+                        return;
+                    }
 
-                if (resolved === null || resolved === undefined) {
-                    return;
-                }
+                    if (resolved === null || resolved === undefined) {
+                        return;
+                    }
 
-                widgets.push(resolved);
-                reveal.revealLate(node, resolved);
-            });
+                    widgets.push(resolved);
+                    reveal.revealLate(node, resolved);
+                })
+                .catch((error) => showWidgetFailure(node, error));
         } else if (instance !== null && instance !== undefined) {
             widgets.push(instance);
             reveal.queue(node, instance);
@@ -298,6 +308,39 @@ export function renderWidgets(root) {
     initPlacesPanelTabs(root);
 
     return { widgets, disconnect: reveal.disconnect };
+}
+
+/**
+ * Start the statistics page. Each tab is handed to {@link renderWidgets} once
+ * its markup has arrived.
+ *
+ * @param {HTMLElement} root The root element of the page.
+ *
+ * @returns {void}
+ */
+export function startPage(root) {
+    startPageWith(root, renderWidgets);
+}
+
+/**
+ * Show in a widget host that the widget could not be drawn and log the cause.
+ * The message differs from the one of a widget without data.
+ *
+ * @param {HTMLElement} node  The widget host.
+ * @param {unknown}     error The cause.
+ *
+ * @returns {void}
+ */
+function showWidgetFailure(node, error) {
+    console.error("renderWidgets: a widget failed to draw", node.dataset.widget, error);
+
+    const root = /** @type {HTMLElement|null} */ (node.closest("[data-widget-error]"));
+    const message = document.createElement("div");
+
+    message.className = "chart-empty-state";
+    message.setAttribute("role", "alert");
+    message.textContent = root?.dataset.widgetError ?? "";
+    node.replaceChildren(message);
 }
 
 /**
