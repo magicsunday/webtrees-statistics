@@ -660,9 +660,9 @@ final readonly class Statistic
     }
 
     /**
-     * Tree-wide under-5 child mortality summary: count of individuals whose
-     * survival to age five is known, count that died before it, and the
-     * percentage. Null when the tree has no such individual.
+     * Tree-wide under-5 child mortality summary: how many individuals count by
+     * the rule of {@see ChildMortalityRepository}, how many of them died before
+     * age five, and the percentage. Null when nobody counts.
      */
     public function getChildMortalitySummary(): ?ChildMortalitySummary
     {

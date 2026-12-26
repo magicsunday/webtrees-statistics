@@ -47,7 +47,8 @@ use function round;
  * left out, because the outcome is still open. Everybody else needs both dates,
  * because the day of the death decides the outcome. Only the early deaths
  * therefore count among the births of the last five years, which can make the
- * tree-wide rate and the one of the running century too high.
+ * tree-wide rate and the one of the running century too high. A death before the
+ * birth is a recording error, and the person is left out.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -93,9 +94,9 @@ final class ChildMortalityRepository
     }
 
     /**
-     * Tree-wide child-mortality summary: count of individuals whose survival to
-     * age 5 is known, count of those who died before it, and the resulting
-     * percentage. Returns `null` if the tree has no such individual.
+     * Tree-wide child-mortality summary: how many individuals count by the rule
+     * of the class description, how many of them died before age 5, and the
+     * resulting percentage. Returns `null` when nobody counts.
      */
     public function summary(): ?ChildMortalitySummary
     {
@@ -110,7 +111,7 @@ final class ChildMortalityRepository
      * formatting to the consumer.
      *
      * Centuries with fewer than {@see self::MIN_COHORT_SIZE} children are
-     * dropped to keep the line from spiking on a single unlucky family; below
+     * dropped to keep the line from spiking on a single unlucky family. Below
      * that sample size the percentage is statistically meaningless and visually
      * misleading.
      *
@@ -147,10 +148,10 @@ final class ChildMortalityRepository
     }
 
     /**
-     * Build the summary of a count of individuals with a known outcome and a
-     * count of those that died before the fifth birthday. Returns null when
-     * nobody was counted so the view can render a "no data" placeholder rather
-     * than a misleading "0 %".
+     * Build the summary of a count of individuals and a count of those that
+     * died before the fifth birthday. Returns null when nobody was counted so
+     * the view can render a "no data" placeholder rather than a misleading
+     * "0 %".
      */
     private function summaryOf(int $total, int $died): ?ChildMortalitySummary
     {
@@ -166,20 +167,16 @@ final class ChildMortalityRepository
     }
 
     /**
-     * Count the individuals whose survival to the fifth birthday is known,
-     * overall and per birth century. A birth needs a day. A death with a day
-     * decides the outcome, a death before the birth is a recording error and is
-     * left out. Without such a death only a living person counts, as a survivor
-     * from the fifth birthday on. The tree-wide count includes a person whose
-     * birth year converts to 0, the per-century count skips it because it belongs
-     * to no century.
+     * Count the individuals by the rule of the class description, overall and
+     * per birth century. The tree-wide count includes a person whose birth year
+     * converts to 0, the per-century count skips it because it belongs to no
+     * century.
      *
-     * Every calendar participates: the julian days are calendar-neutral so the
+     * Every calendar participates. The julian days are calendar-neutral so the
      * under-five span is correct whatever calendar each date was written in, and
      * the birth year is converted to its Gregorian value via {@see GregorianDate}
      * so a non-Gregorian birth lands in the cohort century it actually belongs
-     * to. A `GROUP BY` on the individual collapses the two-row encoding of a
-     * day-precise range so the cohort counts each child once.
+     * to.
      *
      * @return array{total: int, died: int, centuries: array<int, array{total: int, died: int}>}
      */
@@ -192,7 +189,7 @@ final class ChildMortalityRepository
         // A person can have several rows here. A day-precise range of the death
         // is stored as two, and so is a birth given in two calendars. Group by
         // the individual, so that everybody counts once.
-        $rows = BirthDeathPairsQuery::for($this->tree, true, false)
+        $rows = BirthDeathPairsQuery::for($this->tree, requireFullDate: true, requireDeath: false)
             ->groupBy('individuals.i_id')
             ->select([
                 'individuals.i_id AS xref',
@@ -213,7 +210,10 @@ final class ChildMortalityRepository
             $deathJd = RowCast::int($row, 'death_jd');
             $hasDied = $deathJd > 0;
 
-            if (!$hasDied && !$this->livingIds->contains(RowCast::string($row, 'xref'))) {
+            if (
+                !$hasDied
+                && !$this->livingIds->contains(RowCast::string($row, 'xref'))
+            ) {
                 continue;
             }
 

@@ -50,9 +50,9 @@ use function str_contains;
 final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationTestCase
 {
     /**
-     * The tree-wide summary counts every individual whose survival is known
-     * (regardless of recording completeness elsewhere) and computes the under-5
-     * percentage across all of them, ignoring per-century cohort suppression.
+     * The tree-wide summary counts every individual that the rule of
+     * {@see ChildMortalityRepository} admits and computes the under-5 percentage
+     * across all of them, ignoring per-century cohort suppression.
      */
     #[Test]
     public function summaryAggregatesAcrossAllValidPairs(): void
@@ -252,7 +252,7 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
 
         self::assertNotNull($result);
         self::assertSame(2, $result->total);
-        self::assertSame(1, $result->died, '1825-day child is under-5; the 1826-day child counts as five');
+        self::assertSame(1, $result->died, 'The 1825-day child is under five, the 1826-day child counts as five');
         self::assertSame(50.0, $result->rate);
     }
 
@@ -326,8 +326,8 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     #[Test]
     public function theTwoCardsReadThePeopleOnlyOnce(): void
     {
-        $tree = $this->importFixtureTree('child-mortality.ged');
-        $repo = self::repository($tree);
+        $tree       = $this->importFixtureTree('child-mortality.ged');
+        $repository = self::repository($tree);
 
         // A tree without a setting of its own looks the settings up on every read.
         $tree->setPreference('MAX_ALIVE_AGE', '100');
@@ -335,10 +335,10 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();
 
-        $summary      = $repo->summary();
+        $summary      = $repository->summary();
         $afterSummary = count(DB::connection()->getQueryLog());
 
-        $centuries      = $repo->byBirthCentury();
+        $centuries      = $repository->byBirthCentury();
         $afterCenturies = count(DB::connection()->getQueryLog());
 
         DB::connection()->disableQueryLog();
@@ -414,16 +414,16 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         $people .= "0 @C1@ INDI\n1 BIRT\n2 DATE " . self::gedcomDate(-400) . "\n"
             . "0 @D1@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n1 DEAT Y\n";
 
-        $tree    = $this->importGedcomTree('child-mortality-living', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
-        $repo    = self::repository($tree);
-        $summary = $repo->summary();
-        $century = intdiv($year - 1, 100) + 1;
+        $tree       = $this->importGedcomTree('child-mortality-living', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
+        $repository = self::repository($tree);
+        $summary    = $repository->summary();
+        $century    = intdiv($year - 1, 100) + 1;
 
         self::assertNotNull($summary);
         self::assertSame([5, 1, 20.0], [$summary->total, $summary->died, $summary->rate]);
         self::assertSame(
             [['century' => $century, 'total' => 5, 'died' => 1, 'rate' => 20.0]],
-            $repo->byBirthCentury(),
+            $repository->byBirthCentury(),
         );
     }
 
@@ -446,12 +446,13 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * Whoever has no known outcome stays out: a death or a burial without a
-     * date, a birth older than the maximum age of the tree, and a living person
-     * whose birth names no day or lies in the future.
+     * Whoever does not count stays out: a person with a death or a burial without
+     * a date, a person without a recorded death whose birth is older than the
+     * maximum age of the tree, and a living person whose birth names no day or
+     * lies in the future.
      */
     #[Test]
-    public function peopleWithAnUnknownOutcomeStayOut(): void
+    public function peopleWhoDoNotCountStayOut(): void
     {
         $year    = getdate()['year'];
         $future  = self::gedcomDate(3000);
@@ -493,7 +494,8 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     /**
      * A day-precise birth range and a birth given in two calendars are stored
      * as two rows. Each living person still counts once, and a range counts with
-     * its earliest day, here the one that lies more than five years back.
+     * its earliest day. The first range starts more than five years back and ends
+     * less than five years back, the second one ends more than five years back.
      */
     #[Test]
     public function aLivingPersonWithTwoBirthRowsCountsOnce(): void
@@ -503,11 +505,48 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
             'child-mortality-living-range',
             "0 HEAD\n1 CHAR UTF-8\n"
                 . "0 @I1@ INDI\n1 BIRT\n2 DATE BET " . self::gedcomDate(-1830) . ' AND ' . self::gedcomDate(-1820) . "\n"
-                . "0 @I2@ INDI\n" . self::eventInBothCalendars('BIRT', $year, true)
+                . "0 @I2@ INDI\n1 BIRT\n2 DATE BET " . self::gedcomDate(-1840) . ' AND ' . self::gedcomDate(-1830) . "\n"
+                . "0 @I3@ INDI\n" . self::eventInBothCalendars('BIRT', $year, true)
                 . "0 TRLR\n",
         );
 
-        self::assertSame(2, self::repository($tree)->summary()?->total);
+        self::assertSame(3, self::repository($tree)->summary()?->total);
+    }
+
+    /**
+     * The card names the century with the highest rate, whether it comes before
+     * or after the other one. Neither the number of births nor the number of early
+     * deaths decides, so the highest rate can belong to the smaller or to the larger
+     * century.
+     *
+     * @param array<int, array{int, int}> $cohorts The births and the early deaths, by birth year
+     * @param string                      $century The century that the card names
+     * @param string                      $share   The early deaths of that century among its births
+     */
+    #[Test]
+    #[TestWith([[1750 => [5, 2], 1850 => [10, 3]], '18th cent.', '2 of 5'], 'the earlier century')]
+    #[TestWith([[1750 => [10, 3], 1850 => [5, 2]], '19th cent.', '2 of 5'], 'the later century')]
+    #[TestWith([[1750 => [5, 1], 1850 => [20, 8]], '19th cent.', '8 of 20'], 'the larger century')]
+    public function thePeakCardNamesTheCenturyWithTheHighestRate(
+        array $cohorts,
+        string $century,
+        string $share,
+    ): void {
+        $people = '';
+
+        foreach ($cohorts as $year => [$births, $earlyDeaths]) {
+            for ($number = 1; $number <= $births; ++$number) {
+                $deathYear = $year + ($number <= $earlyDeaths ? 1 : 50);
+                $people .= "0 @I{$year}{$number}@ INDI\n1 BIRT\n2 DATE 1 MAR {$year}\n1 DEAT\n2 DATE 1 MAR {$deathYear}\n";
+            }
+        }
+
+        $tree = $this->importGedcomTree('child-mortality-highest', "0 HEAD\n1 CHAR UTF-8\n" . $people . "0 TRLR\n");
+
+        $tab = $this->renderStatisticTab($tree, 'life-span');
+
+        self::assertStringContainsString('Child mortality ' . $century, $tab);
+        self::assertStringContainsString($share . ' children died before age 5: the darkest cohort in the tree.', $tab);
     }
 
     /**

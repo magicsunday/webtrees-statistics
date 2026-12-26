@@ -64,7 +64,6 @@ use function array_keys;
 use function array_map;
 use function array_reverse;
 use function array_slice;
-use function array_values;
 use function count;
 use function getdate;
 use function intdiv;
@@ -1315,17 +1314,15 @@ final class LifeSpanRepository
      * here, so its ages at death say nothing about how old they become. A birth
      * in a later century is a typing error and is left out as well.
      *
-     * @return list<array{century: int, years: int, sex: string}>
+     * @return array<int, array{century: int, years: int, sex: string}>
      */
     private function closedCenturyObservations(): array
     {
         $runningCentury = CenturyName::fromYear(getdate()['year']);
 
-        return array_values(
-            array_filter(
-                $this->lifespanObservations(),
-                static fn (array $observation): bool => $observation['century'] < $runningCentury,
-            ),
+        return array_filter(
+            $this->lifespanObservations(),
+            static fn (array $observation): bool => $observation['century'] < $runningCentury,
         );
     }
 

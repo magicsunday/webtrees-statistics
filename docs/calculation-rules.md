@@ -2,7 +2,7 @@
 
 Who counts in which card, and what a card shows when the data is thin. Where a card has an info popover,
 the popover must not contradict this file, but it does not name every limit. A change to one of these rules
-changes the code, the popover and this file together.
+changes the code, the popover, this file and the places in `AGENTS.md` and the README that repeat the rule.
 
 ## When a death has to be recorded
 
@@ -29,9 +29,9 @@ without it, living people count.
 ## Who is living
 
 A person is living when no death, burial or cremation is recorded and the birth is not older than the
-maximum age that the tree allows (the `MAX_ALIVE_AGE` preference). Every card uses this one
-definition. A person whose death nobody recorded therefore counts as living until that age is reached, and
-a person without a dated birth always does.
+maximum age that the tree allows (the `MAX_ALIVE_AGE` preference). A birth that names a range is older only
+when the whole range is. Every card uses this one definition. A person whose death nobody recorded therefore
+counts as living until that age is reached, and a person without a dated birth always does.
 
 ## Centuries
 
@@ -61,10 +61,11 @@ A value below its floor is not shown.
 | Winter-peak score | 12 deaths whose date names a month |
 | Migration distance | 5 people with coordinates for both places |
 | Mortality outliers | A median of 2 deaths per year in the eleven-year window |
-| Divorce rate by marriage decade | 3 marriages, or 1 % of all counted marriages if that is more |
+| Divorce rate by marriage decade | 3 marriages, or 1 % of all counted marriages, rounded down, if that is more |
 | Sibling deaths in the same year | 2 families that lost 2 children each |
 | Occupation inheritance | 2 people per flow |
-| Sex-ratio anomalies | 6 children with a recorded sex, 80 % of one sex |
+| Sex-ratio anomalies | 6 children recorded as male or female, 80 % of one sex |
+| Cards on the partnership reach | A connected group of 3 people |
 
 In a timeline of rates or averages, a period below the floor stays on the axis as a gap when it lies between
 two periods with enough data, and falls off the axis at either end. It is never drawn as zero. The box plot

@@ -23,7 +23,7 @@ use Illuminate\Database\Query\JoinClause;
  * Centralising the join here keeps jscpd quiet AND means a future date-type
  * widening only has to land in one place.
  *
- * The factory only sets up the table, the joins and the tree filter; callers add
+ * The factory only sets up the table, the joins and the tree filter. Callers add
  * their own `select()` / `where()` / `groupBy()` on top.
  *
  * Lives in the Support layer because the helper is consumed by multiple
