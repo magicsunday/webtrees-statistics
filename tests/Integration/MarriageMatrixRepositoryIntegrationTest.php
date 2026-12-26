@@ -23,7 +23,9 @@ use PHPUnit\Framework\Attributes\Test;
 
 use function array_sum;
 use function count;
+use function implode;
 use function sprintf;
+use function str_replace;
 use function strtr;
 
 /**
@@ -405,6 +407,52 @@ final class MarriageMatrixRepositoryIntegrationTest extends AbstractIntegrationT
     {
         yield 'the husband' => ['1 WIFE @W@', '1 HUSB @H@'];
         yield 'the wife' => ['1 HUSB @H@', '1 WIFE @W@'];
+    }
+
+    /**
+     * A partner or a name that an editor removed still counts until the change is
+     * approved, as webtrees shows it on the page of the family.
+     *
+     * @param string $xref The XREF of the changed record
+     * @param string $line The removed line
+     */
+    #[Test]
+    #[DataProvider('removedLineProvider')]
+    public function surnameMarriageMatrixKeepsALineAwaitingDeletion(string $xref, string $line): void
+    {
+        $records = [
+            'H' => "0 @H@ INDI\n1 NAME Hans /Alpha/\n1 SEX M\n1 FAMS @F@",
+            'W' => "0 @W@ INDI\n1 NAME Wilma /Beta/\n1 SEX F\n1 FAMS @F@",
+            'F' => "0 @F@ FAM\n1 HUSB @H@\n1 WIFE @W@",
+        ];
+
+        $tree = $this->importGedcomTree(
+            'marriage-matrix-removed-line',
+            "0 HEAD\n1 CHAR UTF-8\n" . implode("\n", $records) . "\n0 TRLR\n",
+        );
+
+        $accepted = $records[$xref] ?? '';
+        $pending  = str_replace("\n" . $line, '', $accepted, $removed);
+
+        self::assertSame(1, $removed, 'precondition: the record holds the line');
+
+        $this->loginAsEditor($tree);
+        $this->addPendingChange($tree, $xref, $accepted, $pending);
+        Registry::cache(new CacheFactory());
+
+        self::assertSame(['Alpha', 'Beta'], $this->repository($tree)->surnameMarriageMatrix(8)->labels);
+    }
+
+    /**
+     * The link to each partner and the name of one, with the record that holds it.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function removedLineProvider(): iterable
+    {
+        yield 'the husband' => ['F', '1 HUSB @H@'];
+        yield 'the wife' => ['F', '1 WIFE @W@'];
+        yield 'the name of a partner' => ['H', '1 NAME Hans /Alpha/'];
     }
 
     /**

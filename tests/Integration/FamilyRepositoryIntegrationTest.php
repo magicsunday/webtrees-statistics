@@ -357,6 +357,28 @@ final class FamilyRepositoryIntegrationTest extends AbstractIntegrationTestCase
     }
 
     /**
+     * A sex that an editor replaced still counts until the change is approved, as
+     * webtrees shows it.
+     */
+    #[Test]
+    public function getSexRatioAnomaliesKeepsAReplacedSexForAnEditor(): void
+    {
+        $tree = $this->importGedcomTree(
+            'replaced-sex-ratio',
+            self::ratioGedcom(['F1' => array_fill(0, 6, ['M', ''])]),
+        );
+
+        $this->loginAsEditor($tree);
+
+        $child = "0 @I6@ INDI\n1 NAME Child /Ratio/\n1 SEX M\n1 DEAT Y\n1 FAMC @F1@";
+        $this->addPendingChange($tree, 'I6', $child, str_replace('SEX M', 'SEX F', $child));
+        Registry::cache(new CacheFactory());
+
+        self::assertSame('M', Registry::individualFactory()->make('I6', $tree)?->sex());
+        self::assertSame([['F1', 6, 0]], $this->triples(self::familyRepository($tree)->getSexRatioAnomalies()));
+    }
+
+    /**
      * An adopted child does not count, in whatever letter case it writes the
      * pointer to the family.
      */
