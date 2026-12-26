@@ -97,10 +97,9 @@ final class DateJoinTest extends TestCase
 
     /**
      * `requireFullDate = true` appends the `d_day > 0` and `d_mon > 0` predicates
-     * that a day-precise consumer, such as a query on the span from birth to death,
-     * relies on to filter year-only records, month-only records and the
-     * BEF / AFT / ABT / BET..AND / FROM..TO modifier rows that webtrees writes with
-     * `d_day = 0` plus a synthesised default julian-day. The default
+     * that a day-precise consumer, such as one that counts days from the birth,
+     * relies on to filter the rows without a day. webtrees writes them with
+     * `d_day = 0` and the julian days of the month or the year. The default
      * `d_julianday1 <> 0` guard stays and each of the three predicates carries its
      * own `0` binding, so a regression that drops one half stays detectable.
      */

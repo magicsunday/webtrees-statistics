@@ -471,14 +471,14 @@ echo Card::for($module, I18N::translate('Top 10 families with the most grandchil
     )
     ->render();
 
-echo Card::for($module, I18N::translate('Sex-ratio anomalies'))
+echo Card::for($module, I18N::translate('One-sided sex ratios'))
     ->withSub(I18N::translate('Families with a strongly one-sided ratio of sons to daughters'))
-    ->withEyebrow(I18N::translate('Anomaly'))
+    ->withEyebrow(I18N::translate('Composition'))
     ->withAccent(Accent::Slate)
     ->withIllustration(Illustration::Family)
     ->withInfo(
         I18N::translate(
-            'Families with at least six recorded children where one sex makes up at least 80 %% of them. Children with no recorded sex are left out of the ratio. Each bar is split into sons and daughters in proportion to the two counts. Ranked by how lopsided the ratio is, then by the number of children.'
+            'Families with at least six children recorded as male or female where one sex makes up at least 80 %% of them. Such a ratio also happens by chance, so it does not need a special reason. Children with no recorded sex are left out. Each bar is split into sons and daughters in proportion to the two counts. Ranked by how lopsided the ratio is, then by the number of children.'
         )
         . ' '
         . I18N::translate('Children recorded as adopted or foster children of the family are not counted.')

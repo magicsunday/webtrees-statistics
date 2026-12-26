@@ -12,10 +12,13 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 
 use DateTimeImmutable;
+use DomainException;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
+use MagicSunday\Webtrees\Statistic\Model\Metric\ChildMortalitySummary;
 use MagicSunday\Webtrees\Statistic\Repository\ChildMortalityRepository;
 use MagicSunday\Webtrees\Statistic\Support\Database\LivingIds;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 
@@ -113,76 +116,189 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * Year-only BIRT records, BEF / AFT / ABT modifiers, and BET..AND /
-     * FROM..TO ranges all land in the `dates` table with `d_day = 0` and `d_mon
-     * = 0`, and webtrees still synthesises a default julian-day (typically
-     * 01.01.YYYY). The under-5 threshold (`UNDER_FIVE_THRESHOLD_DAYS = 1826
-     * days`) is day-precise, so a year-only BIRT 1872 + full-date DEAT
-     * 10 JUN 1875 would be misread as a ~3-year-old death — a phantom under-5
-     * entry. BET..AND and FROM..TO additionally write TWO rows per single
-     * GEDCOM date, double-counting the individual in the JOIN.
+     * A date without a day, qualified or not, is stored with `d_day = 0` and the
+     * first and the last julian day of its year or month. The under-5 threshold
+     * is a day, so a birth without a day is left out. A year-only BIRT 1872 with
+     * a DEAT 10 JUN 1875 would otherwise be misread as a death at the age of
+     * three. A death without a day stays in the query, because its first and its
+     * last possible day can still decide the outcome. A range is stored as two
+     * rows and must not count the individual twice.
      *
      * The dedicated fixture `child-mortality-edge-cases.ged` carries:
      *
      * * I1-I5: 19th-century full-date control — three under-5
      *   (1850→1852, 1855→1858, 1860→1863) and two long-lived
      *   (1865→1892, 1870→1955) → 5 pairs, 3 died, 60 %;
-     * * I6-I10: 19th-century modifier individuals — Year-only BIRT,
-     *   BEF BIRT, ABT DEAT, BET..AND BIRT (writes two BIRT rows),
-     *   FROM..TO DEAT (writes two DEAT rows) → must all be filtered
-     *   out before the rate count;
+     * * I6, I7 and I9: 19th-century births without a day → left out;
+     * * I8: born in April 1885, died ABT 1888, so before the fifth
+     *   birthday on every day of that year → an early death;
+     * * I10: born on 15 JAN 1875, died FROM 1880 TO 1881, a range that starts
+     *   some days before the fifth birthday → left out;
      * * I11-I15: 20th-century full-date control — 5 long-lived
      *   individuals, none under 5 → 0 % rate;
      * * I16: 16th-century full-date singleton — under-5 death, but
      *   below the `MIN_COHORT_SIZE = 5` floor → dropped from the
      *   per-century breakdown, still in the tree-wide summary.
      *
-     * Tree-wide summary post-filter: 5 + 5 + 1 = 11 valid pairs, 3 + 0 + 1 = 4
-     * died → 4 / 11 ≈ 36.4 %. Without the filter the modifier-only individuals
-     * would flip every assertion: phantom under-5 counts from the year-only /
-     * BEF / ABT diffs, doubled BET..AND and FROM..TO rows inflating both
-     * `total` and `died`.
+     * Tree-wide summary: 6 + 5 + 1 = 12 individuals, 4 + 0 + 1 = 5 died, 41.7 %.
+     * Without the filter the births without a day would add phantom ages counted
+     * from the first of January.
      */
     #[Test]
-    public function summaryExcludesYearOnlyAndModifierAffectedBirthDeathPairs(): void
+    public function summaryLeavesOutBirthsWithoutADayAndUndecidedDeaths(): void
     {
         $tree   = $this->importFixtureTree('child-mortality-edge-cases.ged');
         $result = self::repository($tree)->summary();
 
         self::assertNotNull($result);
-        self::assertSame(11, $result->total, '5 (19th control) + 5 (20th control) + 1 (16th singleton); modifier rows excluded');
-        self::assertSame(4, $result->died, '3 (19th under-5) + 0 (20th survived) + 1 (16th under-5)');
-        self::assertSame(36.4, $result->rate);
+        self::assertSame(12, $result->total, '6 (19th) + 5 (20th control) + 1 (16th singleton)');
+        self::assertSame(5, $result->died, '4 (19th under-5) + 0 (20th survived) + 1 (16th under-5)');
+        self::assertSame(41.7, $result->rate);
     }
 
     /**
-     * A qualified death date that names a day (after, before, between) is stored
-     * with that day, so the date index cannot tell it from an exact date and it
-     * counts like one. A range counts with the earliest of its bounds that names
-     * a day, so a bound without a day is left out. The card text says so. Three
-     * children with such a death, one with an exact death and one with a wide
-     * range that starts within five years of the birth and ends later count as
-     * deaths. A range whose lower bound names no day counts with its upper bound,
-     * which lies beyond five years, and an exact death after twenty years is a
-     * survivor too. That gives five deaths among seven children.
+     * A person counts when all days of the death lie on the same side of the fifth
+     * birthday, unless the whole date lies before the birth. Before and after leave
+     * one side of the date open. The birth is 1 MAR 1850, so the fifth birthday is
+     * 1 MAR 1855.
+     *
+     * @param list<string>         $deaths   The `DATE` values of the death facts
+     * @param array{int, int}|null $expected The people counted and the early deaths, null when nobody counts
      */
     #[Test]
-    public function summaryCountsQualifiedDeathDatesThatNameADay(): void
+    #[DataProvider('deathDates')]
+    public function aDeathCountsWhenItsSideOfTheFifthBirthdayIsCertain(array $deaths, ?array $expected): void
     {
-        $records = '';
+        $record = "0 @I1@ INDI\n1 BIRT\n2 DATE 1 MAR 1850\n";
 
-        foreach (['AFT 5 MAY 1901', 'BEF 5 MAY 1901', 'BET 5 MAY 1901 AND 5 JUN 1901', '5 MAY 1901', 'BET 5 MAY 1901 AND 5 MAY 1920', 'BET JAN 1901 AND 5 JUN 1906'] as $index => $death) {
-            $records .= "0 @D{$index}@ INDI\n1 BIRT\n2 DATE 1 MAR 1900\n1 DEAT\n2 DATE {$death}\n";
+        foreach ($deaths as $death) {
+            $record .= "1 DEAT\n2 DATE {$death}\n";
         }
 
-        $records .= "0 @S1@ INDI\n1 BIRT\n2 DATE 1 MAR 1900\n1 DEAT\n2 DATE 1 MAR 1920\n";
+        $tree    = $this->importGedcomTree('child-mortality-death', "0 HEAD\n1 CHAR UTF-8\n" . $record . "0 TRLR\n");
+        $summary = self::repository($tree)->summary();
 
-        $tree   = $this->importGedcomTree('child-mortality-qualified', "0 HEAD\n1 CHAR UTF-8\n" . $records . "0 TRLR\n");
-        $result = self::repository($tree)->summary();
+        self::assertSame(
+            $expected,
+            $summary instanceof ChildMortalitySummary ? [$summary->total, $summary->died] : null,
+        );
+    }
 
-        self::assertNotNull($result);
-        self::assertSame(7, $result->total);
-        self::assertSame(5, $result->died);
+    /**
+     * @return array<string, array{list<string>, array{int, int}|null}>
+     */
+    public static function deathDates(): array
+    {
+        return [
+            'year long after the birthday'                => [['1910'], [1, 0]],
+            'year before the birthday'                    => [['1852'], [1, 1]],
+            'year of the birthday'                        => [['1855'], null],
+            'month that starts on the birthday'           => [['MAR 1855'], [1, 0]],
+            'month that ends the day before the birthday' => [['FEB 1855'], [1, 1]],
+            'year of the birth, which starts before it'   => [['1850'], [1, 1]],
+            'month before the birth'                      => [['FEB 1850'], null],
+            'range that starts before the birth'          => [['BET 1840 AND 1852'], [1, 1]],
+            'range that ends on the day of the birth'     => [['BET 1840 AND 1 MAR 1850'], [1, 1]],
+            'range that ends before the birth'            => [['BET 1840 AND 1849'], null],
+            'range across the birthday'                   => [['BET 1851 AND 1910'], null],
+            'range of days across the birthday'           => [['BET 5 MAY 1851 AND 5 MAY 1870'], null],
+            'range that ends on the birthday'             => [['BET 1851 AND 1 MAR 1855'], null],
+            'range before the birthday'                   => [['BET 5 MAY 1851 AND 5 JUN 1851'], [1, 1]],
+            'range after the birthday'                    => [['FROM 1860 TO 1870'], [1, 0]],
+            'before a year after the birthday'            => [['BEF 1910'], null],
+            'before the year of the birthday'             => [['BEF 1855'], [1, 1]],
+            'before the day of the birth'                 => [['BEF 1 MAR 1850'], null],
+            'before the day after the birth'              => [['BEF 2 MAR 1850'], [1, 1]],
+            'after a day before the birthday'             => [['AFT 5 MAY 1851'], null],
+            'after the day before the birthday'           => [['AFT 28 FEB 1855'], [1, 0]],
+            'after the year of the birthday'              => [['AFT 1855'], [1, 0]],
+            'up to the day before the birthday'           => [['TO 28 FEB 1855'], [1, 1]],
+            'up to the birthday'                          => [['TO 1 MAR 1855'], null],
+            'up to the year of the birthday'              => [['TO 1855'], null],
+            'from the birthday on'                        => [['FROM 1 MAR 1855'], [1, 0]],
+            'from the day before the birthday on'         => [['FROM 28 FEB 1855'], null],
+            'from the year of the birthday on'            => [['FROM 1855'], null],
+            'about a year after the birthday'             => [['ABT 1910'], [1, 0]],
+            'open date beside a certain one'              => [['1852', 'BEF 1910'], null],
+            'open date beside one on the same side'       => [['1910', 'AFT 1855'], [1, 0]],
+            'open date beside a date without a day index' => [['AFT 1855', '(unknown)'], [1, 0]],
+            'open date after a certain one'               => [['1910', 'BEF 1852'], null],
+            'period before the birthday'                  => [['FROM 1851 TO 1852'], [1, 1]],
+            'period written backward'                     => [['FROM 1910 TO 1852'], null],
+            'dates on the same side of the birthday'      => [['1910', '3 MAY 1911'], [1, 0]],
+            'dates on both sides of the birthday'         => [['1852', '1910'], null],
+        ];
+    }
+
+    /**
+     * An open date of another event says nothing about the death.
+     */
+    #[Test]
+    public function anOpenDateOfAnotherEventDecidesNothing(): void
+    {
+        $tree = $this->importGedcomTree(
+            'child-mortality-other-event',
+            "0 HEAD\n1 CHAR UTF-8\n"
+                . "0 @I1@ INDI\n1 BIRT\n2 DATE 1 MAR 1850\n1 OCCU Smith\n2 DATE AFT 1880\n1 DEAT Y\n"
+                . "0 @I2@ INDI\n1 BIRT\n2 DATE 1 MAR 1850\n1 OCCU Smith\n2 DATE BEF 1880\n1 DEAT\n2 DATE 1852\n"
+                . "0 TRLR\n",
+        );
+        $summary = self::repository($tree)->summary();
+
+        self::assertSame([1, 1], [$summary?->total, $summary?->died]);
+    }
+
+    /**
+     * A birth that names a month without a day stays out, although the side of the
+     * fifth birthday is certain for the death.
+     */
+    #[Test]
+    public function aBirthWithoutADayStaysOut(): void
+    {
+        $tree = $this->importGedcomTree(
+            'child-mortality-birth-month',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 BIRT\n2 DATE MAR 1850\n1 DEAT\n2 DATE 1910\n0 TRLR\n",
+        );
+
+        self::assertNotInstanceOf(ChildMortalitySummary::class, self::repository($tree)->summary());
+    }
+
+    /**
+     * A birth given as a range counts with the bound that names a day, although
+     * the other bound starts earlier.
+     */
+    #[Test]
+    public function aBirthRangeCountsWithTheBoundThatNamesADay(): void
+    {
+        $tree = $this->importGedcomTree(
+            'child-mortality-birth-range',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 BIRT\n2 DATE BET FEB 1850 AND 1 MAR 1850\n"
+                . "1 DEAT\n2 DATE 28 FEB 1855\n0 TRLR\n",
+        );
+
+        self::assertSame(1, self::repository($tree)->summary()?->died);
+    }
+
+    /**
+     * Nobody born in the last five years counts, neither the living child nor the
+     * one that died, and both count from the day of the fifth birthday on.
+     */
+    #[Test]
+    public function birthsOfTheLastFiveYearsStayOut(): void
+    {
+        foreach ([1826 => [2, 1], 1825 => null] as $ageInDays => $expected) {
+            $birth   = "1 BIRT\n2 DATE " . self::gedcomDate(-$ageInDays) . "\n";
+            $summary = self::repository($this->importGedcomTree(
+                'child-mortality-recent-' . $ageInDays,
+                "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n" . $birth
+                    . "0 @I2@ INDI\n" . $birth . "1 DEAT\n2 DATE " . self::gedcomDate(1 - $ageInDays) . "\n0 TRLR\n",
+            ))->summary();
+
+            self::assertSame(
+                $expected,
+                $summary instanceof ChildMortalitySummary ? [$summary->total, $summary->died] : null,
+            );
+        }
     }
 
     /**
@@ -205,15 +321,13 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * The per-century breakdown filters modifier-affected rows BEFORE the
-     * cohort-size gate. With the modifier rows still in, the 19th-century
-     * cohort would carry 10 individuals plus the BET..AND / FROM..TO doubles;
-     * with them out, the count locks back at the control's 5 individuals (3
-     * died → 60 %). The 16th century stays below the `MIN_COHORT_SIZE = 5`
-     * floor and is dropped from the breakdown.
+     * The per-century breakdown leaves people out before the cohort-size gate, so
+     * the 19th century holds the five controls and the one death whose year lies
+     * before the fifth birthday. The 16th century stays below the
+     * `MIN_COHORT_SIZE = 5` floor and is dropped from the breakdown.
      */
     #[Test]
-    public function perCenturyBreakdownExcludesModifierAffectedPairsBeforeCohortGate(): void
+    public function perCenturyBreakdownLeavesPeopleOutBeforeTheCohortGate(): void
     {
         $tree   = $this->importFixtureTree('child-mortality-edge-cases.ged');
         $result = self::repository($tree)->byBirthCentury();
@@ -227,14 +341,33 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
         self::assertArrayNotHasKey(16, $byCentury, '16th-century singleton stays below MIN_COHORT_SIZE');
 
         $century19 = $byCentury[19] ?? self::fail('Expected a 19th-century breakdown entry');
-        self::assertSame(5, $century19['total'], '19th-century cohort drops back to the 5 full-date controls');
-        self::assertSame(3, $century19['died']);
-        self::assertSame(60.0, $century19['rate']);
+        self::assertSame(6, $century19['total'], 'The controls and the death in a year before the fifth birthday');
+        self::assertSame(4, $century19['died']);
+        self::assertSame(66.7, $century19['rate']);
 
         $century20 = $byCentury[20] ?? self::fail('Expected a 20th-century breakdown entry');
         self::assertSame(5, $century20['total']);
         self::assertSame(0, $century20['died']);
         self::assertSame(0.0, $century20['rate']);
+    }
+
+    /**
+     * Five children are born in the century, but two of them die in the year of
+     * the fifth birthday. The three that count are too few for the breakdown.
+     */
+    #[Test]
+    public function aCenturyThatFallsBelowTheFloorByUndecidedDeathsStaysOut(): void
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach (['1852', '1852', '1910', '1855', '1855'] as $index => $death) {
+            $gedcom .= "0 @I{$index}@ INDI\n1 BIRT\n2 DATE 1 MAR 1850\n1 DEAT\n2 DATE {$death}\n";
+        }
+
+        $repository = self::repository($this->importGedcomTree('child-mortality-floor', $gedcom . "0 TRLR\n"));
+
+        self::assertSame(3, $repository->summary()?->total);
+        self::assertSame([], $repository->byBirthCentury());
     }
 
     /**
@@ -318,10 +451,36 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
     }
 
     /**
-     * The summary and the per-century breakdown share one read of the people and
-     * one of the living, so the second card after the first costs no query and
-     * both cards give on a shared repository what they give on a repository of
-     * their own.
+     * A stored date can name a calendar that the host rejects. It decides nothing
+     * then, and the other people still count.
+     */
+    #[Test]
+    public function aDateThatTheHostCannotReadDoesNotStopTheCount(): void
+    {
+        $tree = $this->importGedcomTree(
+            'child-mortality-unknown-calendar',
+            "0 HEAD\n1 CHAR UTF-8\n"
+                . "0 @I1@ INDI\n1 NAME A /Unreadable/\n1 BIRT\n2 DATE 1 MAR 1850\n"
+                . "1 DEAT\n2 DATE AFT @#DJULIANJULIAN@ 1850\n2 DATE UNKNOWN\n"
+                . "0 @I2@ INDI\n1 NAME B /Counted/\n1 BIRT\n2 DATE 1 MAR 1850\n1 DEAT\n2 DATE AFT 1910\n"
+                . "0 TRLR\n",
+        );
+
+        try {
+            $summary = self::repository($tree)->summary();
+        } catch (DomainException $exception) {
+            self::fail($exception->getMessage());
+        }
+
+        self::assertNotNull($summary);
+        self::assertSame(1, $summary->total);
+        self::assertSame(0, $summary->died);
+    }
+
+    /**
+     * The summary and the per-century breakdown share every read, so the second
+     * card after the first costs no query and both cards give on a shared
+     * repository what they give on a repository of their own.
      */
     #[Test]
     public function theTwoCardsReadThePeopleOnlyOnce(): void
@@ -343,7 +502,8 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
 
         DB::connection()->disableQueryLog();
 
-        self::assertSame(2, $afterSummary);
+        // The living individuals, the birth and death pairs, the open deaths.
+        self::assertSame(3, $afterSummary);
         self::assertSame($afterSummary, $afterCenturies);
         self::assertEquals(self::repository($tree)->summary(), $summary);
         self::assertSame(self::repository($tree)->byBirthCentury(), $centuries);
@@ -425,24 +585,6 @@ final class ChildMortalityRepositoryIntegrationTest extends AbstractIntegrationT
             [['century' => $century, 'total' => 5, 'died' => 1, 'rate' => 20.0]],
             $repository->byBirthCentury(),
         );
-    }
-
-    /**
-     * A living child reaches the count 1826 days after the birth and not one day
-     * earlier, the same day from which a death no longer counts.
-     */
-    #[Test]
-    public function aLivingChildCountsFromTheFifthBirthday(): void
-    {
-        foreach ([1826 => 1, 1825 => null] as $ageInDays => $expected) {
-            $tree = $this->importGedcomTree(
-                'child-mortality-age-' . $ageInDays,
-                "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 BIRT\n2 DATE "
-                    . self::gedcomDate(-$ageInDays) . "\n0 TRLR\n",
-            );
-
-            self::assertSame($expected, self::repository($tree)->summary()?->total);
-        }
     }
 
     /**

@@ -36,6 +36,7 @@ describe("requestMarkup", () => {
 
     test.each([
         ["an error page", 500],
+        ["a refused access", 403],
         ["the output of a fatal error or a login page", 200],
     ])("rejects %s", async (_name, status) => {
         const fetchImpl = async () => ({
@@ -46,6 +47,14 @@ describe("requestMarkup", () => {
         });
 
         await expect(requestMarkup("/tab", fetchImpl)).rejects.toThrow(String(status));
+    });
+
+    test("rejects when the network fails", async () => {
+        const fetchImpl = async () => {
+            throw new TypeError("network failure");
+        };
+
+        await expect(requestMarkup("/tab", fetchImpl)).rejects.toThrow("network failure");
     });
 
     test("waits two minutes", async () => {

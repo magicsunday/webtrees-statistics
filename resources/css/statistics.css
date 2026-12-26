@@ -3506,7 +3506,7 @@
 }
 
 /* ----------------------------------------------------------------------
-   Sex-ratio anomaly list (Family tab) — one row per family with an extreme
+   One-sided sex ratios (Family tab) — one row per family with an extreme
    son / daughter skew; a two-segment bar sized in proportion to the two
    counts, reusing the shared sex-colour tokens.
    ---------------------------------------------------------------------- */

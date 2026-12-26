@@ -748,10 +748,6 @@ msgid ""
 "reached each age"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:476
-msgid "Anomaly"
-msgstr ""
-
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:618
 msgid "Anomaly years"
 msgstr ""
@@ -1006,6 +1002,7 @@ msgstr "常见姓氏"
 msgid "Completeness"
 msgstr ""
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:476
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:397
 msgid "Composition"
 msgstr ""
@@ -1421,10 +1418,11 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:481
 #, php-format
 msgid ""
-"Families with at least six recorded children where one sex makes up at least "
-"80 %% of them. Children with no recorded sex are left out of the ratio. Each "
-"bar is split into sons and daughters in proportion to the two counts. Ranked "
-"by how lopsided the ratio is, then by the number of children."
+"Families with at least six children recorded as male or female where one sex "
+"makes up at least 80 %% of them. Such a ratio also happens by chance, so it "
+"does not need a special reason. Children with no recorded sex are left out. "
+"Each bar is split into sons and daughters in proportion to the two counts. "
+"Ranked by how lopsided the ratio is, then by the number of children."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:427
@@ -1571,24 +1569,27 @@ msgid ""
 "determines whether the fifth birthday was reached. The 1826th day after the "
 "birth is taken as the fifth birthday. An earlier death counts as under-5 "
 "mortality. A later death counts as survival, and so does a living person "
-"aged five or more. Living children under five are left out, because the "
-"outcome is still open. This means that only the early deaths count among the "
-"births of the last five years, which can make the value of the current "
-"century too high. Children are grouped by their birth century. The values "
-"are no true mortality rate. Genealogical sources systematically under-record "
-"children who died young and left no descendants, so many early deaths never "
-"enter the tree at all, which can make the value too low. For the same reason "
-"the per-century trend reflects how completely each era is documented at "
-"least as much as real mortality. A better-recorded century can show a higher "
-"rate than a poorly-recorded earlier one, so the curve may stay flat or even "
-"rise where historical mortality actually fell. Individuals whose birth is "
-"not recorded with a day, and deceased individuals whose death is not "
-"recorded with a day, are left out. Those of them who reached the fifth "
-"birthday are missing as survivors, which can make the value too high. Dates "
-"written with a day and a qualifier such as before, after or between count "
-"like exact dates, and a range counts with the earliest of its bounds that "
-"names a day. Per-century cohorts below 5 children are suppressed because a "
-"single dead child would swing the rate by more than 10 percentage points."
+"aged five or more. Children born in the last five years do not count, alive "
+"or not, because none of them can have reached the fifth birthday yet. "
+"Children are grouped by their birth century. The values are no true "
+"mortality rate. Genealogical sources systematically under-record children "
+"who died young and left no descendants, so many early deaths never enter the "
+"tree at all, which can make the value too low. For the same reason the per-"
+"century trend reflects how completely each era is documented at least as "
+"much as real mortality. A better-recorded century can show a higher rate "
+"than a poorly-recorded earlier one, so the curve may stay flat or even rise "
+"where historical mortality actually fell. Individuals whose birth is not "
+"recorded with a day are left out. A deceased individual counts when the "
+"recorded date of the death settles whether the fifth birthday was reached. "
+"Somebody who was born in 1850 and died in 1910, for example, counts as a "
+"survivor, while a death before 1910 leaves the question open. All other "
+"deceased individuals are left out, and so is everybody whose death is dated "
+"before the birth. Those of them who reached the fifth birthday are missing "
+"as survivors, which can make the value too high. A date such as about 1910 "
+"is read like 1910. A birth given as a range counts with the earliest of its "
+"bounds that names a day. Per-century cohorts below 5 children are suppressed "
+"because a single dead child would swing the rate by more than 10 percentage "
+"points."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:445
@@ -2219,6 +2220,10 @@ msgstr ""
 "的最极端年龄。须线之外的单独点是罕见的极端案例。非常早期的儿童死亡集中在下方,"
 "百岁老人集中在上方。少于五人的群体会被隐藏。一段生命无法代表整个世纪。"
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:474
+msgid "One-sided sex ratios"
+msgstr ""
+
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:425
 msgid ""
 "Only individuals with a recorded birth date and a recorded death date are "
@@ -2399,10 +2404,6 @@ msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/overview.phtml:92
 msgid "Sex, status, marital state"
-msgstr ""
-
-#: resources/views/modules/statistics-chart/tabs/family.phtml:474
-msgid "Sex-ratio anomalies"
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:406

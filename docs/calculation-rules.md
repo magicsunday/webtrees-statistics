@@ -14,17 +14,16 @@ without it, living people count.
 | Age at death (bands, by century) | Yes, the age at death is the value | People with a date of birth and a date of death |
 | Age at death by sex and century, average lifespan by sex × century | Yes | The same, recorded as male or female |
 | Survival curve | Yes | The same people as in the age at death |
-| Child mortality (under 5) and its peak value | Only before the fifth birthday | People with a birth and a death that both name a day, and living people aged five or more, with a birth that names a day, as survivors |
+| Child mortality (under 5) and its peak value | Only before the fifth birthday | People born at least five years ago whose birth names a day and who are living, as survivors, or have a date of death that is certain to lie before or after the fifth birthday |
 | Oldest living people, life stages | No | Living people with a date of birth |
 
 - The age that a living person has today is never taken as a lifespan. It would treat everybody as if they
   died today.
-- A living child under five is left out of the child mortality, because the outcome is still open. This
-  means that only the early deaths count among the births of the last five years, which can make the value of
-  the current century too high.
+- Nobody born in the last five years counts in the child mortality, alive or not. None of them can have
+  reached the fifth birthday yet, so only the early deaths would remain.
 - A deceased person without a date of death is left out of every card above. The child mortality also
-  leaves out a deceased person whose death names no day. If that person reached the fifth birthday, a
-  survivor is missing, which can make the value too high.
+  leaves out a deceased person whose date of death can lie on both sides of the fifth birthday. If that
+  person reached it, a survivor is missing, which can make the value too high.
 
 ## Who is living
 
@@ -64,7 +63,7 @@ A value below its floor is not shown.
 | Divorce rate by marriage decade | 3 marriages, or 1 % of all counted marriages, rounded down, if that is more |
 | Sibling deaths in the same year | 2 families that lost 2 children each |
 | Occupation inheritance | 2 people per flow |
-| Sex-ratio anomalies | 6 children recorded as male or female, 80 % of one sex |
+| One-sided sex ratios | 6 children recorded as male or female, 80 % of one sex |
 | Cards on the partnership reach | A connected group of 3 people |
 
 In a timeline of rates or averages, a period below the floor stays on the axis as a gap when it lies between
@@ -76,9 +75,15 @@ without a recorded child death.
 
 - A date range counts a person once. The lifespan runs from the earliest possible birth to the latest
   possible death.
-- The child mortality needs dates with a day, because its limit is a day. A person is taken as five
-  years old 1826 days after the birth. A range counts there with the earliest of its bounds that names a
-  day. All other cards on the lifespan also take a date that names only the year.
+- The child mortality needs a birth that names a day, because its limit is a day. A person is taken as five
+  years old 1826 days after the birth. A birth that names a range counts there with the earliest of its
+  bounds that names a day. All other cards on the lifespan also take a birth that names only the year.
+- A death counts in the child mortality when its first and its last possible day lie on the same side of the
+  fifth birthday. For somebody born on 1 March 1850 a death in 1910 is a survival, a death in 1852 is an
+  early death, and a death in 1855 is left out. A range runs from its first to its last bound. Several dates
+  of death count like one range. A date with "before", "after", "from" or "to" alone is open on one side, so
+  a death before 1910 is left out there and a death after 1855 is a survival. Other qualifiers such as about,
+  and every qualifier of the birth, are not taken into account there.
 - When several calendars name the same day, the Gregorian date decides.
 - A death before the birth is left out.
 
@@ -96,10 +101,10 @@ without a recorded child death.
 - Occupations and religions count mentions, names count people, the age at marriage counts marriages.
 - Adoption and foster links are not followed in the cards on ancestors, descendants and cousin marriages, the
   occupation inheritance, the age at the first child, the multiple births, the sibling age gap and the
-  sex-ratio anomalies. The other cards on children and grandchildren count every child that the family names.
+  one-sided sex ratios. The other cards on children and grandchildren count every child that the family names.
 - Two people can read different numbers, because these cards count only what the viewer may see: marriages and
   divorces, the surname diagram of the couples, children per family, sibling age gap, multiple births, first
-  children by month, the sex-ratio anomalies, the largest families and the families with the most
+  children by month, the one-sided sex ratios, the largest families and the families with the most
   grandchildren, the people with the most children or marriages, mortality outliers, sibling deaths,
   the oldest living people, occupations and their inheritance, religions, causes of death and
   partnerships. The privacy rules of the cards are in the key patterns of
