@@ -19,6 +19,7 @@ use MagicSunday\Webtrees\Statistic\Model\Ranking\RankingEntry;
 use MagicSunday\Webtrees\Statistic\Repository\FamilyRankingRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TypeError;
 
 use function array_column;
 use function array_filter;
@@ -590,7 +591,13 @@ final class FamilyRankingRepositoryIntegrationTest extends AbstractIntegrationTe
             . "0 TRLR\n",
         );
 
-        self::assertSame(PHP_INT_MAX, $this->repository($tree)->mostChildrenPerPersonRecord()?->count);
+        try {
+            $record = $this->repository($tree)->mostChildrenPerPersonRecord();
+        } catch (TypeError $error) {
+            self::fail('The sum of the children left the integer range: ' . $error->getMessage());
+        }
+
+        self::assertSame(PHP_INT_MAX, $record?->count);
     }
 
     /**
