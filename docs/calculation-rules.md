@@ -12,20 +12,22 @@ without it, living people count.
 | Card | Is the death relevant? | Who counts |
 |---|---|---|
 | Age at death (bands, by century) | Yes, the age at death is the value | People with a date of birth and a date of death |
-| Age at death by sex and century, average lifespan by sex × century | Yes | The same, with a recorded sex |
+| Age at death by sex and century, average lifespan by sex × century | Yes | The same, recorded as male or female |
 | Survival curve | Yes | The same people as in the age at death |
 | Child mortality (under 5) and its peak value | Only before the fifth birthday | People with a birth and a death that both name a day, and living people aged five or more, with a birth that names a day, as survivors |
 | Oldest living people, life stages | No | Living people with a date of birth |
 
 - The age that a living person has today is never taken as a lifespan. It would treat everybody as if they
   died today.
-- A living child under five is left out of the child mortality, because the outcome is still open.
+- A living child under five is left out of the child mortality, because the outcome is still open. This
+  means that only the early deaths count among the births of the last five years, so the value of the
+  current century can be too high.
 - A deceased person without a date of death is left out of every card above.
 
 ## Who is living
 
 A person is living when no death, burial or cremation is recorded and the birth is not older than the
-maximum age that the tree allows (`MAX_ALIVE_AGE`, 120 years by default). Every card uses this one
+maximum age that the tree allows (the `MAX_ALIVE_AGE` preference). Every card uses this one
 definition. A person whose death nobody recorded therefore counts as living until that age is reached, and
 a person without a dated birth always does.
 
@@ -71,9 +73,9 @@ without a recorded child death.
 
 - A date range counts a person once. The lifespan runs from the earliest possible birth to the latest
   possible death.
-- The child mortality needs dates with a day, because its limit is a day: 1826 days are taken as the fifth
-  birthday. A range counts there with the earliest of its bounds that names a day. All other cards on
-  the lifespan also take a date that names only the year.
+- The child mortality needs dates with a day, because its limit is a day. A person is taken as five
+  years old 1826 days after the birth. A range counts there with the earliest of its bounds that names a
+  day. All other cards on the lifespan also take a date that names only the year.
 - When several calendars name the same day, the Gregorian date decides.
 - A death before the birth is left out.
 
@@ -96,6 +98,6 @@ without a recorded child death.
   divorces, the surname diagram of the couples, children per family, sibling age gap, multiple births, first
   children by month, the sex-ratio anomalies, the largest families and the families with the most
   grandchildren, the people with the most children or marriages, mortality outliers, sibling deaths,
-  occupations, religions, causes of death and partnerships. The privacy rules of the cards are in the key
-  patterns of
+  the oldest living people, occupations and their inheritance, religions, causes of death and
+  partnerships. The privacy rules of the cards are in the key patterns of
   [`AGENTS.md`](https://github.com/magicsunday/webtrees-statistics/blob/main/AGENTS.md).

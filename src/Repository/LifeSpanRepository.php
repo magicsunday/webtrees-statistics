@@ -1325,7 +1325,7 @@ final class LifeSpanRepository
             array_filter(
                 $this->lifespanObservations(),
                 static fn (array $observation): bool => $observation['century'] < $runningCentury,
-            )
+            ),
         );
     }
 

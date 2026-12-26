@@ -13,8 +13,8 @@ namespace MagicSunday\Webtrees\Statistic\Model\Metric;
 
 /**
  * Tree-wide under-5 child mortality summary: total of the individuals whose
- * survival to age 5 is known, count of those who died before it, and the
- * fraction `died / total`. Consumed by the Life-Span tab.
+ * survival to age 5 is known, count of those who died before it, and their
+ * share of the total in percent. Consumed by the Life-Span tab.
  *
  * Serialises to `{total: int, died: int, rate: float}`.
  *
