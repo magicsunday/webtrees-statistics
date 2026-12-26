@@ -142,6 +142,8 @@ The module renders six tabs that aggregate tree-wide data into widget cards:
 
 A person counts as living when no death, burial or cremation is recorded and the birth is not older than the maximum age that the tree allows (the `MAX_ALIVE_AGE` preference), and every living-based card uses that one definition. The oldest-living list and record break equal birth-day ties by XREF in byte order (for example, `10` precedes `9`). The marital-status donut counts each living individual exactly once — precedence follows the same per-family decision order webtrees core uses in `\Fisharebest\Webtrees\Census\AbstractCensusColumnCondition`: an active divorce tag classes the survivor as `divorced`, a deceased partner as `widowed`, an active marriage with a living partner as `current`. A person whose families carry neither a marriage nor a divorce line, or whose partner record is missing, falls into `unknown`, because the missing line does not say that the person never married. A family marked `_NMR` and a person in no family fall into `single`.
 
+Who counts in which card, and how many people a value needs, is listed in the [calculation rules](docs/calculation-rules.md).
+
 The dashboard ships with light- and dark-mode visuals; the module reads `data-bs-theme` on the `<html>` element, so themes that toggle dark mode automatically style the charts too.
 
 
