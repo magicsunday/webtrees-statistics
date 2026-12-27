@@ -104,7 +104,7 @@ echo Card::for($module, I18N::translate('Common given names – female'))
 
 echo Section::create(I18N::translate('How names came and went over time'))
     ->withKicker(I18N::translate('Evolution'))
-    ->withSub(I18N::translate('Popularity over decades and marriage alliances between families'))
+    ->withSub(I18N::translate('Popularity over decades and the last year a name was given'))
     ->render();
 
 echo Card::for($module, I18N::translate('Given-name popularity across decades'))
@@ -133,6 +133,11 @@ echo Card::for($module, I18N::translate('When was the name last given?'))
             ->withData($givenNameLastYear)
             ->render()
     )
+    ->render();
+
+echo Section::create(I18N::translate('Names and families'))
+    ->withKicker(I18N::translate('Tradition'))
+    ->withSub(I18N::translate('Given names handed down from parent to child and marriages between surnames'))
     ->render();
 
 echo Card::for($module, I18N::translate('Same-sex name passdown'))

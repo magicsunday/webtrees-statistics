@@ -345,7 +345,7 @@ echo Card::for($module, I18N::translate('Zodiac signs'))
 
 echo Section::create(I18N::translate('How long was the life?'))
     ->withKicker(I18N::translate('Lifespan'))
-    ->withSub(I18N::translate('Age at death, longevity and life-stage of the living'))
+    ->withSub(I18N::translate('Age at death and longevity'))
     ->render();
 
 echo Card::for($module, I18N::translate('Age at death (10-year bands)'))
@@ -353,28 +353,12 @@ echo Card::for($module, I18N::translate('Age at death (10-year bands)'))
     ->withEyebrow(I18N::translate('Distribution'))
     ->withAccent(Accent::Wine)
     ->withIllustration(Illustration::Hourglass)
-    ->withSpan(8)
+    ->withSpan(12)
     ->withBodyHtml(
         Widget::barChart($module, 'age-at-death-bars')
             ->withData($ageAtDeathBars)
             ->withHeight(260)
             ->withAriaLabel(I18N::translate('Age at death distribution'))
-            ->render()
-    )
-    ->render();
-
-echo Card::for($module, I18N::translate('Life-stage (living)'))
-    ->withSub(I18N::plural('%s living individual with a birth date', '%s living individuals with a birth date', $totalLivingBanded, I18N::number($totalLivingBanded)))
-    ->withEyebrow(I18N::translate('Today living'))
-    ->withAccent(Accent::Sage)
-    ->withIllustration(Illustration::Candle)
-    ->withInfo($statistic->getLivingDefinition())
-    ->withSpan(4)
-    ->withBodyHtml(
-        Widget::donutChart($module, 'living-age-band-donut')
-            ->withData($livingByAgeBand)
-            ->with('centerLabel', I18N::translate('living'))
-            ->withLegendPosition(LegendPosition::Bottom)
             ->render()
     )
     ->render();
@@ -461,12 +445,33 @@ echo Card::for($module, I18N::translate('Top 10 oldest (deceased)'))
     ->withEyebrow(I18N::translate('Longevity'))
     ->withAccent(Accent::Wine)
     ->withIllustration(Illustration::Trophy)
-    ->withSpan(6)
+    ->withSpan(12)
     ->withBodyHtml(
         Component::podium($module)
             ->with('class', 'progress-oldest-deceased')
             ->withData($topOldestDeceased)
             ->with('suffix', I18N::translate('yr'))
+            ->render()
+    )
+    ->render();
+
+echo Section::create(I18N::translate('Who is still alive?'))
+    ->withKicker(I18N::translate('Today living'))
+    ->withSub(I18N::translate('Life stage of the living and the oldest among them'))
+    ->render();
+
+echo Card::for($module, I18N::translate('Life-stage (living)'))
+    ->withSub(I18N::plural('%s living individual with a birth date', '%s living individuals with a birth date', $totalLivingBanded, I18N::number($totalLivingBanded)))
+    ->withEyebrow(I18N::translate('Today living'))
+    ->withAccent(Accent::Sage)
+    ->withIllustration(Illustration::Candle)
+    ->withInfo($statistic->getLivingDefinition())
+    ->withSpan(4)
+    ->withBodyHtml(
+        Widget::donutChart($module, 'living-age-band-donut')
+            ->withData($livingByAgeBand)
+            ->with('centerLabel', I18N::translate('living'))
+            ->withLegendPosition(LegendPosition::Bottom)
             ->render()
     )
     ->render();
@@ -477,7 +482,7 @@ echo Card::for($module, I18N::translate('Top 10 oldest (living)'))
     ->withAccent(Accent::Sage)
     ->withIllustration(Illustration::Trophy)
     ->withInfo($statistic->getLivingDefinition())
-    ->withSpan(6)
+    ->withSpan(8)
     ->withBodyHtml(
         Component::podium($module)
             ->with('class', 'progress-oldest-living')
