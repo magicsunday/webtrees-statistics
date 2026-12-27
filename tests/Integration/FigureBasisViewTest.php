@@ -144,4 +144,22 @@ final class FigureBasisViewTest extends AbstractIntegrationTestCase
         yield 'one step' => ['tree-health.ged', 'step'];
         yield 'several steps' => ['grandchild-families.ged', 'steps'];
     }
+
+    /**
+     * A person is not counted among the generations below, so the grandparents of
+     * a tree with three generations have two below them.
+     */
+    #[Test]
+    public function theDepthDistributionCountsTheGenerationsBelow(): void
+    {
+        $tab = html_entity_decode($this->renderStatisticTab(
+            $this->importFixtureTree('grandchild-families.ged'),
+            'tree-health',
+        ));
+
+        self::assertStringContainsString('"0 generations below"', $tab);
+        self::assertStringContainsString('"1 generation below"', $tab);
+        self::assertStringContainsString('"2 generations below"', $tab);
+        self::assertStringNotContainsString('"3 generations below"', $tab);
+    }
 }

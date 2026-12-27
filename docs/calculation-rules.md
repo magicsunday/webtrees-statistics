@@ -86,10 +86,10 @@ without a recorded child death.
   and every qualifier of the birth, are not taken into account there.
 - When several calendars name the same day, the Gregorian date decides.
 - A death before the birth is left out.
-- Of several divorces the first one after the wedding ends the marriage. A divorce that is certainly earlier
+- A marriage ends with the first divorce after the wedding or with an earlier death of a spouse. A divorce that is certainly earlier
   than every wedding the viewer may see does not count.
 - A divorce dated "before" a day gives an upper limit only. The marriage then counts in the durations when
-  every possible duration lies in the first band. A wedding in 1925 with a divorce "before 1930" counts there,
+  that limit leaves only the first band. A wedding in 1925 with a divorce "before 1930" counts there,
   one with a divorce "before 1960" is left out. The list of the shortest marriages shows the first one as "< 5 years"
   and ranks a marriage by its limit. The longest marriages and the records of the marriage durations leave it out. An
   earlier death of a spouse does not change the limit. The limit needs a known earliest day of every dated

@@ -24,6 +24,7 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function array_column;
 use function array_intersect;
@@ -1200,6 +1201,27 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         yield 'a range in reverse order' => ['BET 1926 AND 1910', false];
         yield 'to a year' => ['TO 1925', false];
         yield 'about a year' => ['ABT 1925', false];
+    }
+
+    /**
+     * The first day of the wedding matters for an upper limit only. A marriage
+     * with an exact end counts from the indexed day of its wedding.
+     *
+     * @param string $wedding The date of the wedding
+     */
+    #[Test]
+    #[TestWith(['ABT 1920'], 'about a year')]
+    #[TestWith(['BEF 1920'], 'before a year')]
+    #[TestWith(['BET 1921 AND 1920'], 'a range in reverse order')]
+    public function anExactEndNeedsNoKnownFirstDayOfTheWedding(string $wedding): void
+    {
+        $repository = $this->repository($this->couplesWithEnds([[$wedding, '1 JAN 1935']]));
+
+        self::assertSame(
+            [false],
+            array_column($repository->getMarriageDurationExtremes()['shortest'], 'isUpperLimit'),
+        );
+        self::assertSame(1, array_sum($repository->durationDistribution()));
     }
 
     /**

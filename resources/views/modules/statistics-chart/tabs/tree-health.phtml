@@ -106,8 +106,8 @@ foreach ($generationDepthDistribution as $bandLabel => $count) {
         'label'        => $bandLabel,
         'value'        => $bucketCount,
         'tooltipLabel' => str_contains($bandLabel, '–')
-            ? I18N::translate('%s generations', $bandLabel)
-            : I18N::plural('%s generation deep', '%s generations deep', (int) $bandLabel, I18N::number((int) $bandLabel)),
+            ? I18N::translate('%s generations below', $bandLabel)
+            : I18N::plural('%s generation below', '%s generations below', (int) $bandLabel, I18N::number((int) $bandLabel)),
         'tooltip' => I18N::plural('%s individual', '%s individuals', $bucketCount, I18N::number($bucketCount)),
     ];
 }
@@ -518,7 +518,7 @@ echo Card::for($module, I18N::translate('Maximum generation depth'))
             ->with(
                 'caption',
                 $generationDepth->capped
-                    ? I18N::translate('Walk reached the safety cap (%s generations) — check the tree for cyclic FAMC/FAMS edits.', I18N::number(GenerationDepth::MAX_DEPTH))
+                    ? I18N::translate('Walk reached the safety cap (%s steps) — check the tree for cyclic FAMC/FAMS edits.', I18N::number(GenerationDepth::MAX_DEPTH))
                     : I18N::translate('Each step is one parent–child link upward.')
             )
             ->render()
