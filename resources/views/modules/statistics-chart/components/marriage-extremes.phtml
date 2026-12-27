@@ -19,7 +19,7 @@ use MagicSunday\Webtrees\Statistic\View\EmptyStatePlaceholder;
  * the couple, how the marriage ended (spouse death or divorce), and the
  * duration. The duration unit is chosen per entry (whole days, or whole years
  * beyond two) by the model, so a sub-year "longest" marriage never reads as
- * "0 years". Pure
+ * "0 years". A leading "<" marks an upper limit. Pure
  * HTML/CSS, no client-side widget; mirrors the design's `.gs-marriage-anomaly`
  * block.
  *
@@ -62,7 +62,7 @@ $columns = [
                             null                       => '',
                         }); ?></div>
                     </div>
-                    <div class="wt-stat-marriage-extremes-num"><?php echo e(I18N::number($value)); ?><span class="wt-stat-marriage-extremes-unit"><?php echo e(match ($marriage->displayUnit()) {
+                    <div class="wt-stat-marriage-extremes-num"><?php echo e(($marriage->isUpperLimit ? "<\u{00A0}" : '') . I18N::number($value)); ?><span class="wt-stat-marriage-extremes-unit"><?php echo e(match ($marriage->displayUnit()) {
                         'days'  => I18N::plural('day', 'days', $value),
                         'years' => I18N::plural('year', 'years', $value),
                     }); ?></span></div>

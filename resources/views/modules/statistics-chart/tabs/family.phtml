@@ -186,6 +186,8 @@ echo Card::for($module, I18N::translate('Marriage duration'))
         . ' '
         . I18N::translate('The same applies to a marriage that counts as divorced when none of the divorces that count is dated after the wedding.')
         . ' '
+        . I18N::translate('A divorce dated "before" a day gives an upper limit only, so the marriage counts when its band is certain.')
+        . ' '
         . I18N::translate('A date counts from the first day it names, so a year alone counts from its first day.')
         . ' '
         . I18N::translate('If no date of death is known, the burial or cremation of the spouse counts instead.')
@@ -642,6 +644,8 @@ echo Card::for($module, I18N::translate('Shortest & longest marriages'))
         )
         . ' '
         . I18N::translate('The same applies to a marriage that counts as divorced when none of the divorces that count is dated after the wedding.')
+        . ' '
+        . I18N::translate('A marriage whose divorce is dated "before" a day shows an upper limit, such as "< 5 years", and appears among the shortest marriages only.')
         . ' '
         . I18N::translate('A date counts from the first day it names, so a year alone counts from its first day.')
         . ' '

@@ -91,6 +91,25 @@ final class MarriageExtremesViewTest extends TestCase
     }
 
     /**
+     * An upper limit carries a "less than" sign in front of its number, an exact
+     * duration carries none.
+     */
+    #[Test]
+    public function upperLimitCarriesALessThanSign(): void
+    {
+        $html = $this->render([
+            'shortest' => [
+                new MarriageDurationExtreme('F1', 'Anton + Berta', 1826, 5, MarriageEndReason::Divorce, true),
+                new MarriageDurationExtreme('F2', 'Carl + Doris', 2200, 6, MarriageEndReason::Divorce),
+            ],
+            'longest' => [],
+        ]);
+
+        self::assertStringContainsString("wt-stat-marriage-extremes-num\">&lt;\u{00A0}5<", $html);
+        self::assertStringContainsString('wt-stat-marriage-extremes-num">6<', $html);
+    }
+
+    /**
      * A row with a null end cause keeps its couple label and
      * its ranked duration, and still emits an empty reason line — same element,
      * no cause label — so its height matches a visible row and the column does

@@ -458,6 +458,11 @@ final class VisibleMarriageRepository
         // wedding day, the end is unknown and no later death ended the marriage.
         $endIsUnknown = $divorced && ($divorceDay === null);
 
+        $divorcedBeforeThat = $divorces->contains(
+            static fn (Fact $divorce): bool => ($divorce->date()->qual1 === 'BEF')
+                && ($divorce->date()->minimumJulianDay() === $divorceDay),
+        );
+
         return new VisibleMarriage(
             $year,
             $divorced,
@@ -468,6 +473,7 @@ final class VisibleMarriageRepository
                     $spouses,
                     $weddingDay,
                     $divorceDay,
+                    $divorcedBeforeThat,
                 ),
         );
     }
@@ -535,10 +541,11 @@ final class VisibleMarriageRepository
      * wedding or with the death of a spouse after it, whichever is earlier, see
      * {@see spouseDeathDay()}. The divorce wins a tie.
      *
-     * @param Family                $family     The family
-     * @param list<Individual|null> $spouses    The visible spouses
-     * @param int                   $weddingDay The julian day of the wedding
-     * @param int|null              $divorceDay The julian day of the first divorce that counts and dates after the wedding
+     * @param Family                $family             The family
+     * @param list<Individual|null> $spouses            The visible spouses
+     * @param int                   $weddingDay         The julian day of the wedding
+     * @param int|null              $divorceDay         The julian day of the first divorce that counts and dates after the wedding
+     * @param bool                  $divorcedBeforeThat Whether that divorce is dated "before" the day
      *
      * @return EndedMarriage|null The days of the marriage
      */
@@ -547,9 +554,11 @@ final class VisibleMarriageRepository
         array $spouses,
         int $weddingDay,
         ?int $divorceDay,
+        bool $divorcedBeforeThat,
     ): ?EndedMarriage {
-        $endDay    = $divorceDay;
-        $endReason = MarriageEndReason::Divorce;
+        $endDay          = $divorceDay;
+        $endReason       = MarriageEndReason::Divorce;
+        $endedBeforeThat = $divorcedBeforeThat;
 
         foreach ($spouses as $spouse) {
             $deathDay = $this->spouseDeathDay($spouse);
@@ -561,14 +570,21 @@ final class VisibleMarriageRepository
                 && ($deathDay > $weddingDay)
                 && (($endDay === null) || ($deathDay < $endDay))
             ) {
-                $endDay    = $deathDay;
-                $endReason = MarriageEndReason::Death;
+                $endDay          = $deathDay;
+                $endReason       = MarriageEndReason::Death;
+                $endedBeforeThat = false;
             }
         }
 
         return $endDay === null
             ? null
-            : new EndedMarriage($family->xref(), $weddingDay, $endDay, $endReason);
+            : new EndedMarriage(
+                $family->xref(),
+                $weddingDay,
+                $endDay,
+                $endReason,
+                $endedBeforeThat,
+            );
     }
 
     /**

@@ -38,8 +38,9 @@ final readonly class MarriageDurationExtreme
      * @param string                 $familyXref    The family's XREF, kept so equal labels stay distinct
      * @param string                 $label         The human-readable couple label (both spouses' names)
      * @param int                    $durationDays  Whole days between marriage and its end
-     * @param int                    $durationYears Whole years between marriage and its end
+     * @param int                    $durationYears Whole years between marriage and its end, rounded up for an upper limit
      * @param MarriageEndReason|null $endReason     How the marriage ended, or null when the family is not visible to the viewer
+     * @param bool                   $isUpperLimit  Whether the marriage lasted less than the duration, by an unknown amount
      */
     public function __construct(
         public string $familyXref,
@@ -47,6 +48,7 @@ final readonly class MarriageDurationExtreme
         public int $durationDays,
         public int $durationYears,
         public ?MarriageEndReason $endReason,
+        public bool $isUpperLimit = false,
     ) {
     }
 

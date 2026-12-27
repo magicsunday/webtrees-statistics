@@ -14,6 +14,7 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
+use Generator;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
@@ -28,12 +29,15 @@ use function array_column;
 use function array_intersect;
 use function array_map;
 use function array_sum;
+use function array_unique;
 use function array_values;
 use function count;
 use function implode;
 use function max;
 use function range;
 use function str_contains;
+
+use const SORT_REGULAR;
 
 /**
  * End-to-end test of {@see MarriageRepository} against a curated fixture
@@ -1043,6 +1047,126 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             . "0 @I2@ INDI\n1 NAME Petra /Test/\n1 SEX F\n1 BIRT\n2 DATE 1 JAN 1875\n1 FAMS @F1@\n"
             . "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1 JAN 1900\n0 TRLR\n",
         );
+    }
+
+    /**
+     * A divorce dated "before" a day leaves the length of the marriage open. It
+     * ranks among the shortest by its upper limit, rounded up to whole years, and
+     * neither holds a record nor is one of the longest.
+     */
+    #[Test]
+    public function aDivorceDatedBeforeADayGivesAnUpperLimit(): void
+    {
+        $tree = $this->couplesWithEnds([
+            ['1 JAN 1925', 'BEF 1930'],
+            ['1 JAN 1925', '1 JAN 1929'],
+            ['1 JAN 1925', 'BEF 1 JUL 1925'],
+            ['1 JAN 1925', '1 JAN 1935'],
+            ['1 JUN 1925', 'BEF 1975'],
+        ]);
+        $repository = $this->repository($tree);
+        $extremes   = $repository->getMarriageDurationExtremes(5);
+        $row        = static fn (MarriageDurationExtreme $marriage): array => [
+            $marriage->familyXref,
+            $marriage->displayValue(),
+            $marriage->displayUnit(),
+            $marriage->isUpperLimit,
+        ];
+
+        self::assertSame(
+            [
+                ['F3', 181, 'days', true],
+                ['F2', 4, 'years', false],
+                ['F1', 5, 'years', true],
+                ['F4', 10, 'years', false],
+                ['F5', 50, 'years', true],
+            ],
+            array_map($row, $extremes['shortest']),
+        );
+        self::assertSame([MarriageEndReason::Divorce], array_unique(array_column($extremes['shortest'], 'endReason'), SORT_REGULAR));
+        self::assertSame(
+            [['F4', 10, 'years', false]],
+            array_map($row, $repository->getMarriageDurationExtremes(1)['longest']),
+        );
+        self::assertSame('F4', $repository->longestMarriageRecord()?->family->xref());
+        self::assertSame('F2', $repository->shortestMarriageRecord()?->family->xref());
+    }
+
+    /**
+     * The duration chart counts a marriage with an upper limit only when every
+     * possible duration falls into the first band. The day of the limit itself is
+     * no possible end, so ten years to the day still leave the band certain.
+     *
+     * @param string $divorce The date of the divorce after a wedding on 1 January 1920
+     * @param int    $counted The number of marriages in the first band
+     */
+    #[Test]
+    #[DataProvider('upperLimitsAroundTheFirstBand')]
+    public function theDurationChartCountsAnUpperLimitInACertainBandOnly(string $divorce, int $counted): void
+    {
+        $distribution = $this->repository($this->couplesWithEnds([['1 JAN 1920', $divorce]]))->durationDistribution();
+
+        self::assertSame($counted, array_sum($distribution));
+        self::assertSame($counted, array_values($distribution)[0] ?? null);
+    }
+
+    /**
+     * @return Generator<string, array{string, int}>
+     */
+    public static function upperLimitsAroundTheFirstBand(): Generator
+    {
+        yield 'a limit inside the first band' => ['BEF 1925', 1];
+        yield 'a limit on the first day after the band' => ['BEF 1 JAN 1930', 1];
+        yield 'a limit one day later' => ['BEF 2 JAN 1930', 0];
+    }
+
+    /**
+     * An exact end wins over the limit. A death before the limit ends the marriage
+     * on its day, and so does an earlier divorce with an exact date.
+     *
+     * @param string $divorces The divorce facts of the family
+     * @param string $death    The date of death of the husband
+     * @param int    $days     The days of the marriage after a wedding on 1 January 1920
+     */
+    #[Test]
+    #[DataProvider('exactEndsBeforeTheLimit')]
+    public function anExactEndBeforeTheLimitGivesTheExactDuration(string $divorces, string $death, int $days): void
+    {
+        $tree = $this->importGedcomTree(
+            'marriage-limit',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 SEX M\n1 DEAT\n2 DATE " . $death . "\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 DATE 1 JAN 1920\n" . $divorces . "\n0 TRLR\n",
+        );
+        $row = $this->repository($tree)->getMarriageDurationExtremes()['shortest'][0] ?? self::fail('The marriage is missing.');
+
+        self::assertSame([$days, false], [$row->durationDays, $row->isUpperLimit]);
+    }
+
+    /**
+     * @return Generator<string, array{string, string, int}>
+     */
+    public static function exactEndsBeforeTheLimit(): Generator
+    {
+        yield 'a death' => ["1 DIV\n2 DATE BEF 1930", '11 JAN 1920', 10];
+        yield 'an earlier divorce' => ["1 DIV\n2 DATE BEF 1930\n1 DIV\n2 DATE 21 JAN 1920", '1 JAN 1950', 20];
+    }
+
+    /**
+     * Import one couple per pair of dates, without further events.
+     *
+     * @param list<array{string, string}> $couples The date of the wedding and of the divorce
+     *
+     * @return Tree The tree with the families F1, F2 and so on
+     */
+    private function couplesWithEnds(array $couples): Tree
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach ($couples as $index => [$wedding, $divorce]) {
+            $gedcom .= '0 @F' . ($index + 1) . "@ FAM\n1 MARR\n2 DATE " . $wedding . "\n1 DIV\n2 DATE " . $divorce . "\n";
+        }
+
+        return $this->importGedcomTree('marriage-upper-limit', $gedcom . "0 TRLR\n");
     }
 
     /**

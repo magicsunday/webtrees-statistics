@@ -174,7 +174,8 @@ final class MarriageRepository
     /**
      * Years from the visible wedding to the end selected by
      * {@see VisibleMarriageRepository::ended()}, bucketed by DURATION_BUCKET up to
-     * DURATION_MAX.
+     * DURATION_MAX. A marriage with an upper limit alone counts when every duration
+     * below the limit falls into the first band.
      *
      * @return array<string, int>
      */
@@ -183,7 +184,16 @@ final class MarriageRepository
         $buckets = AgeBuckets::init(0, self::DURATION_MAX, self::DURATION_BUCKET);
 
         foreach ($this->visibleMarriages->ended() as $marriage) {
-            $years           = CalendarSpan::wholeYears($marriage->weddingDay, $marriage->endDay);
+            $lastDay = $marriage->endedBeforeThat ? $marriage->endDay - 1 : $marriage->endDay;
+            $years   = CalendarSpan::wholeYears($marriage->weddingDay, $lastDay);
+
+            if (
+                $marriage->endedBeforeThat
+                && ($years >= self::DURATION_BUCKET)
+            ) {
+                continue;
+            }
+
             $label           = AgeBuckets::label($years, self::DURATION_MAX, self::DURATION_BUCKET);
             $buckets[$label] = ($buckets[$label] ?? 0) + 1;
         }
@@ -196,7 +206,8 @@ final class MarriageRepository
      * by XREF in byte order. The end follows the visible-fact rule in
      * {@see VisibleMarriageRepository::ended()}. Returns null when no marriage
      * within the limit lasted at least one whole year. Spans beyond
-     * {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years are skipped.
+     * {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years are skipped, and so is a marriage
+     * with an upper limit alone.
      */
     public function longestMarriageRecord(): ?FamilyDurationYearsRecord
     {
@@ -208,7 +219,10 @@ final class MarriageRepository
 
             // An implausible span is skipped, so the next candidate can still
             // hold the record instead of one data-entry error hiding the card.
-            if ($years > self::MAX_PLAUSIBLE_MARRIAGE_DURATION) {
+            if (
+                $marriage->endedBeforeThat
+                || ($years > self::MAX_PLAUSIBLE_MARRIAGE_DURATION)
+            ) {
                 continue;
             }
 
@@ -240,7 +254,8 @@ final class MarriageRepository
      * end is excluded because the underlying iterator only accepts a
      * terminating event strictly after the marriage. Returns the duration in
      * days rather than years so a one-week or one-month "fastest split" stays
-     * meaningful.
+     * meaningful. The record states an exact number, so a marriage with an upper
+     * limit alone cannot hold it.
      */
     public function shortestMarriageRecord(): ?FamilyDurationDaysRecord
     {
@@ -248,6 +263,10 @@ final class MarriageRepository
         $bestXref = null;
 
         foreach ($this->visibleMarriages->ended() as $marriage) {
+            if ($marriage->endedBeforeThat) {
+                continue;
+            }
+
             $days = $marriage->endDay - $marriage->weddingDay;
 
             // Strict-less, with a byte-order (strcmp) tie-break on the smaller
@@ -280,7 +299,9 @@ final class MarriageRepository
      * the same marriages as the single-record holders, ranks them by day
      * delta, and returns the `$topN` shortest (ascending) and `$topN` longest
      * (descending). Spans beyond {@see MAX_PLAUSIBLE_MARRIAGE_DURATION} years are
-     * dropped from both lists, matching {@see longestMarriageRecord()}. Only the
+     * dropped from both lists, matching {@see longestMarriageRecord()}. A marriage
+     * with an upper limit alone ranks by that limit among the shortest and is never
+     * one of the longest. Only the
      * families that actually make a list are resolved to a label, through the
      * factory so {@see Family::fullName()} applies webtrees' own privacy
      * filtering.
@@ -306,10 +327,13 @@ final class MarriageRepository
             }
 
             $candidates[] = [
-                'xref'      => $marriage->xref,
-                'days'      => $days,
-                'years'     => $years,
-                'endReason' => $marriage->endReason,
+                'xref'  => $marriage->xref,
+                'days'  => $days,
+                'years' => $marriage->endedBeforeThat
+                    ? CalendarSpan::wholeYears($marriage->weddingDay, $marriage->endDay - 1) + 1
+                    : $years,
+                'endReason'    => $marriage->endReason,
+                'isUpperLimit' => $marriage->endedBeforeThat,
             ];
         }
 
@@ -342,7 +366,10 @@ final class MarriageRepository
                 break;
             }
 
-            if (in_array($candidate['xref'], $shortestXrefs, true)) {
+            if (
+                $candidate['isUpperLimit']
+                || in_array($candidate['xref'], $shortestXrefs, true)
+            ) {
                 continue;
             }
 
@@ -359,7 +386,7 @@ final class MarriageRepository
      * Resolve each ranked duration row to a {@see MarriageDurationExtreme},
      * dropping rows whose family no longer resolves.
      *
-     * @param list<array{xref: string, days: int, years: int, endReason: MarriageEndReason}> $rows
+     * @param list<array{xref: string, days: int, years: int, endReason: MarriageEndReason, isUpperLimit: bool}> $rows
      *
      * @return list<MarriageDurationExtreme>
      */
@@ -384,6 +411,7 @@ final class MarriageRepository
                 durationDays: $row['days'],
                 durationYears: $row['years'],
                 endReason: $family->canShow() ? $row['endReason'] : null,
+                isUpperLimit: $row['isUpperLimit'],
             );
         }
 
