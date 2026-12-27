@@ -92,7 +92,8 @@ without a recorded child death.
   every possible duration lies in the first band. A wedding in 1925 with a divorce "before 1930" counts there,
   one with a divorce "before 1960" is left out. The list of the shortest marriages shows it as "< 5 years" and
   ranks it by that limit. The longest marriages and the records of the marriage durations leave it out. When a
-  spouse died earlier than that day, the death ends the marriage.
+  spouse died earlier than that day, the death ends the marriage. A wedding without a known earliest day, such
+  as one dated "before 1925", gives no limit, so without such a death the marriage is left out everywhere.
 
 ## Implausible values
 

@@ -463,19 +463,31 @@ final class VisibleMarriageRepository
                 && ($divorce->date()->minimumJulianDay() === $divorceDay),
         );
 
-        return new VisibleMarriage(
-            $year,
-            $divorced,
-            ($family->isPendingDeletion() || $endIsUnknown)
-                ? null
-                : $this->ending(
-                    $family,
-                    $spouses,
-                    $weddingDay,
-                    $divorceDay,
-                    $divorcedBeforeThat,
-                ),
+        $ended = ($family->isPendingDeletion() || $endIsUnknown)
+            ? null
+            : $this->ending(
+                $family,
+                $spouses,
+                $weddingDay,
+                $divorceDay,
+                $divorcedBeforeThat,
+            );
+
+        $startIsKnown = $weddings->contains(
+            fn (Fact $wedding): bool => $this->hasKnownStart($wedding->date())
+                && ($wedding->date()->minimumJulianDay() === $weddingDay),
         );
+
+        // The last possible day of the end limits the duration only when the first
+        // possible day of the wedding is known.
+        if (
+            ($ended?->endedBeforeThat === true)
+            && !$startIsKnown
+        ) {
+            $ended = null;
+        }
+
+        return new VisibleMarriage($year, $divorced, $ended);
     }
 
     /**
@@ -514,10 +526,9 @@ final class VisibleMarriageRepository
      */
     private function isCertainlyBefore(Date $first, Date $second): bool
     {
-        $endIsKnown   = ($first->qual2 !== '') || in_array($first->qual1, ['', 'BEF', 'TO'], true);
-        $startIsKnown = in_array($second->qual1, ['', 'AFT', 'BET', 'FROM'], true);
+        $endIsKnown = ($first->qual2 !== '') || in_array($first->qual1, ['', 'BEF', 'TO'], true);
 
-        if (!$first->isOK() || !$second->isOK() || !$endIsKnown || !$startIsKnown) {
+        if (!$first->isOK() || !$second->isOK() || !$endIsKnown || !$this->hasKnownStart($second)) {
             return false;
         }
 
@@ -533,6 +544,19 @@ final class VisibleMarriageRepository
             );
 
         return $end < $start;
+    }
+
+    /**
+     * Whether the date names its first possible day. "Before", "to" and the words
+     * for an approximate date leave it open.
+     *
+     * @param Date $date The date
+     *
+     * @return bool True when the first possible day is known
+     */
+    private function hasKnownStart(Date $date): bool
+    {
+        return in_array($date->qual1, ['', 'AFT', 'BET', 'FROM'], true);
     }
 
     /**

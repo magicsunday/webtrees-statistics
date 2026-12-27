@@ -28,6 +28,7 @@ use PHPUnit\Framework\Attributes\Test;
 use function array_column;
 use function array_intersect;
 use function array_map;
+use function array_slice;
 use function array_sum;
 use function array_unique;
 use function array_values;
@@ -1051,8 +1052,8 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
 
     /**
      * A divorce dated "before" a day leaves the length of the marriage open. It
-     * ranks among the shortest by its upper limit, rounded up to whole years, and
-     * neither holds a record nor is one of the longest.
+     * ranks among the shortest by the days up to its limit, and a limit in years is
+     * shown rounded up. It neither holds a record nor is one of the longest.
      */
     #[Test]
     public function aDivorceDatedBeforeADayGivesAnUpperLimit(): void
@@ -1093,6 +1094,45 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
+     * Only "before" turns the date of a divorce into an upper limit. Any other date
+     * ends the marriage on its first day.
+     *
+     * @param string $divorce The date of the divorce after a wedding on 1 January 1920
+     */
+    #[Test]
+    #[DataProvider('divorceDatesWithoutAnUpperLimit')]
+    public function anotherDateOfTheDivorceGivesNoUpperLimit(string $divorce): void
+    {
+        $shortest = $this->repository($this->couplesWithEnds([['1 JAN 1920', $divorce]]))->getMarriageDurationExtremes(1)['shortest'];
+
+        self::assertSame([10], array_map(static fn (MarriageDurationExtreme $marriage): int => $marriage->displayValue(), $shortest));
+        self::assertSame([false], array_column($shortest, 'isUpperLimit'));
+    }
+
+    /**
+     * @return Generator<string, array{string}>
+     */
+    public static function divorceDatesWithoutAnUpperLimit(): Generator
+    {
+        yield 'a year' => ['1930'];
+        yield 'about a year' => ['ABT 1930'];
+        yield 'after a year' => ['AFT 1930'];
+        yield 'between years' => ['BET 1930 AND 1932'];
+    }
+
+    /**
+     * A marriage that ends on an exact day counts up to that day. Ten years to the
+     * day therefore belong to the second band.
+     */
+    #[Test]
+    public function theDurationChartCountsAnExactEndUpToItsDay(): void
+    {
+        $distribution = $this->repository($this->couplesWithEnds([['1920', '1930']]))->durationDistribution();
+
+        self::assertSame([0, 1], array_slice(array_values($distribution), 0, 2));
+    }
+
+    /**
      * The duration chart counts a marriage with an upper limit only when every
      * possible duration falls into the first band. The day of the limit itself is
      * no possible end, so ten years to the day still leave the band certain.
@@ -1121,21 +1161,65 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * An exact end wins over the limit. A death before the limit ends the marriage
-     * on its day, and so does an earlier divorce with an exact date.
+     * A divorce dated "before" a day limits the duration only when the wedding has
+     * a known first day. With an open one the marriage may have lasted for decades,
+     * so neither the list nor the chart holds it.
      *
+     * @param string $wedding   The date of the wedding
+     * @param bool   $isLimited Whether the marriage has an upper limit
+     */
+    #[Test]
+    #[DataProvider('weddingsBeforeAnOpenDivorce')]
+    public function anUpperLimitNeedsAKnownFirstDayOfTheWedding(string $wedding, bool $isLimited): void
+    {
+        $repository = $this->repository($this->couplesWithEnds([[$wedding, 'BEF 1930']]));
+
+        self::assertSame(
+            $isLimited ? [true] : [],
+            array_column($repository->getMarriageDurationExtremes()['shortest'], 'isUpperLimit'),
+        );
+        self::assertSame($isLimited ? 1 : 0, array_sum($repository->durationDistribution()));
+    }
+
+    /**
+     * The qualifiers of a wedding, with a known and with an open first day.
+     *
+     * @return Generator<string, array{string, bool}>
+     */
+    public static function weddingsBeforeAnOpenDivorce(): Generator
+    {
+        yield 'a plain year' => ['1925', true];
+        yield 'after a year' => ['AFT 1925', true];
+        yield 'a range' => ['BET 1925 AND 1926', true];
+        yield 'from a year on' => ['FROM 1925', true];
+        yield 'before a year' => ['BEF 1925', false];
+        yield 'before a year and a second wedding' => ["BEF 1925\n1 MARR\n2 DATE 1927", false];
+        yield 'to a year' => ['TO 1925', false];
+        yield 'about a year' => ['ABT 1925', false];
+    }
+
+    /**
+     * An exact end wins over the limit. A death before the limit ends the marriage
+     * on its day, and so does an earlier divorce with an exact date. That holds for a
+     * wedding with an open first day as well.
+     *
+     * @param string $wedding  The date of the wedding
      * @param string $divorces The divorce facts of the family
      * @param string $death    The date of death of the husband
-     * @param int    $days     The days of the marriage after a wedding on 1 January 1920
+     * @param int    $days     The days of the marriage from 1 January 1920 on
      */
     #[Test]
     #[DataProvider('exactEndsBeforeTheLimit')]
-    public function anExactEndBeforeTheLimitGivesTheExactDuration(string $divorces, string $death, int $days): void
-    {
+    public function anExactEndBeforeTheLimitGivesTheExactDuration(
+        string $wedding,
+        string $divorces,
+        string $death,
+        int $days,
+    ): void {
         $tree = $this->importGedcomTree(
             'marriage-limit',
             "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 SEX M\n1 DEAT\n2 DATE " . $death . "\n1 FAMS @F1@\n"
-            . "0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 DATE 1 JAN 1920\n" . $divorces . "\n0 TRLR\n",
+            . "0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 DATE " . $wedding . "\n" . $divorces . "\n0 TRLR\n",
         );
         $row = $this->repository($tree)->getMarriageDurationExtremes()['shortest'][0] ?? self::fail('The marriage is missing.');
 
@@ -1143,12 +1227,13 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
     }
 
     /**
-     * @return Generator<string, array{string, string, int}>
+     * @return Generator<string, array{string, string, string, int}>
      */
     public static function exactEndsBeforeTheLimit(): Generator
     {
-        yield 'a death' => ["1 DIV\n2 DATE BEF 1930", '11 JAN 1920', 10];
-        yield 'an earlier divorce' => ["1 DIV\n2 DATE BEF 1930\n1 DIV\n2 DATE 21 JAN 1920", '1 JAN 1950', 20];
+        yield 'a death' => ['1 JAN 1920', "1 DIV\n2 DATE BEF 1930", '11 JAN 1920', 10];
+        yield 'a death after a wedding with an open first day' => ['BEF 1920', "1 DIV\n2 DATE BEF 1930", '11 JAN 1920', 10];
+        yield 'an earlier divorce' => ['1 JAN 1920', "1 DIV\n2 DATE BEF 1930\n1 DIV\n2 DATE 21 JAN 1920", '1 JAN 1950', 20];
     }
 
     /**

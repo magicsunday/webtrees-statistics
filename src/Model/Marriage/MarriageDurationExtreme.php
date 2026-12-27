@@ -30,7 +30,8 @@ final readonly class MarriageDurationExtreme
      * The whole-year count at which a duration starts reading in years rather
      * than days. Below two whole years a marriage reads in days, so a sub-year
      * or just-over-a-year "longest" entry never shows a misleading "0 years" or
-     * "1 year".
+     * "1 year". An upper limit is rounded up to whole years, so a limit of more
+     * than one year already reads in years.
      */
     private const int MIN_YEARS_AS_YEARS = 2;
 
@@ -54,8 +55,9 @@ final readonly class MarriageDurationExtreme
 
     /**
      * The unit the duration reads best in for this marriage: whole days below
-     * two years, whole years from two years on. Picked per entry so a sub-year
-     * "longest" marriage never shows as "0 years".
+     * two years, whole years from two years on, counted in the years of
+     * `$durationYears`. Picked per entry so a sub-year "longest" marriage never
+     * shows as "0 years".
      *
      * @return 'days'|'years'
      */
