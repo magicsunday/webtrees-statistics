@@ -203,8 +203,8 @@ const WIDGETS = {
  * its serialised payload in `data-payload`, and its renderer options in
  * `data-options` (both JSON).
  *
- * Bootstrap popovers attached to chart-header info buttons are initialised in
- * the same pass so the consumer doesn't need a second hook.
+ * The Bootstrap popovers of the info buttons are initialised in the same pass so
+ * the consumer doesn't need a second hook.
  *
  * @param {ParentNode} root Document fragment to scan.
  *
@@ -311,8 +311,8 @@ export function renderWidgets(root) {
 }
 
 /**
- * Start the statistics page. Each tab is handed to {@link renderWidgets} once
- * its markup has arrived.
+ * Start the statistics page. The header and each tab are handed to
+ * {@link renderWidgets} once their markup has arrived.
  *
  * @param {HTMLElement} root The root element of the page.
  *
@@ -409,7 +409,7 @@ function parseJsonAttribute(raw, fallback) {
 }
 
 /**
- * Initialise Bootstrap popovers used by the "About this chart" info buttons.
+ * Initialise the Bootstrap popovers of the info buttons.
  * Bootstrap ships with the webtrees vendor bundle and exposes itself on
  * `window.bootstrap`. getOrCreateInstance keeps the call idempotent across
  * re-renders.

@@ -38,9 +38,8 @@ use function intdiv;
 final readonly class HistogramBucketAggregator
 {
     /**
-     * Default ceiling on the rendered bar count. Sized for the 12-col grid card
-     * width that hosts every histogram in the module — beyond ~24 ticks the
-     * chart-lib BarChart axis labels start to overlap regardless of font size.
+     * Default ceiling on the rendered bar count. More bars get too narrow to read
+     * in the width of a card.
      */
     public const int DEFAULT_MAX_BARS = 24;
 

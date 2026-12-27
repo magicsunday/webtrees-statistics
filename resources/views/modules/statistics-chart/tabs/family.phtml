@@ -78,9 +78,8 @@ $totalFirstChildF      = array_sum($ageAtFirstChildF);
 $weddingsByCenturyBars = CenturyBarRowMapper::marriages($byCentury);
 $divorcesByCenturyBars = CenturyBarRowMapper::divorces($divorcesByCentury);
 
-// Pre-built MirrorHistogram rows — the named factory methods keep
-// the `I18N::plural(...)` calls literal so xgettext picks the
-// husband / wife / father / mother / man / woman msgids up.
+// Pre-built MirrorHistogram rows. The named factory methods keep the
+// `I18N::plural(...)` calls literal, so xgettext finds the msgids.
 $ageAtMarriageMRows   = MirrorBandRowMapper::husbands($ageAtMarriageM);
 $ageAtMarriageFRows   = MirrorBandRowMapper::wives($ageAtMarriageF);
 $ageAtFirstChildMRows = MirrorBandRowMapper::fathers($ageAtFirstChildM);
@@ -584,7 +583,7 @@ echo Section::create(I18N::translate('Records of the families'))
     ->render();
 
 echo Card::for($module, I18N::translate('Top 10 largest families'))
-    ->withSub(I18N::translate('By the number of children that the family page of webtrees shows'))
+    ->withSub(I18N::translate('By the number of children that webtrees shows in its lists of families'))
     ->withEyebrow(I18N::translate('Extremes'))
     ->withAccent(Accent::Wine)
     ->withIllustration(Illustration::Family)
@@ -645,7 +644,7 @@ echo Card::for($module, I18N::translate('Shortest & longest marriages'))
         . ' '
         . I18N::translate('The same applies to a marriage that counts as divorced when none of the divorces that count is dated after the wedding.')
         . ' '
-        . I18N::translate('A marriage whose divorce is dated "before" a day shows an upper limit, such as "< 5 years", and appears among the shortest marriages only.')
+        . I18N::translate('When only an upper limit of the duration is known, as with a divorce dated "before" a day, the list shows that limit, such as "< 5 years". Such a marriage appears among the shortest marriages only.')
         . ' '
         . I18N::translate('A date counts from the first day it names, so a year alone counts from its first day.')
         . ' '

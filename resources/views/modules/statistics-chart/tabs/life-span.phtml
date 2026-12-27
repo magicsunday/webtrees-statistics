@@ -186,10 +186,9 @@ foreach ($ageAtDeath as $bandLabel => $count) {
     ];
 }
 
-// Cap the rendered bar count so labels and value-overlays stay
-// readable. The card hosts the histogram in a 4-col grid slot
-// (~230 px wide); ~14 bars is the densest layout where axis ticks
-// and value labels do not overlap. Inner buckets stay even when
+// Cap the rendered bar count so the value labels above the bars
+// stay readable in the narrow grid slot of the card. The chart
+// thins out the axis labels itself. Inner buckets stay even when
 // trimmed centuries fall away. Track the pre/post counts so the
 // card body can disclose how many low-outlier centuries were
 // dropped from the visible range.

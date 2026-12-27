@@ -2183,9 +2183,9 @@
 }
 
 /* ----------------------------------------------------------------------
-   Editorial-style restyle of every Bootstrap popover that opens from a
-   stats card. Bootstrap injects `.popover` onto `document.body`, so we
-   anchor under the `wt-stat-` custom-class added by Card.phtml below
+   Editorial-style restyle of every Bootstrap popover that an info button
+   opens. Bootstrap injects `.popover` onto `document.body`, so we anchor
+   under the `wt-stat-popover` custom class that `View\InfoButton` sets
    instead of `.wt-statistics-chart` (which would never match).
    -------------------------------------------------------------------- */
 .popover.wt-stat-popover {

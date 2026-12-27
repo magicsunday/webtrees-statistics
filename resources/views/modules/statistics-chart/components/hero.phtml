@@ -61,7 +61,7 @@ $stats = [
         'unit'     => '%',
         'info'     => I18N::translate(
             'How many of the parents, grandparents, great-grandparents and great-great-grandparents of a person are recorded, as an average across all individuals. Each of the four generations counts for a quarter. A value of 100 %% means that all of them are known for everyone.'
-        ),
+        ) . ' ' . I18N::translate('Links recorded as adoption or foster care are not followed.'),
     ],
     [
         'label'    => I18N::translate('Sourced'),

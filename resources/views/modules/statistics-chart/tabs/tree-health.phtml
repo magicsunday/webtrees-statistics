@@ -88,7 +88,7 @@ $recordInventoryGroups = [
 // Trees with very deep descent chains (royal / mythical-genealogy
 // trees) produce 50+ depth buckets. Collapse adjacent depths into
 // power-of-five bands ("0–4", "5–9", …) when the raw bucket count
-// would not fit the card width without overlapping x-axis ticks.
+// would leave bars too narrow to read.
 // `compressByFives` is a no-op for trees that already fit the cap.
 $generationDepthDistribution = HistogramBucketAggregator::compressByFives(
     $generationDepth->distribution,
