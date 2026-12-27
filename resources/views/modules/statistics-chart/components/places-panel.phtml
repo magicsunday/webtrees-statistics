@@ -24,9 +24,9 @@ use MagicSunday\Webtrees\Statistic\View\Widget;
  * Server-side renders all three panels eagerly so the swap is purely
  * a class-toggle on the client — no AJAX round-trip per view.
  *
- * @var string                                                                                                                                                                              $module                 Module slug (passed through to sub-partials)
- * @var array<int, array{view:string,label:string,accent:Accent,total:int,list:array<string,int>,raw:array<int, array<string,int|string|float>>,progressClass:string,mapIdentifier:string}> $views
- *                                                                                                                                                                                          Pre-built view descriptors, rendered in supplied order; first one is the default.
+ * @var string                                                                                                                                                                                           $module                 Module slug (passed through to sub-partials)
+ * @var array<int, array{view:string,label:string,accent:Accent,total:int,basis:string,list:array<string,int>,raw:array<int, array<string,int|string|float>>,progressClass:string,mapIdentifier:string}> $views
+ *                                                                                                                                                                                                       Pre-built view descriptors, rendered in supplied order; first one is the default.
  */
 $activeView = $views[0]['view'] ?? '';
 ?>
@@ -64,6 +64,9 @@ $activeView = $views[0]['view'] ?? '';
                  data-view="<?php echo e($view['view']); ?>">
                 <div class="wt-stat-places-list">
                     <?php echo $progress; ?>
+                    <?php if ($view['total'] > 0) { ?>
+                        <p class="wt-stat-places-basis"><?php echo e($view['basis']); ?></p>
+                    <?php } ?>
                 </div>
                 <div class="wt-stat-places-map">
                     <?php echo $map; ?>

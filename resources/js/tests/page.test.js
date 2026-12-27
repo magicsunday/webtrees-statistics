@@ -101,7 +101,10 @@ describe("startPage", () => {
         expect(root.querySelector("[data-hero-url]")?.innerHTML).toBe("<p>/hero</p>");
         expect(document.getElementById("a")?.innerHTML).toBe("<p>/a</p>");
         expect(document.getElementById("b")?.innerHTML).toBe("");
-        expect(onLoaded.mock.calls).toEqual([[document.getElementById("a")]]);
+        expect(onLoaded.mock.calls).toEqual([
+            [root.querySelector("[data-hero-url]")],
+            [document.getElementById("a")],
+        ]);
     });
 
     test("keeps the title when the figures of the header fail", async () => {

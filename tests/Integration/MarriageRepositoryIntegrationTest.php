@@ -14,6 +14,7 @@ namespace MagicSunday\Webtrees\Statistic\Test\Integration;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
+use Generator;
 use MagicSunday\Webtrees\Statistic\Enum\MarriageEndReason;
 use MagicSunday\Webtrees\Statistic\Model\Marriage\MarriageDurationExtreme;
 use MagicSunday\Webtrees\Statistic\Repository\MarriageRepository;
@@ -23,17 +24,22 @@ use MagicSunday\Webtrees\Statistic\Support\Gedcom\RowCast;
 use MagicSunday\Webtrees\Statistic\Test\Support\Narrowing\PayloadNarrowing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function array_column;
 use function array_intersect;
 use function array_map;
+use function array_slice;
 use function array_sum;
+use function array_unique;
 use function array_values;
 use function count;
 use function implode;
 use function max;
 use function range;
 use function str_contains;
+
+use const SORT_REGULAR;
 
 /**
  * End-to-end test of {@see MarriageRepository} against a curated fixture
@@ -1043,6 +1049,260 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
             . "0 @I2@ INDI\n1 NAME Petra /Test/\n1 SEX F\n1 BIRT\n2 DATE 1 JAN 1875\n1 FAMS @F1@\n"
             . "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1 JAN 1900\n0 TRLR\n",
         );
+    }
+
+    /**
+     * A divorce dated "before" a day leaves the length of the marriage open. It
+     * ranks among the shortest by the days up to its limit, and a limit in years is
+     * shown rounded up. It neither holds a record nor is one of the longest.
+     */
+    #[Test]
+    public function aDivorceDatedBeforeADayGivesAnUpperLimit(): void
+    {
+        $tree = $this->couplesWithEnds([
+            ['1 JAN 1925', 'BEF 1930'],
+            ['1 JAN 1925', '1 JAN 1929'],
+            ['1 JAN 1925', 'BEF 1 JUL 1925'],
+            ['1 JAN 1925', '1 JAN 1935'],
+            ['1 JUN 1925', 'BEF 1975'],
+        ]);
+        $repository = $this->repository($tree);
+        $extremes   = $repository->getMarriageDurationExtremes(5);
+        $row        = static fn (MarriageDurationExtreme $marriage): array => [
+            $marriage->familyXref,
+            $marriage->displayValue(),
+            $marriage->displayUnit(),
+            $marriage->isUpperLimit,
+        ];
+
+        self::assertSame(
+            [
+                ['F3', 181, 'days', true],
+                ['F2', 4, 'years', false],
+                ['F1', 5, 'years', true],
+                ['F4', 10, 'years', false],
+                ['F5', 50, 'years', true],
+            ],
+            array_map($row, $extremes['shortest']),
+        );
+        self::assertSame([MarriageEndReason::Divorce], array_unique(array_column($extremes['shortest'], 'endReason'), SORT_REGULAR));
+        self::assertSame(
+            [['F4', 10, 'years', false]],
+            array_map($row, $repository->getMarriageDurationExtremes(1)['longest']),
+        );
+        self::assertSame('F4', $repository->longestMarriageRecord()?->family->xref());
+        self::assertSame('F2', $repository->shortestMarriageRecord()?->family->xref());
+    }
+
+    /**
+     * Only "before" turns the date of a divorce into an upper limit. Any other date
+     * ends the marriage on its first day.
+     *
+     * @param string $divorce The date of the divorce after a wedding on 1 January 1920
+     */
+    #[Test]
+    #[DataProvider('divorceDatesWithoutAnUpperLimit')]
+    public function anotherDateOfTheDivorceGivesNoUpperLimit(string $divorce): void
+    {
+        $shortest = $this->repository($this->couplesWithEnds([['1 JAN 1920', $divorce]]))->getMarriageDurationExtremes(1)['shortest'];
+
+        self::assertSame([10], array_map(static fn (MarriageDurationExtreme $marriage): int => $marriage->displayValue(), $shortest));
+        self::assertSame([false], array_column($shortest, 'isUpperLimit'));
+    }
+
+    /**
+     * @return Generator<string, array{string}>
+     */
+    public static function divorceDatesWithoutAnUpperLimit(): Generator
+    {
+        yield 'a year' => ['1930'];
+        yield 'about a year' => ['ABT 1930'];
+        yield 'after a year' => ['AFT 1930'];
+        yield 'between years' => ['BET 1930 AND 1932'];
+    }
+
+    /**
+     * A marriage that ends on an exact day counts up to that day. Ten years to the
+     * day therefore belong to the second band.
+     */
+    #[Test]
+    public function theDurationChartCountsAnExactEndUpToItsDay(): void
+    {
+        $distribution = $this->repository($this->couplesWithEnds([['1920', '1930']]))->durationDistribution();
+
+        self::assertSame([0, 1], array_slice(array_values($distribution), 0, 2));
+    }
+
+    /**
+     * The duration chart counts a marriage with an upper limit only when every
+     * possible duration falls into the first band. The day of the limit itself is
+     * no possible end, so ten years to the day still leave the band certain.
+     *
+     * @param string $divorce The date of the divorce after a wedding on 1 January 1920
+     * @param int    $counted The number of marriages in the first band
+     */
+    #[Test]
+    #[DataProvider('upperLimitsAroundTheFirstBand')]
+    public function theDurationChartCountsAnUpperLimitInACertainBandOnly(string $divorce, int $counted): void
+    {
+        $distribution = $this->repository($this->couplesWithEnds([['1 JAN 1920', $divorce]]))->durationDistribution();
+
+        self::assertSame($counted, array_sum($distribution));
+        self::assertSame($counted, array_values($distribution)[0] ?? null);
+    }
+
+    /**
+     * @return Generator<string, array{string, int}>
+     */
+    public static function upperLimitsAroundTheFirstBand(): Generator
+    {
+        yield 'a limit inside the first band' => ['BEF 1925', 1];
+        yield 'a limit on the first day after the band' => ['BEF 1 JAN 1930', 1];
+        yield 'a limit one day later' => ['BEF 2 JAN 1930', 0];
+    }
+
+    /**
+     * A divorce dated "before" a day limits the duration only when the wedding has
+     * a known first day. With an open one the marriage may have lasted for decades,
+     * so neither the list nor the chart holds it.
+     *
+     * @param string $wedding   The date of the wedding
+     * @param bool   $isLimited Whether the marriage has an upper limit
+     */
+    #[Test]
+    #[DataProvider('weddingsBeforeAnOpenDivorce')]
+    public function anUpperLimitNeedsAKnownFirstDayOfTheWedding(string $wedding, bool $isLimited): void
+    {
+        $repository = $this->repository($this->couplesWithEnds([[$wedding, 'BEF 1930']]));
+
+        self::assertSame(
+            $isLimited ? [true] : [],
+            array_column($repository->getMarriageDurationExtremes()['shortest'], 'isUpperLimit'),
+        );
+        self::assertSame($isLimited ? 1 : 0, array_sum($repository->durationDistribution()));
+    }
+
+    /**
+     * The qualifiers of a wedding, with a known and with an open first day.
+     *
+     * @return Generator<string, array{string, bool}>
+     */
+    public static function weddingsBeforeAnOpenDivorce(): Generator
+    {
+        yield 'a plain year' => ['1925', true];
+        yield 'after a year' => ['AFT 1925', true];
+        yield 'a range' => ['BET 1925 AND 1926', true];
+        yield 'from a year on' => ['FROM 1925', true];
+        yield 'before a year' => ['BEF 1925', false];
+        yield 'before a year and a second wedding' => ["BEF 1925\n1 MARR\n2 DATE 1927", false];
+        yield 'before a year and a second wedding in it' => ["1925\n1 MARR\n2 DATE BEF 1925", false];
+        yield 'a second wedding that may be the first one' => ["1925\n1 MARR\n2 DATE BEF 1928", false];
+        yield 'a second wedding without a date' => ["1925\n1 MARR\n2 PLAC Berlin", true];
+        yield 'a range in reverse order' => ['BET 1926 AND 1910', false];
+        yield 'to a year' => ['TO 1925', false];
+        yield 'about a year' => ['ABT 1925', false];
+    }
+
+    /**
+     * The first day of the wedding matters for an upper limit only. A marriage
+     * with an exact end counts from the indexed day of its wedding.
+     *
+     * @param string $wedding The date of the wedding
+     */
+    #[Test]
+    #[TestWith(['ABT 1920'], 'about a year')]
+    #[TestWith(['BEF 1920'], 'before a year')]
+    #[TestWith(['BET 1921 AND 1920'], 'a range in reverse order')]
+    public function anExactEndNeedsNoKnownFirstDayOfTheWedding(string $wedding): void
+    {
+        $repository = $this->repository($this->couplesWithEnds([[$wedding, '1 JAN 1935']]));
+
+        self::assertSame(
+            [false],
+            array_column($repository->getMarriageDurationExtremes()['shortest'], 'isUpperLimit'),
+        );
+        self::assertSame(1, array_sum($repository->durationDistribution()));
+    }
+
+    /**
+     * An earlier divorce with an exact date ends the marriage on its day, and a
+     * later limit does not matter.
+     */
+    #[Test]
+    public function anExactDivorceBeforeTheLimitGivesTheExactDuration(): void
+    {
+        $tree = $this->importGedcomTree(
+            'marriage-limit',
+            "0 HEAD\n1 CHAR UTF-8\n0 @F1@ FAM\n1 MARR\n2 DATE 1 JAN 1920\n"
+            . "1 DIV\n2 DATE BEF 1930\n1 DIV\n2 DATE 21 JAN 1920\n0 TRLR\n",
+        );
+        $row = $this->repository($tree)->getMarriageDurationExtremes()['shortest'][0] ?? self::fail('The marriage is missing.');
+
+        self::assertSame([20, false], [$row->durationDays, $row->isUpperLimit]);
+    }
+
+    /**
+     * A couple divorces while both spouses live, so the death does not name the end
+     * of a marriage that a divorce before a day has ended.
+     */
+    #[Test]
+    public function anEarlierDeathDoesNotTurnTheLimitIntoAnExactEnd(): void
+    {
+        $repository = $this->repository($this->coupleWithEarlierDeath('1 JAN 1920'));
+        $row        = $repository->getMarriageDurationExtremes()['shortest'][0] ?? self::fail('The marriage is missing.');
+
+        self::assertSame(
+            [40, true, MarriageEndReason::Divorce],
+            [$row->durationYears, $row->isUpperLimit, $row->endReason],
+        );
+        self::assertSame(0, array_sum($repository->durationDistribution()));
+        self::assertNull($repository->longestMarriageRecord());
+    }
+
+    /**
+     * Without a known first day of the wedding there is no limit, and the death does
+     * not replace it.
+     */
+    #[Test]
+    public function anEarlierDeathGivesNoEndToAWeddingWithAnOpenFirstDay(): void
+    {
+        $repository = $this->repository($this->coupleWithEarlierDeath('BEF 1920'));
+
+        self::assertSame([], $repository->getMarriageDurationExtremes()['shortest']);
+    }
+
+    /**
+     * Import a couple whose husband died before the day that limits the divorce.
+     *
+     * @param string $wedding The date of the wedding
+     *
+     * @return Tree The tree with the family F1
+     */
+    private function coupleWithEarlierDeath(string $wedding): Tree
+    {
+        return $this->importGedcomTree(
+            'marriage-limit-death',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 SEX M\n1 DEAT\n2 DATE 1 JAN 1950\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 DATE " . $wedding . "\n1 DIV\n2 DATE BEF 1960\n0 TRLR\n",
+        );
+    }
+
+    /**
+     * Import one couple per pair of dates, without further events.
+     *
+     * @param list<array{string, string}> $couples The date of the wedding and of the divorce
+     *
+     * @return Tree The tree with the families F1, F2 and so on
+     */
+    private function couplesWithEnds(array $couples): Tree
+    {
+        $gedcom = "0 HEAD\n1 CHAR UTF-8\n";
+
+        foreach ($couples as $index => [$wedding, $divorce]) {
+            $gedcom .= '0 @F' . ($index + 1) . "@ FAM\n1 MARR\n2 DATE " . $wedding . "\n1 DIV\n2 DATE " . $divorce . "\n";
+        }
+
+        return $this->importGedcomTree('marriage-upper-limit', $gedcom . "0 TRLR\n");
     }
 
     /**

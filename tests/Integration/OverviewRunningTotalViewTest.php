@@ -26,6 +26,26 @@ use function html_entity_decode;
 final class OverviewRunningTotalViewTest extends AbstractIntegrationTestCase
 {
     /**
+     * The last point can stand for fewer decades than the others. It names the last decade with data.
+     */
+    #[Test]
+    public function theLastPointNamesNoDecadeAfterTheData(): void
+    {
+        $tree = $this->importGedcomTree(
+            'overview-last-group',
+            "0 HEAD\n1 CHAR UTF-8\n"
+                . "0 @I1@ INDI\n1 BIRT\n2 DATE 1000\n"
+                . "0 @I2@ INDI\n1 BIRT\n2 DATE 1900\n"
+                . "0 TRLR\n",
+        );
+
+        $tab = html_entity_decode($this->renderStatisticTab($tree, 'overview'));
+
+        self::assertStringContainsString('"Up to the end of the 1900s"', $tab);
+        self::assertStringNotContainsString('Up to the end of the 1910s', $tab);
+    }
+
+    /**
      * A point names its decade, and a point that stands for several decades names
      * the last one of them.
      *

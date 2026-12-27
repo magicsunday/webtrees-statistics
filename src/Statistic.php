@@ -201,10 +201,12 @@ final readonly class Statistic
             ? max(1, (int) ceil(($decadeTo + 9 - $decadeFrom) / 100))
             : 0;
 
+        $individuals = $this->getTotalIndividuals();
+
         return new HeroStats(
-            individuals: $this->getTotalIndividuals(),
+            individuals: $individuals,
             families: $this->data->countFamilies(),
-            maxGenerationDepth: $this->getGenerationDepthSummary()->maxDepth,
+            generations: ($individuals > 0) ? ($this->getGenerationDepthSummary()->maxDepth + 1) : 0,
             averageGenerationYears: $this->getAverageGenerationLength(),
             pedigreeCompleteness: $this->getAveragePedigreeCompleteness(),
             sourceCitationCoverage: $coverage,

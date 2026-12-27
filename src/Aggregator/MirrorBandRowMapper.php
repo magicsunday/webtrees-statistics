@@ -19,9 +19,8 @@ use Fisharebest\Webtrees\I18N;
  * tooltipLabel, tooltipBody]`. Every Family-tab mirror-histogram (age at
  * marriage, age at first child, age at divorce — each for both sexes) needs an
  * identical loop except for the noun pluralised in the tooltip body. The named
- * factory methods (`husbands()`, `wives()`, `fathers()`, `mothers()`, `men()`,
- * `women()`) keep the `I18N::plural(...)` calls literal so xgettext extracts
- * the msgids from this file the same way it would from each tab template.
+ * factory methods (`husbands()`, `wives()`, `fathers()`, `mothers()`) keep the
+ * `I18N::plural(...)` calls literal so xgettext extracts the msgids from this file the same way it would from each tab template.
  *
  * @author  Rico Sonntag <mail@ricosonntag.de>
  * @license https://opensource.org/licenses/GPL-3.0 GNU General Public License v3.0
@@ -38,7 +37,7 @@ final readonly class MirrorBandRowMapper
 
     /**
      * Mirror-histogram rows for the male side of the age-at-marriage
-     * distribution. `tooltipBody` pluralises "husband / husbands".
+     * and the age-at-divorce distribution. `tooltipBody` pluralises "husband / husbands".
      *
      * @param array<string, int> $bands Band-label → count map
      *
@@ -61,8 +60,8 @@ final readonly class MirrorBandRowMapper
     }
 
     /**
-     * Mirror-histogram rows for the female side of the age-at- marriage
-     * distribution. `tooltipBody` pluralises "wife / wives".
+     * Mirror-histogram rows for the female side of the age-at-marriage
+     * and the age-at-divorce distribution. `tooltipBody` pluralises "wife / wives".
      *
      * @param array<string, int> $bands
      *
@@ -126,54 +125,6 @@ final readonly class MirrorBandRowMapper
                 'value'        => $count,
                 'tooltipLabel' => I18N::translate('%s years', $band),
                 'tooltipBody'  => I18N::plural('%s mother', '%s mothers', $count, I18N::number($count)),
-            ];
-        }
-
-        return $rows;
-    }
-
-    /**
-     * Mirror-histogram rows for the male side of the age-at-divorce
-     * distribution. `tooltipBody` pluralises "man / men".
-     *
-     * @param array<string, int> $bands
-     *
-     * @return list<array{label: string, value: int, tooltipLabel: string, tooltipBody: string}>
-     */
-    public static function men(array $bands): array
-    {
-        $rows = [];
-
-        foreach ($bands as $band => $count) {
-            $rows[] = [
-                'label'        => $band,
-                'value'        => $count,
-                'tooltipLabel' => I18N::translate('%s years', $band),
-                'tooltipBody'  => I18N::plural('%s man', '%s men', $count, I18N::number($count)),
-            ];
-        }
-
-        return $rows;
-    }
-
-    /**
-     * Mirror-histogram rows for the female side of the age-at-divorce
-     * distribution. `tooltipBody` pluralises "woman / women".
-     *
-     * @param array<string, int> $bands
-     *
-     * @return list<array{label: string, value: int, tooltipLabel: string, tooltipBody: string}>
-     */
-    public static function women(array $bands): array
-    {
-        $rows = [];
-
-        foreach ($bands as $band => $count) {
-            $rows[] = [
-                'label'        => $band,
-                'value'        => $count,
-                'tooltipLabel' => I18N::translate('%s years', $band),
-                'tooltipBody'  => I18N::plural('%s woman', '%s women', $count, I18N::number($count)),
             ];
         }
 

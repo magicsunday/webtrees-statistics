@@ -167,6 +167,21 @@ final class CardTest extends TestCase
     }
 
     /**
+     * Quotation marks in the title and the info text of a card stay inside the
+     * attributes of the button.
+     */
+    #[Test]
+    public function theInfoButtonKeepsQuotationMarksInsideItsAttributes(): void
+    {
+        $html = Card::for('m', 'The "T" card')
+            ->withInfo('A bar at "1"')
+            ->render();
+
+        self::assertStringContainsString('data-bs-content="A bar at &quot;1&quot;"', $html);
+        self::assertStringContainsString('aria-label="About this chart: The &quot;T&quot; card"', $html);
+    }
+
+    /**
      * The popover heading is the localised "About this chart" text, and the
      * button names the card it explains through the same text. The card supplies
      * both itself, so this pins the heading and the accessible name for a titled

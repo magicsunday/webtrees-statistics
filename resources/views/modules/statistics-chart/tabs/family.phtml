@@ -78,15 +78,14 @@ $totalFirstChildF      = array_sum($ageAtFirstChildF);
 $weddingsByCenturyBars = CenturyBarRowMapper::marriages($byCentury);
 $divorcesByCenturyBars = CenturyBarRowMapper::divorces($divorcesByCentury);
 
-// Pre-built MirrorHistogram rows — the named factory methods keep
-// the `I18N::plural(...)` calls literal so xgettext picks the
-// husband / wife / father / mother / man / woman msgids up.
+// Pre-built MirrorHistogram rows. The named factory methods keep the
+// `I18N::plural(...)` calls literal, so xgettext finds the msgids.
 $ageAtMarriageMRows   = MirrorBandRowMapper::husbands($ageAtMarriageM);
 $ageAtMarriageFRows   = MirrorBandRowMapper::wives($ageAtMarriageF);
 $ageAtFirstChildMRows = MirrorBandRowMapper::fathers($ageAtFirstChildM);
 $ageAtFirstChildFRows = MirrorBandRowMapper::mothers($ageAtFirstChildF);
-$divorceAgeMRows      = MirrorBandRowMapper::men($divorceAgeM);
-$divorceAgeFRows      = MirrorBandRowMapper::women($divorceAgeF);
+$divorceAgeMRows      = MirrorBandRowMapper::husbands($divorceAgeM);
+$divorceAgeFRows      = MirrorBandRowMapper::wives($divorceAgeF);
 
 $divorceCohortSeries = DivorceCohortRowMapper::toLineSeries($cohortRates);
 $cohortCategories    = $divorceCohortSeries['categories'];
@@ -185,6 +184,8 @@ echo Card::for($module, I18N::translate('Marriage duration'))
         )
         . ' '
         . I18N::translate('The same applies to a marriage that counts as divorced when none of the divorces that count is dated after the wedding.')
+        . ' '
+        . I18N::translate('A divorce dated "before" a day gives an upper limit only. The marriage counts when that limit leaves only the shortest band.')
         . ' '
         . I18N::translate('A date counts from the first day it names, so a year alone counts from its first day.')
         . ' '
@@ -315,13 +316,13 @@ echo Card::for($module, I18N::translate('Mean age at first child by decade'))
     )
     ->render();
 
-echo Section::create(I18N::translate('How large were the families?'))
+echo Section::create(I18N::translate('Children and siblings'))
     ->withKicker(I18N::translate('Family size'))
     ->withSub(I18N::translate('Number of children, sibling spacing and the shift toward smaller families'))
     ->render();
 
 echo Card::for($module, I18N::translate('Children per family'))
-    ->withSub(I18N::translate('Average: %s', I18N::number($avgChildren, 1)) . ' · ' . I18N::plural('%s family', '%s families', $totalChildrenFamilies, I18N::number($totalChildrenFamilies)))
+    ->withSub(I18N::translate('Average: %s', I18N::number($avgChildren, 1)) . ' · ' . I18N::plural('%s family, with or without children', '%s families, with or without children', $totalChildrenFamilies, I18N::number($totalChildrenFamilies)))
     ->withEyebrow(I18N::translate('Family size'))
     ->withAccent(Accent::Ochre)
     ->withIllustration(Illustration::Child)
@@ -383,7 +384,7 @@ echo Card::for($module, I18N::translate('Family size composition share by decade
     ->render();
 
 echo Card::for($module, I18N::translate('Average family size by century'))
-    ->withSub(I18N::translate('Children per dated family'))
+    ->withSub(I18N::translate('Children per family with a dated marriage, by the century of the marriage'))
     ->withEyebrow(I18N::translate('Timeline'))
     ->withAccent(Accent::Sage)
     ->withIllustration(Illustration::Family)
@@ -437,56 +438,6 @@ echo Card::for($module, I18N::translate('Families with vs without children'))
             ->withData($childlessBreakdown)
             ->with('centerLabel', I18N::translate('families'))
             ->withLegendPosition(LegendPosition::Bottom)
-            ->render()
-    )
-    ->render();
-
-echo Card::for($module, I18N::translate('Top 10 largest families'))
-    ->withSub(I18N::translate('By recorded child count'))
-    ->withEyebrow(I18N::translate('Extremes'))
-    ->withAccent(Accent::Wine)
-    ->withIllustration(Illustration::Family)
-    ->withSpan(6)
-    ->withBodyHtml(
-        Component::progressList($module)
-            ->with('class', 'progress-largest-families')
-            ->withData($largestFamilies)
-            ->with('suffix', ' ' . I18N::translate('kids'))
-            ->render()
-    )
-    ->render();
-
-echo Card::for($module, I18N::translate('Top 10 families with the most grandchildren'))
-    ->withSub(I18N::translate('By grandchild count'))
-    ->withEyebrow(I18N::translate('Extremes'))
-    ->withAccent(Accent::Sage)
-    ->withIllustration(Illustration::Family)
-    ->withSpan(6)
-    ->withBodyHtml(
-        Component::progressList($module)
-            ->with('class', 'progress-most-grandchildren')
-            ->withData($grandchildFamilies)
-            ->with('suffix', ' ' . I18N::translate('grandchildren'))
-            ->render()
-    )
-    ->render();
-
-echo Card::for($module, I18N::translate('One-sided sex ratios'))
-    ->withSub(I18N::translate('Families with a strongly one-sided ratio of sons to daughters'))
-    ->withEyebrow(I18N::translate('Composition'))
-    ->withAccent(Accent::Slate)
-    ->withIllustration(Illustration::Family)
-    ->withInfo(
-        I18N::translate(
-            'Families with at least six children recorded as male or female where one sex makes up at least 80 %% of them. Such a ratio also happens by chance, so it does not need a special reason. Children with no recorded sex are left out. Each bar is split into sons and daughters in proportion to the two counts. Ranked by how lopsided the ratio is, then by the number of children.'
-        )
-        . ' '
-        . I18N::translate('Children recorded as adopted or foster children of the family are not counted.')
-    )
-    ->withSpan(12)
-    ->withBodyHtml(
-        Component::sexRatio($module)
-            ->withData($sexRatioAnomalies)
             ->render()
     )
     ->render();
@@ -561,13 +512,13 @@ echo Card::for($module, I18N::translate('Divorces by century'))
     ->render();
 
 echo Card::for($module, I18N::translate('Divorces by age band'))
-    ->withSub(I18N::translate('Life-stage at divorce · men vs. women'))
+    ->withSub(I18N::translate('Life-stage at divorce · husbands vs. wives'))
     ->withEyebrow(I18N::translate('Age'))
     ->withAccent(Accent::Deceased)
     ->withIllustration(Illustration::BrokenHeart)
     ->withInfo(
         I18N::translate(
-            'Age of each spouse at the recorded divorce date. The mirror axis separates men and women, as shown by the labels at each side. Both sides share the same age bands, so the two distributions can be compared side by side. Empty bands stay visible, so cohort gaps are not hidden.'
+            'Age of each spouse at the recorded divorce date. The mirror axis separates husbands and wives, as shown by the labels at each side. Both sides share the same age bands, so the two distributions can be compared side by side. Empty bands stay visible, so cohort gaps are not hidden.'
         )
     )
     ->withSpan(4)
@@ -575,8 +526,8 @@ echo Card::for($module, I18N::translate('Divorces by age band'))
         Widget::mirrorHistogram($module)
             ->with('top', $divorceAgeMRows)
             ->with('bottom', $divorceAgeFRows)
-            ->with('topLabel', I18N::translate('Men'))
-            ->with('bottomLabel', I18N::translate('Women'))
+            ->with('topLabel', I18N::translate('Husbands'))
+            ->with('bottomLabel', I18N::translate('Wives'))
             ->render()
     )
     ->render();
@@ -626,9 +577,59 @@ echo Card::for($module, I18N::translate('Mourning period'))
     )
     ->render();
 
-echo Section::create(I18N::translate('Outlier marriages'))
+echo Section::create(I18N::translate('Records of the families'))
     ->withKicker(I18N::translate('Extremes'))
-    ->withSub(I18N::translate('The shortest- and longest-lasting marriages in the tree'))
+    ->withSub(I18N::translate('The largest families, one-sided sex ratios and the shortest and longest marriages'))
+    ->render();
+
+echo Card::for($module, I18N::translate('Top 10 largest families'))
+    ->withSub(I18N::translate('By the number of children that webtrees shows in its lists of families'))
+    ->withEyebrow(I18N::translate('Extremes'))
+    ->withAccent(Accent::Wine)
+    ->withIllustration(Illustration::Family)
+    ->withSpan(6)
+    ->withBodyHtml(
+        Component::progressList($module)
+            ->with('class', 'progress-largest-families')
+            ->withData($largestFamilies)
+            ->with('suffix', ' ' . I18N::translate('kids'))
+            ->render()
+    )
+    ->render();
+
+echo Card::for($module, I18N::translate('Top 10 families with the most grandchildren'))
+    ->withSub(I18N::translate('By grandchild count'))
+    ->withEyebrow(I18N::translate('Extremes'))
+    ->withAccent(Accent::Sage)
+    ->withIllustration(Illustration::Family)
+    ->withSpan(6)
+    ->withBodyHtml(
+        Component::progressList($module)
+            ->with('class', 'progress-most-grandchildren')
+            ->withData($grandchildFamilies)
+            ->with('suffix', ' ' . I18N::translate('grandchildren'))
+            ->render()
+    )
+    ->render();
+
+echo Card::for($module, I18N::translate('One-sided sex ratios'))
+    ->withSub(I18N::translate('Families with a strongly one-sided ratio of sons to daughters'))
+    ->withEyebrow(I18N::translate('Composition'))
+    ->withAccent(Accent::Slate)
+    ->withIllustration(Illustration::Family)
+    ->withInfo(
+        I18N::translate(
+            'Families with at least six children recorded as male or female where one sex makes up at least 80 %% of them. Such a ratio also happens by chance, so it does not need a special reason. Children with no recorded sex are left out. Each bar is split into sons and daughters in proportion to the two counts. Ranked by how lopsided the ratio is, then by the number of children.'
+        )
+        . ' '
+        . I18N::translate('Children recorded as adopted or foster children of the family are not counted.')
+    )
+    ->withSpan(12)
+    ->withBodyHtml(
+        Component::sexRatio($module)
+            ->withData($sexRatioAnomalies)
+            ->render()
+    )
     ->render();
 
 echo Card::for($module, I18N::translate('Shortest & longest marriages'))
@@ -642,6 +643,8 @@ echo Card::for($module, I18N::translate('Shortest & longest marriages'))
         )
         . ' '
         . I18N::translate('The same applies to a marriage that counts as divorced when none of the divorces that count is dated after the wedding.')
+        . ' '
+        . I18N::translate('When a marriage ends with a divorce dated "before" a day, at most an upper limit of its duration is known. The list shows that limit, such as "< 5 years", among the shortest marriages only.')
         . ' '
         . I18N::translate('A date counts from the first day it names, so a year alone counts from its first day.')
         . ' '

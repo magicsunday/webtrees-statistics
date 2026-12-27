@@ -42,12 +42,13 @@ if (($data === []) || (array_sum(array_column($data, 'value')) <= 0)) {
      data-widget="bar-chart"
      data-payload="<?php echo WidgetJson::encodeAttribute($data); ?>"
      data-options="<?php echo WidgetJson::encodeAttribute([
-         'height'      => $height,
-         'orientation' => $orientation,
-         'brush'       => $brush,
-         'xLabel'      => $xLabel ?? null,
-         'yLabel'      => $yLabel ?? null,
-         'ariaLabel'   => $ariaLabel ?? null,
+         'height'             => $height,
+         'orientation'        => $orientation,
+         'brush'              => $brush,
+         'xLabel'             => $xLabel ?? null,
+         'yLabel'             => $yLabel ?? null,
+         'ariaLabel'          => $ariaLabel ?? null,
+         'thinCategoryLabels' => true,
      ]); ?>"
      data-empty-message="<?php echo e(EmptyStatePlaceholder::defaultMessage()); ?>"
 ></div>

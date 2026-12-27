@@ -14,7 +14,7 @@ namespace MagicSunday\Webtrees\Statistic\Model\Tree;
 /**
  * Aggregated headline metrics for the Statistics-page hero — the six numbers
  * that introduce the tree at a glance (total individuals, total families,
- * deepest verified generation, mean generation length in years, average
+ * number of generations, mean generation length in years, average
  * pedigree completeness fraction, and the source citation coverage as a
  * fraction). Only the average-generation-years figure is nullable, because a
  * tree without a single parseable BIRT-to-BIRT parent-child pair has no defined
@@ -30,7 +30,7 @@ final readonly class HeroStats
     /**
      * @param int        $individuals            Total recorded individuals (INDI records)
      * @param int        $families               Total recorded families (FAM records)
-     * @param int        $maxGenerationDepth     Deepest verified parent-child chain length anywhere in the tree
+     * @param int        $generations            Number of generations in the longest parent-child line, the oldest and the youngest one included; 0 for an empty tree
      * @param float|null $averageGenerationYears Mean years between parent and child birth across parseable pairs (null when the tree has no usable pair)
      * @param float      $pedigreeCompleteness   Mean Lacy (1989) 4-generation pedigree-completeness index across every individual; 0.0 – 1.0 fraction
      * @param float      $sourceCitationCoverage Fraction of individuals that carry at least one SOUR citation; 0.0 – 1.0
@@ -41,7 +41,7 @@ final readonly class HeroStats
     public function __construct(
         public int $individuals,
         public int $families,
-        public int $maxGenerationDepth,
+        public int $generations,
         public ?float $averageGenerationYears,
         public float $pedigreeCompleteness,
         public float $sourceCitationCoverage,
