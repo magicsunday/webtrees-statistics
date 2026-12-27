@@ -3212,6 +3212,16 @@ msgstr "Z čeho se strom skládá?"
 msgid "What the recorded individuals died of"
 msgstr "Na co zaznamenané osoby zemřely"
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:647
+msgid ""
+"When a marriage ends with a divorce dated \"before\" a day, at most an upper "
+"limit of its duration is known. The list shows that limit, such as \"< 5 "
+"years\", among the shortest marriages only."
+msgstr ""
+"Končí-li manželství rozvodem datovaným „před“ určitým dnem, je známa "
+"nanejvýš horní mez jeho délky. Seznam ukazuje tuto mez, například „< 5 let“, "
+"jen mezi nejkratšími manželstvími."
+
 #: resources/views/modules/statistics-chart/tabs/family.phtml:150
 msgid "When and whom they married"
 msgstr "Kdy a koho si brali"
@@ -3223,16 +3233,6 @@ msgstr "Kdy zemřeli?"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:445
 msgid "When marriages ended"
 msgstr "Kdy manželství skončila"
-
-#: resources/views/modules/statistics-chart/tabs/family.phtml:647
-msgid ""
-"When only an upper limit of the duration is known, as with a divorce dated "
-"\"before\" a day, the list shows that limit, such as \"< 5 years\". Such a "
-"marriage appears among the shortest marriages only."
-msgstr ""
-"Je-li známa jen horní mez délky, například u rozvodu datovaného „před“ "
-"určitým dnem, ukazuje seznam tuto mez, například „< 5 let“. Takové "
-"manželství se objevuje jen mezi nejkratšími manželstvími."
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:259
 msgid "When they had children"

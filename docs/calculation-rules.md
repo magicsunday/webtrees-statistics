@@ -90,10 +90,13 @@ without a recorded child death.
   than every wedding the viewer may see does not count.
 - A divorce dated "before" a day gives an upper limit only. The marriage then counts in the durations when
   every possible duration lies in the first band. A wedding in 1925 with a divorce "before 1930" counts there,
-  one with a divorce "before 1960" is left out. The list of the shortest marriages shows it as "< 5 years" and
-  ranks it by that limit. The longest marriages and the records of the marriage durations leave it out. When a
-  spouse died earlier than that day, the death ends the marriage. A wedding without a known earliest day, such
-  as one dated "before 1925", gives no limit, so without such a death the marriage is left out everywhere.
+  one with a divorce "before 1960" is left out. The list of the shortest marriages shows the first one as "< 5 years"
+  and ranks a marriage by its limit. The longest marriages and the records of the marriage durations leave it out. An
+  earlier death of a spouse does not change the limit. The limit needs a known earliest day of every dated
+  wedding. When one of them is dated "before 1925", for example, the marriage is left out of these lists,
+  records and durations.
+- In the marriage durations a death dated "before" a day counts from the named day, like every other date of a
+  death there.
 
 ## Implausible values
 

@@ -3013,6 +3013,13 @@ msgstr ""
 msgid "What the recorded individuals died of"
 msgstr ""
 
+#: resources/views/modules/statistics-chart/tabs/family.phtml:647
+msgid ""
+"When a marriage ends with a divorce dated \"before\" a day, at most an upper "
+"limit of its duration is known. The list shows that limit, such as \"< 5 "
+"years\", among the shortest marriages only."
+msgstr ""
+
 #: resources/views/modules/statistics-chart/tabs/family.phtml:150
 msgid "When and whom they married"
 msgstr "Når og hvem de giftet seg med"
@@ -3024,13 +3031,6 @@ msgstr "Når døde de?"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:445
 msgid "When marriages ended"
 msgstr "Når ekteskap endte"
-
-#: resources/views/modules/statistics-chart/tabs/family.phtml:647
-msgid ""
-"When only an upper limit of the duration is known, as with a divorce dated "
-"\"before\" a day, the list shows that limit, such as \"< 5 years\". Such a "
-"marriage appears among the shortest marriages only."
-msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:259
 msgid "When they had children"

@@ -1194,46 +1194,75 @@ final class MarriageRepositoryIntegrationTest extends AbstractIntegrationTestCas
         yield 'from a year on' => ['FROM 1925', true];
         yield 'before a year' => ['BEF 1925', false];
         yield 'before a year and a second wedding' => ["BEF 1925\n1 MARR\n2 DATE 1927", false];
+        yield 'before a year and a second wedding in it' => ["1925\n1 MARR\n2 DATE BEF 1925", false];
+        yield 'a second wedding that may be the first one' => ["1925\n1 MARR\n2 DATE BEF 1928", false];
+        yield 'a second wedding without a date' => ["1925\n1 MARR\n2 PLAC Berlin", true];
+        yield 'a range in reverse order' => ['BET 1926 AND 1910', false];
         yield 'to a year' => ['TO 1925', false];
         yield 'about a year' => ['ABT 1925', false];
     }
 
     /**
-     * An exact end wins over the limit. A death before the limit ends the marriage
-     * on its day, and so does an earlier divorce with an exact date. That holds for a
-     * wedding with an open first day as well.
-     *
-     * @param string $wedding  The date of the wedding
-     * @param string $divorces The divorce facts of the family
-     * @param string $death    The date of death of the husband
-     * @param int    $days     The days of the marriage from 1 January 1920 on
+     * An earlier divorce with an exact date ends the marriage on its day, and a
+     * later limit does not matter.
      */
     #[Test]
-    #[DataProvider('exactEndsBeforeTheLimit')]
-    public function anExactEndBeforeTheLimitGivesTheExactDuration(
-        string $wedding,
-        string $divorces,
-        string $death,
-        int $days,
-    ): void {
+    public function anExactDivorceBeforeTheLimitGivesTheExactDuration(): void
+    {
         $tree = $this->importGedcomTree(
             'marriage-limit',
-            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 SEX M\n1 DEAT\n2 DATE " . $death . "\n1 FAMS @F1@\n"
-            . "0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 DATE " . $wedding . "\n" . $divorces . "\n0 TRLR\n",
+            "0 HEAD\n1 CHAR UTF-8\n0 @F1@ FAM\n1 MARR\n2 DATE 1 JAN 1920\n"
+            . "1 DIV\n2 DATE BEF 1930\n1 DIV\n2 DATE 21 JAN 1920\n0 TRLR\n",
         );
         $row = $this->repository($tree)->getMarriageDurationExtremes()['shortest'][0] ?? self::fail('The marriage is missing.');
 
-        self::assertSame([$days, false], [$row->durationDays, $row->isUpperLimit]);
+        self::assertSame([20, false], [$row->durationDays, $row->isUpperLimit]);
     }
 
     /**
-     * @return Generator<string, array{string, string, string, int}>
+     * A couple divorces while both spouses live, so the death does not name the end
+     * of a marriage that a divorce before a day has ended.
      */
-    public static function exactEndsBeforeTheLimit(): Generator
+    #[Test]
+    public function anEarlierDeathDoesNotTurnTheLimitIntoAnExactEnd(): void
     {
-        yield 'a death' => ['1 JAN 1920', "1 DIV\n2 DATE BEF 1930", '11 JAN 1920', 10];
-        yield 'a death after a wedding with an open first day' => ['BEF 1920', "1 DIV\n2 DATE BEF 1930", '11 JAN 1920', 10];
-        yield 'an earlier divorce' => ['1 JAN 1920', "1 DIV\n2 DATE BEF 1930\n1 DIV\n2 DATE 21 JAN 1920", '1 JAN 1950', 20];
+        $repository = $this->repository($this->coupleWithEarlierDeath('1 JAN 1920'));
+        $row        = $repository->getMarriageDurationExtremes()['shortest'][0] ?? self::fail('The marriage is missing.');
+
+        self::assertSame(
+            [40, true, MarriageEndReason::Divorce],
+            [$row->durationYears, $row->isUpperLimit, $row->endReason],
+        );
+        self::assertSame(0, array_sum($repository->durationDistribution()));
+        self::assertNull($repository->longestMarriageRecord());
+    }
+
+    /**
+     * Without a known first day of the wedding there is no limit, and the death does
+     * not replace it.
+     */
+    #[Test]
+    public function anEarlierDeathGivesNoEndToAWeddingWithAnOpenFirstDay(): void
+    {
+        $repository = $this->repository($this->coupleWithEarlierDeath('BEF 1920'));
+
+        self::assertSame([], $repository->getMarriageDurationExtremes()['shortest']);
+    }
+
+    /**
+     * Import a couple whose husband died before the day that limits the divorce.
+     *
+     * @param string $wedding The date of the wedding
+     *
+     * @return Tree The tree with the family F1
+     */
+    private function coupleWithEarlierDeath(string $wedding): Tree
+    {
+        return $this->importGedcomTree(
+            'marriage-limit-death',
+            "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Paul /Test/\n1 SEX M\n1 DEAT\n2 DATE 1 JAN 1950\n1 FAMS @F1@\n"
+            . "0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 DATE " . $wedding . "\n1 DIV\n2 DATE BEF 1960\n0 TRLR\n",
+        );
     }
 
     /**
