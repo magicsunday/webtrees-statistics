@@ -52,6 +52,7 @@ reset($cumulativeBirthsByDecade);
 
 $cumulativeBirthsBinSize = DecadeBinCollapser::pickBinSize(count($cumulativeBirthsByDecade));
 $cumulativeBirthsPlot    = DecadeBinCollapser::collapseCumulative($cumulativeBirthsByDecade);
+$cumulativeBirthsEnd     = (int) array_key_last($cumulativeBirthsByDecade);
 
 $cumulativeBirthsCardSub = I18N::plural(
     '%s individual with a recorded birth year',
@@ -70,9 +71,9 @@ if ($cumulativeBirthsBinSize > 1) {
 $cumulativeBirthsPayload = LineChartPayload::singleSeries(
     seriesName: I18N::translate('Cumulative population'),
     countsByCategory: $cumulativeBirthsPlot,
-    project: static function (int|string $decade, int|float $count) use ($cumulativeBirthsBinSize): array {
+    project: static function (int|string $decade, int|float $count) use ($cumulativeBirthsBinSize, $cumulativeBirthsEnd): array {
         $startDecade  = (int) $decade;
-        $endDecade    = $startDecade + ($cumulativeBirthsBinSize - 1) * 10;
+        $endDecade    = min($startDecade + ($cumulativeBirthsBinSize - 1) * 10, $cumulativeBirthsEnd);
         $tooltipLabel = ($cumulativeBirthsBinSize === 1)
             ? DecadeName::upTo($startDecade)
             : DecadeName::upToEndOf($endDecade);
