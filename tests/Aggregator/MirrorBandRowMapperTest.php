@@ -56,8 +56,6 @@ final class MirrorBandRowMapperTest extends TestCase
             'wives'    => [MirrorBandRowMapper::wives(...), '1 wife', '1,234 wives'],
             'fathers'  => [MirrorBandRowMapper::fathers(...), '1 father', '1,234 fathers'],
             'mothers'  => [MirrorBandRowMapper::mothers(...), '1 mother', '1,234 mothers'],
-            'men'      => [MirrorBandRowMapper::men(...), '1 man', '1,234 men'],
-            'women'    => [MirrorBandRowMapper::women(...), '1 woman', '1,234 women'],
         ];
     }
 
@@ -105,8 +103,6 @@ final class MirrorBandRowMapperTest extends TestCase
             'wives'    => [MirrorBandRowMapper::wives(...)],
             'fathers'  => [MirrorBandRowMapper::fathers(...)],
             'mothers'  => [MirrorBandRowMapper::mothers(...)],
-            'men'      => [MirrorBandRowMapper::men(...)],
-            'women'    => [MirrorBandRowMapper::women(...)],
         ];
     }
 

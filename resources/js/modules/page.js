@@ -43,7 +43,7 @@ function linkOfAddress(links) {
  * leaves the page.
  *
  * @param {HTMLElement}                  root     The root element of the page.
- * @param {(panel: HTMLElement) => void} onLoaded Called with each filled tab pane.
+ * @param {(panel: HTMLElement) => void} onLoaded Called with the filled header and each filled tab pane.
  *
  * @returns {void}
  */
@@ -58,6 +58,7 @@ export function startPage(root, onLoaded) {
     if (header !== null) {
         void loadPanel(header, header.dataset.heroUrl ?? "", {
             messages,
+            onLoaded,
             failureHost: header.querySelector(".wt-stat-hero-stats"),
         });
     }

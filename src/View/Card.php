@@ -363,35 +363,7 @@ HTML;
         $button = '';
 
         if (($this->info !== null) && ($this->info !== '')) {
-            $aboutText = I18N::translate('About this chart');
-            $title     = $this->escapeHtml($aboutText);
-            $content   = $this->escapeHtml($this->info);
-
-            // Name the card this info button explains so each button has a
-            // unique accessible name — otherwise a screen-reader user meets a
-            // page full of identical "About this chart" controls with no way to
-            // tell which chart each describes. Composed through a translatable
-            // format so the separator follows each locale's punctuation rules
-            // (e.g. French "X : Y") rather than a hardcoded ': '.
-            $ariaLabelText = ($this->title !== '')
-                ? I18N::translate('%1$s: %2$s', $aboutText, $this->title)
-                : $aboutText;
-
-            $ariaLabel = $this->escapeHtml($ariaLabelText);
-
-            $button = <<<HTML
-<button type="button" 
-    class="wt-stat-card-info" 
-    data-bs-toggle="popover" 
-    data-bs-trigger="focus hover" 
-    data-bs-placement="top" 
-    data-bs-html="true" 
-    data-bs-custom-class="wt-stat-popover wt-popover-wide" 
-    data-bs-title="{$title}" 
-    data-bs-content="{$content}" 
-    aria-label="{$ariaLabel}"
->?</button>
-HTML;
+            $button = InfoButton::render(I18N::translate('About this chart'), $this->title, $this->info);
         }
 
         return <<<HTML

@@ -194,6 +194,7 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
         self::assertNotSame([], $queries);
         self::assertSame([], preg_grep('/count\\(|families|dates|link/i', $queries));
         self::assertSame(['…', '…', '…', '…', '…', '…'], self::textsOf($document, 'wt-stat-hero-stat-num'));
+        self::assertSame([], self::elementsOf($document, '//*[@class="wt-stat-hero-stat-lab"]/button'));
 
         $host = self::elementsOf($document, '//*[@data-hero-url]')[0] ?? null;
 
@@ -295,7 +296,10 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
         self::assertSame($figures, self::textsOf($document, 'wt-stat-hero-stat-num'));
         self::assertSame(
             ['Individuals', 'Families', 'Generations', 'Avg. generation length', 'Completeness', 'Sourced'],
-            self::textsOf($document, 'wt-stat-hero-stat-lab'),
+            array_map(
+                static fn (DOMElement $label): string => trim($label->firstChild->textContent ?? ''),
+                self::elementsOf($document, '//*[@class="wt-stat-hero-stat-lab"]'),
+            ),
         );
         self::assertCount(
             6,
@@ -304,6 +308,17 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
                 '//*[contains(@class, "wt-stat-hero-stat-num")]/following-sibling::*[@class="wt-stat-hero-stat-lab"]',
             ),
             'Each figure stands above its label',
+        );
+        self::assertSame(
+            ['About this figure: Generations', 'About this figure: Completeness'],
+            array_map(
+                static fn (DOMElement $button): string => $button->getAttribute('aria-label'),
+                self::elementsOf($document, '//*[@class="wt-stat-hero-stat-lab"]/button[@data-bs-toggle="popover"]'),
+            ),
+        );
+        self::assertStringContainsString(
+            'Grandparents, parents and child are three generations.',
+            (self::elementsOf($document, '//*[@class="wt-stat-hero-stat-lab"]/button')[0] ?? null)?->getAttribute('data-bs-content') ?? '',
         );
     }
 
@@ -317,10 +332,11 @@ final class ModuleChartPageTest extends AbstractIntegrationTestCase
     public static function headerFigures(): array
     {
         return [
-            'average and shares with a value'      => ['tree-health.ged', ['6', '1', '1', '27yr', '8.3%', '33.3%']],
-            'average with a fraction'              => ['age-at-first-child.ged', ['9', '3', '1', '28.3yr', '8.3%', '0%']],
-            'more families than generations'       => ['grandchild-families.ged', ['30', '9', '2', '—', '19.2%', '0%']],
-            'no families, so no generation at all' => ['oldest-ties.ged', ['5', '0', '0', '—', '0%', '0%']],
+            'average and shares with a value'    => ['tree-health.ged', ['6', '1', '2', '27yr', '8.3%', '33.3%']],
+            'average with a fraction'            => ['age-at-first-child.ged', ['9', '3', '2', '28.3yr', '8.3%', '0%']],
+            'grandparents, parents and children' => ['grandchild-families.ged', ['30', '9', '3', '—', '19.2%', '0%']],
+            'nobody'                             => ['empty.ged', ['0', '0', '0', '—', '0%', '0%']],
+            'people without a family'            => ['oldest-ties.ged', ['5', '0', '1', '—', '0%', '0%']],
         ];
     }
 

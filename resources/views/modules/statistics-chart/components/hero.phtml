@@ -14,6 +14,7 @@ use Fisharebest\Webtrees\Tree;
 use MagicSunday\Webtrees\Statistic\Model\Tree\HeroStats;
 use MagicSunday\Webtrees\Statistic\Support\Locale\DecadeName;
 use MagicSunday\Webtrees\Statistic\Support\Locale\SpelledNumber;
+use MagicSunday\Webtrees\Statistic\View\InfoButton;
 
 /**
  * @var Tree           $tree The current tree
@@ -42,7 +43,10 @@ $stats = [
     ],
     [
         'label' => I18N::translate('Generations'),
-        'value' => $hero?->maxGenerationDepth,
+        'value' => $hero?->generations,
+        'info'  => I18N::translate(
+            'The number of generations in the longest line from an ancestor down to a descendant. Grandparents, parents and child are three generations. Links recorded as adoption or foster care are not followed.'
+        ),
     ],
     [
         'label'    => I18N::translate('Avg. generation length'),
@@ -55,6 +59,9 @@ $stats = [
         'value'    => ($hero !== null) ? ($hero->pedigreeCompleteness * 100) : null,
         'decimals' => 1,
         'unit'     => '%',
+        'info'     => I18N::translate(
+            'How many of the parents, grandparents, great-grandparents and great-great-grandparents of a person are recorded, as an average across all individuals. Each of the four generations counts for a quarter. A value of 100 %% means that all of them are known for everyone.'
+        ),
     ],
     [
         'label'    => I18N::translate('Sourced'),
@@ -103,7 +110,12 @@ $titleText = I18N::translateContext('hero title', 'Statistics');
                     <?php } else { ?>
                         <div class="wt-stat-hero-stat-num wt-stat-hero-stat-empty"><?php echo ($hero !== null) ? '&mdash;' : '&hellip;'; ?></div>
                     <?php } ?>
-                    <div class="wt-stat-hero-stat-lab"><?php echo e($stat['label']); ?></div>
+                    <div class="wt-stat-hero-stat-lab">
+                        <?php echo e($stat['label']); ?>
+                        <?php if (($hero !== null) && isset($stat['info'])) { ?>
+                            <?php echo InfoButton::render(I18N::translate('About this figure'), $stat['label'], $stat['info']); ?>
+                        <?php } ?>
+                    </div>
                 </div>
             <?php } ?>
         </div>

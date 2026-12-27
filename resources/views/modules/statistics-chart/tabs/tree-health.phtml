@@ -514,7 +514,7 @@ echo Card::for($module, I18N::translate('Maximum generation depth'))
     ->withBodyHtml(
         Component::scalar($module)
             ->with('value', I18N::number($generationDepth->maxDepth))
-            ->with('unit', I18N::translate('generations'))
+            ->with('unit', I18N::plural('step', 'steps', $generationDepth->maxDepth))
             ->with(
                 'caption',
                 $generationDepth->capped

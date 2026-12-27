@@ -249,7 +249,14 @@ msgstr[1] "%s skilsmisser med registreret måned"
 msgid "%s enrichment records per 100 individuals"
 msgstr ""
 
-#: src/Aggregator/MirrorBandRowMapper.php:104
+#: resources/views/modules/statistics-chart/tabs/family.phtml:324
+#, php-format
+msgid "%s family, with or without children"
+msgid_plural "%s families, with or without children"
+msgstr[0] "%s familie, med eller uden børn"
+msgstr[1] "%s familier, med eller uden børn"
+
+#: src/Aggregator/MirrorBandRowMapper.php:103
 #, php-format
 msgid "%s father"
 msgid_plural "%s fathers"
@@ -275,7 +282,7 @@ msgstr[1] ""
 msgid "%s generations"
 msgstr "%s generationer"
 
-#: src/Aggregator/MirrorBandRowMapper.php:56
+#: src/Aggregator/MirrorBandRowMapper.php:55
 #, php-format
 msgid "%s husband"
 msgid_plural "%s husbands"
@@ -358,13 +365,6 @@ msgid_plural "%s living individuals with a birth date"
 msgstr[0] "%s levende person med fødselsdato"
 msgstr[1] "%s levende personer med fødselsdato"
 
-#: src/Aggregator/MirrorBandRowMapper.php:152
-#, php-format
-msgid "%s man"
-msgid_plural "%s men"
-msgstr[0] ""
-msgstr[1] ""
-
 #: resources/views/modules/statistics-chart/tabs/family.phtml:104
 #: src/Aggregator/CenturyBarRowMapper.php:105
 #: src/Aggregator/RecordRowMapper.php:147
@@ -393,7 +393,7 @@ msgstr[1] ""
 msgid "%s months"
 msgstr ""
 
-#: src/Aggregator/MirrorBandRowMapper.php:128
+#: src/Aggregator/MirrorBandRowMapper.php:127
 #, php-format
 msgid "%s mother"
 msgid_plural "%s mothers"
@@ -510,17 +510,10 @@ msgid_plural "%s twin sets"
 msgstr[0] "%s tvillingesæt"
 msgstr[1] "%s tvillingesæt"
 
-#: src/Aggregator/MirrorBandRowMapper.php:80
+#: src/Aggregator/MirrorBandRowMapper.php:79
 #, php-format
 msgid "%s wife"
 msgid_plural "%s wives"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/Aggregator/MirrorBandRowMapper.php:176
-#, php-format
-msgid "%s woman"
-msgid_plural "%s women"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -528,12 +521,10 @@ msgstr[1] ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:117
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:104
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:184
-#: src/Aggregator/MirrorBandRowMapper.php:55
-#: src/Aggregator/MirrorBandRowMapper.php:79
-#: src/Aggregator/MirrorBandRowMapper.php:103
-#: src/Aggregator/MirrorBandRowMapper.php:127
-#: src/Aggregator/MirrorBandRowMapper.php:151
-#: src/Aggregator/MirrorBandRowMapper.php:175
+#: src/Aggregator/MirrorBandRowMapper.php:54
+#: src/Aggregator/MirrorBandRowMapper.php:78
+#: src/Aggregator/MirrorBandRowMapper.php:102
+#: src/Aggregator/MirrorBandRowMapper.php:126
 #, php-format
 msgid "%s years"
 msgstr "%s år"
@@ -623,7 +614,7 @@ msgstr ""
 msgid "A fuller cell marks a busier month"
 msgstr ""
 
-#: src/Statistic.php:248
+#: src/Statistic.php:250
 msgid ""
 "A person counts as living when no death, burial or cremation is recorded and "
 "the birth is not older than the maximum age that the tree allows."
@@ -647,7 +638,7 @@ msgid ""
 "truly settled life."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:25
+#: resources/views/modules/statistics-chart/components/hero.phtml:26
 #, php-format
 msgid ""
 "A statistical overview of a single century: births, marriages, migrations "
@@ -662,7 +653,7 @@ msgstr[1] ""
 "A statistical reading of one family tree over %s centuries — births, "
 "marriages, migrations and gaps in the archive."
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:30
+#: resources/views/modules/statistics-chart/components/hero.phtml:31
 msgid ""
 "A statistical overview: births, marriages, migrations and gaps in the "
 "archive."
@@ -674,7 +665,11 @@ msgstr ""
 msgid "About this chart"
 msgstr "Om dette diagram"
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:235
+#: resources/views/modules/statistics-chart/components/hero.phtml:116
+msgid "About this figure"
+msgstr "Om dette tal"
+
+#: resources/views/modules/statistics-chart/tabs/places.phtml:238
 #, php-format
 msgid "Across %s individual with at least one recorded place."
 msgid_plural "Across %s individuals with at least one recorded place."
@@ -765,15 +760,15 @@ msgstr ""
 #: resources/views/modules/statistics-chart/tabs/family.phtml:520
 msgid ""
 "Age of each spouse at the recorded divorce date. The mirror axis separates "
-"men and women, as shown by the labels at each side. Both sides share the "
-"same age bands, so the two distributions can be compared side by side. Empty "
-"bands stay visible, so cohort gaps are not hidden."
+"husbands and wives, as shown by the labels at each side. Both sides share "
+"the same age bands, so the two distributions can be compared side by side. "
+"Empty bands stay visible, so cohort gaps are not hidden."
 msgstr ""
 "Alderen for hver ægtefælle på den registrerede skilsmissedato. Spejlaksen "
-"adskiller mænd og kvinder. Etiketterne på begge sider viser det. Begge sider "
-"deler de samme aldersbånd. De to fordelinger kan dermed sammenlignes side om "
-"side. Tomme bånd forbliver synlige. Huller i kohorterne forbliver dermed "
-"synlige."
+"adskiller ægtemænd og hustruer. Etiketterne på begge sider viser det. Begge "
+"sider deler de samme aldersbånd. De to fordelinger kan dermed sammenlignes "
+"side om side. Tomme bånd forbliver synlige. Huller i kohorterne forbliver "
+"dermed synlige."
 
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:366
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:379
@@ -824,7 +819,7 @@ msgstr ""
 msgid "Average birth-year gap parent → child"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:219
+#: resources/views/modules/statistics-chart/tabs/places.phtml:222
 msgid "Average distinct places per individual"
 msgstr "Gennemsnitligt antal unikke steder per person"
 
@@ -850,15 +845,36 @@ msgstr "Gennemsnit: %s"
 msgid "Averaged across every parent-child pair with parseable birth dates."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:48
+#: resources/views/modules/statistics-chart/components/hero.phtml:52
 msgid "Avg. generation length"
 msgstr "Gns. generationslængde"
+
+#: resources/views/modules/statistics-chart/tabs/places.phtml:126
+#, php-format
+msgid "Based on %s individual with a place of birth in a known country"
+msgid_plural "Based on %s individuals with a place of birth in a known country"
+msgstr[0] "Baseret på %s person med fødested i et kendt land"
+msgstr[1] "Baseret på %s personer med fødested i et kendt land"
+
+#: resources/views/modules/statistics-chart/tabs/places.phtml:148
+#, php-format
+msgid "Based on %s individual with a place of death in a known country"
+msgid_plural "Based on %s individuals with a place of death in a known country"
+msgstr[0] "Baseret på %s person med dødssted i et kendt land"
+msgstr[1] "Baseret på %s personer med dødssted i et kendt land"
+
+#: resources/views/modules/statistics-chart/tabs/places.phtml:137
+#, php-format
+msgid "Based on %s recorded residence in a known country"
+msgid_plural "Based on %s recorded residences in a known country"
+msgstr[0] ""
+msgstr[1] ""
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:664
 msgid "Biggest web of partnered people"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:168
+#: resources/views/modules/statistics-chart/tabs/places.phtml:171
 msgid ""
 "Birth and death count the individuals whose recorded place resolves to a "
 "country. Residence counts every recorded residence, so a person with several "
@@ -907,7 +923,7 @@ msgstr "Fødsler pr. halve årtusind"
 msgid "Births per millennium"
 msgstr "Fødsler pr. årtusind"
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:159
+#: resources/views/modules/statistics-chart/tabs/places.phtml:162
 msgid ""
 "Births, residences and deaths by country · the geographic spread of the tree"
 msgstr ""
@@ -941,8 +957,8 @@ msgid "By grandchild count"
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:585
-msgid "By recorded child count"
-msgstr "Efter registreret børneantal"
+msgid "By the number of children that the family page of webtrees shows"
+msgstr "Efter det antal børn, som webtrees viser på familiesiden"
 
 #: src/Support/Locale/HistoricalEventCatalog.php:262
 msgid "COVID-19 pandemic (2020–2023)"
@@ -981,15 +997,16 @@ msgstr "Børnedødelighed (under 5)"
 msgid "Children and siblings"
 msgstr "Børn og søskende"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:386
-msgid "Children per dated family"
-msgstr "Børn per dateret familie"
-
 #: resources/views/modules/statistics-chart/tabs/family.phtml:323
 #: resources/views/modules/statistics-chart/tabs/family.phtml:338
 #: src/Repository/ChildrenRepository.php:387
 msgid "Children per family"
 msgstr "Børn pr. familie"
+
+#: resources/views/modules/statistics-chart/tabs/family.phtml:386
+msgid ""
+"Children per family with a dated marriage, by the century of the marriage"
+msgstr "Børn per familie med dateret vielse, efter vielsens århundrede"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:353
 #: resources/views/modules/statistics-chart/tabs/family.phtml:415
@@ -1065,7 +1082,7 @@ msgstr "Almindelige religioner"
 msgid "Common surnames"
 msgstr "Almindelige efternavne"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:54
+#: resources/views/modules/statistics-chart/components/hero.phtml:58
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:450
 msgid "Completeness"
 msgstr "Fuldstændighed"
@@ -1161,7 +1178,7 @@ msgstr ""
 msgid "Deaths per century"
 msgstr "Dødsfald per århundrede"
 
-#: src/Statistic.php:265
+#: src/Statistic.php:267
 msgid "Deceased"
 msgstr "Afdøde"
 
@@ -1215,8 +1232,8 @@ msgstr ""
 msgid "Distinct ancestors up to 4 generations (max. 30)"
 msgstr "Unikke forfædre op til 4 generationer (maks. 30)"
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:245
-#: resources/views/modules/statistics-chart/tabs/places.phtml:256
+#: resources/views/modules/statistics-chart/tabs/places.phtml:248
+#: resources/views/modules/statistics-chart/tabs/places.phtml:259
 msgid "Distinct places per individual"
 msgstr "Forskellige steder pr. person"
 
@@ -1227,7 +1244,7 @@ msgstr "Forskellige steder pr. person"
 msgid "Distribution"
 msgstr "Fordeling"
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:246
+#: resources/views/modules/statistics-chart/tabs/places.phtml:249
 msgid "Distribution in buckets"
 msgstr ""
 
@@ -1261,7 +1278,7 @@ msgid ""
 "tree"
 msgstr ""
 
-#: src/Statistic.php:301
+#: src/Statistic.php:303
 msgid "Divorced"
 msgstr "Skilt"
 
@@ -1763,11 +1780,11 @@ msgid ""
 "spreads sideways."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:218
+#: resources/views/modules/statistics-chart/tabs/places.phtml:221
 msgid "Geographic dispersion"
 msgstr "Geografisk spredning"
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:162
+#: resources/views/modules/statistics-chart/tabs/places.phtml:165
 msgid "Geographic origin & fate"
 msgstr "Geografisk oprindelse og skæbne"
 
@@ -1775,7 +1792,7 @@ msgstr "Geografisk oprindelse og skæbne"
 msgid "Geographic view"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:164
+#: resources/views/modules/statistics-chart/tabs/places.phtml:167
 msgid "Geography"
 msgstr "Geografi"
 
@@ -1821,7 +1838,7 @@ msgstr ""
 msgid "Great Smog of London (1952)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:194
+#: resources/views/modules/statistics-chart/tabs/places.phtml:197
 msgid "Great-circle distance between birth and death place"
 msgstr ""
 
@@ -1866,7 +1883,7 @@ msgstr "Hvor dybt og forgrenet er træet?"
 msgid "How far does the tree connect through partnerships?"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:213
+#: resources/views/modules/statistics-chart/tabs/places.phtml:216
 msgid "How far they roamed"
 msgstr "Hvor langt de vandrede"
 
@@ -1883,6 +1900,15 @@ msgstr "Hvor langt var livet?"
 msgid ""
 "How many connected sub-trees are there? A family tree has one large sub-"
 "tree, an address book many small ones."
+msgstr ""
+
+#: resources/views/modules/statistics-chart/components/hero.phtml:63
+#, php-format
+msgid ""
+"How many of the parents, grandparents, great-grandparents and great-great-"
+"grandparents of a person are recorded, as an average across all individuals. "
+"Each of the four generations counts for a quarter. A value of 100 %% means "
+"that all of them are known for everyone."
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/names.phtml:105
@@ -1902,8 +1928,9 @@ msgid "Husband older"
 msgstr ""
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:171
+#: resources/views/modules/statistics-chart/tabs/family.phtml:528
 msgid "Husbands"
-msgstr ""
+msgstr "Ægtemænd"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:191
 #: resources/views/modules/statistics-chart/tabs/family.phtml:648
@@ -2001,8 +2028,8 @@ msgid "Life-stage (living)"
 msgstr "Livsfase (levende)"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:514
-msgid "Life-stage at divorce · men vs. women"
-msgstr ""
+msgid "Life-stage at divorce · husbands vs. wives"
+msgstr "Livsfase ved skilsmisse · ægtemænd vs. hustruer"
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:158
 msgid "Links recorded as adoption or foster care are not followed."
@@ -2048,7 +2075,7 @@ msgstr "Civilstand"
 msgid "Marriage duration"
 msgstr "Ægteskabets varighed"
 
-#: src/Statistic.php:286
+#: src/Statistic.php:288
 msgid "Married"
 msgstr "Gift"
 
@@ -2079,20 +2106,16 @@ msgstr ""
 msgid "Median, inter-quartile range and whiskers per birth century"
 msgstr "Median, interkvartilområde og whiskers pr. fødselsårhundrede"
 
-#: resources/views/modules/statistics-chart/tabs/family.phtml:528
-msgid "Men"
-msgstr ""
-
-#: resources/views/modules/statistics-chart/tabs/places.phtml:175
-#: resources/views/modules/statistics-chart/tabs/places.phtml:195
+#: resources/views/modules/statistics-chart/tabs/places.phtml:178
+#: resources/views/modules/statistics-chart/tabs/places.phtml:198
 msgid "Migration"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:193
+#: resources/views/modules/statistics-chart/tabs/places.phtml:196
 msgid "Migration distance"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:179
+#: resources/views/modules/statistics-chart/tabs/places.phtml:182
 msgid "Migrations between birth and death country"
 msgstr "Migrationer mellem fødselsland og dødsland"
 
@@ -2128,9 +2151,9 @@ msgstr "Mangler ved manglende begivenheder"
 msgid "Mobile population: migration and relocation were common."
 msgstr "Mobile population — migration and relocation were common."
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:214
-#: resources/views/modules/statistics-chart/tabs/places.phtml:220
-#: resources/views/modules/statistics-chart/tabs/places.phtml:247
+#: resources/views/modules/statistics-chart/tabs/places.phtml:217
+#: resources/views/modules/statistics-chart/tabs/places.phtml:223
+#: resources/views/modules/statistics-chart/tabs/places.phtml:250
 msgid "Mobility"
 msgstr "Mobilitet"
 
@@ -2201,15 +2224,15 @@ msgstr ""
 msgid "Mourning period"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:181
+#: resources/views/modules/statistics-chart/tabs/places.phtml:184
 msgid "Movement"
 msgstr "Bevægelse"
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:174
+#: resources/views/modules/statistics-chart/tabs/places.phtml:177
 msgid "Movements"
 msgstr "Bevægelser"
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:176
+#: resources/views/modules/statistics-chart/tabs/places.phtml:179
 msgid ""
 "Moves from one country to another and the distance between birth and death "
 "place"
@@ -2255,7 +2278,7 @@ msgid ""
 "Number of children, sibling spacing and the shift toward smaller families"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:215
+#: resources/views/modules/statistics-chart/tabs/places.phtml:218
 msgid ""
 "Number of distinct places per individual · sedentary vs. migrating "
 "populations"
@@ -2339,7 +2362,7 @@ msgid ""
 "fewer than five people of one sex shows no value for that sex."
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:158
+#: resources/views/modules/statistics-chart/tabs/places.phtml:161
 msgid "Origin & fate"
 msgstr ""
 
@@ -2365,7 +2388,7 @@ msgstr ""
 msgid "Partnership web · the longest chain highlighted"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:180
+#: resources/views/modules/statistics-chart/tabs/places.phtml:183
 msgid ""
 "Paths of individuals born in one country and recorded as having died in "
 "another"
@@ -2419,7 +2442,7 @@ msgstr "Fiskene"
 msgid "Places of birth"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:143
+#: resources/views/modules/statistics-chart/tabs/places.phtml:145
 msgid "Places of death"
 msgstr ""
 
@@ -2452,7 +2475,7 @@ msgstr "Femlinger og flere"
 msgid "Reach"
 msgstr "Rækkevidde"
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:133
+#: resources/views/modules/statistics-chart/tabs/places.phtml:134
 msgid "Recorded residences"
 msgstr "Registrerede bopæle"
 
@@ -2571,7 +2594,7 @@ msgstr "Aldersforskel mellem søskende"
 msgid "Sibling deaths in the same year"
 msgstr ""
 
-#: src/Statistic.php:291
+#: src/Statistic.php:293
 msgid "Single"
 msgstr "Ugift"
 
@@ -2596,7 +2619,7 @@ msgstr "Kildedækning pr. århundrede"
 msgid "Source-citation coverage"
 msgstr "Kildecitations-dækning"
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:60
+#: resources/views/modules/statistics-chart/components/hero.phtml:67
 msgid "Sourced"
 msgstr ""
 
@@ -2608,7 +2631,7 @@ msgstr ""
 msgid "Spanish Civil War and post-war years (1936–1942)"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:85
+#: resources/views/modules/statistics-chart/components/hero.phtml:92
 msgctxt "hero title"
 msgid "Statistics"
 msgstr "Statistik"
@@ -2749,6 +2772,13 @@ msgid ""
 "fathers and mothers in parallel, and reports the deepest verified line."
 msgstr ""
 
+#: resources/views/modules/statistics-chart/components/hero.phtml:48
+msgid ""
+"The number of generations in the longest line from an ancestor down to a "
+"descendant. Grandparents, parents and child are three generations. Links "
+"recorded as adoption or foster care are not followed."
+msgstr ""
+
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:162
 msgid ""
 "The pedigree-completeness index (Lacy 1989) measures how fully an "
@@ -2810,7 +2840,7 @@ msgid "This content still could not be loaded. Reload the page to try again."
 msgstr ""
 "Dette indhold kunne stadig ikke indlæses. Genindlæs siden for at prøve igen."
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:163
+#: resources/views/modules/statistics-chart/tabs/places.phtml:166
 msgid "Three views of every individual · birth, residence, death"
 msgstr "Tre visninger af hver person · fødsel, bopæl, død"
 
@@ -2827,7 +2857,7 @@ msgstr ""
 msgid "Today living"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:206
+#: resources/views/modules/statistics-chart/tabs/places.phtml:209
 msgid ""
 "Too few individuals carry map coordinates on both their birth and death "
 "place."
@@ -3005,7 +3035,7 @@ msgstr "Hvornår blev de født?"
 msgid "Where the tree has gaps · events and places not recorded"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:157
+#: resources/views/modules/statistics-chart/tabs/places.phtml:160
 msgid "Where they lived and died"
 msgstr "Hvor de levede og døde"
 
@@ -3025,7 +3055,7 @@ msgstr "Hvem er registreret?"
 msgid "Who is still alive?"
 msgstr "Hvem lever stadig?"
 
-#: src/Statistic.php:296
+#: src/Statistic.php:298
 msgid "Widowed"
 msgstr "Enke/enkemand"
 
@@ -3067,12 +3097,9 @@ msgid "Without children"
 msgstr "Uden børn"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:172
-msgid "Wives"
-msgstr ""
-
 #: resources/views/modules/statistics-chart/tabs/family.phtml:529
-msgid "Women"
-msgstr ""
+msgid "Wives"
+msgstr "Hustruer"
 
 #: resources/views/modules/statistics-chart/tabs/family.phtml:197
 #: resources/views/modules/statistics-chart/tabs/family.phtml:359
@@ -3193,10 +3220,6 @@ msgctxt "count word"
 msgid "four"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:517
-msgid "generations"
-msgstr "generationer"
-
 #: resources/views/modules/statistics-chart/tabs/family.phtml:609
 msgid "grandchildren"
 msgstr ""
@@ -3289,7 +3312,7 @@ msgstr ""
 msgid "persons"
 msgstr ""
 
-#: resources/views/modules/statistics-chart/tabs/places.phtml:231
+#: resources/views/modules/statistics-chart/tabs/places.phtml:234
 msgid "places"
 msgstr "steder"
 
@@ -3307,6 +3330,12 @@ msgstr ""
 msgctxt "count word"
 msgid "six"
 msgstr ""
+
+#: resources/views/modules/statistics-chart/tabs/tree-health.phtml:517
+msgid "step"
+msgid_plural "steps"
+msgstr[0] "trin"
+msgstr[1] "trin"
 
 #: src/Support/Locale/SpelledNumber.php:40
 msgctxt "count word"
@@ -3334,7 +3363,7 @@ msgid_plural "years"
 msgstr[0] ""
 msgstr[1] ""
 
-#: resources/views/modules/statistics-chart/components/hero.phtml:51
+#: resources/views/modules/statistics-chart/components/hero.phtml:55
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:453
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:490
 msgid "yr"

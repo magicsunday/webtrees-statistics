@@ -74,8 +74,8 @@ final class PayloadEncodingTest extends TestCase
             '{"categories":["c"],"tooltipLabels":["l"],"series":[{"name":"s","data":[1,2],"class":"k"}]}',
         ];
         yield 'stacked bar series' => [new StackedBarSeries('s', [], 'k'), '{"name":"s","data":[],"class":"k"}'];
-        yield 'hero stats without decades' => [new HeroStats(5, 2, 3, null, 0.5, 0.25, 100), '{"individuals":5,"families":2,"maxGenerationDepth":3,"averageGenerationYears":null,"pedigreeCompleteness":0.5,"sourceCitationCoverage":0.25,"centurySpan":100,"decadeFrom":null,"decadeTo":null}'];
-        yield 'hero stats with decades' => [new HeroStats(5, 2, 3, 28.5, 0.5, 0.25, 100, 1850, 1990), '{"individuals":5,"families":2,"maxGenerationDepth":3,"averageGenerationYears":28.5,"pedigreeCompleteness":0.5,"sourceCitationCoverage":0.25,"centurySpan":100,"decadeFrom":1850,"decadeTo":1990}'];
+        yield 'hero stats without decades' => [new HeroStats(5, 2, 3, null, 0.5, 0.25, 100), '{"individuals":5,"families":2,"generations":3,"averageGenerationYears":null,"pedigreeCompleteness":0.5,"sourceCitationCoverage":0.25,"centurySpan":100,"decadeFrom":null,"decadeTo":null}'];
+        yield 'hero stats with decades' => [new HeroStats(5, 2, 3, 28.5, 0.5, 0.25, 100, 1850, 1990), '{"individuals":5,"families":2,"generations":3,"averageGenerationYears":28.5,"pedigreeCompleteness":0.5,"sourceCitationCoverage":0.25,"centurySpan":100,"decadeFrom":1850,"decadeTo":1990}'];
         yield 'tree records without records' => [
             new TreeRecordsReport(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
             '{"oldestDeceased":null,"oldestLiving":null,"longestMarriage":null,"shortestMarriage":null,"youngestHusband":null,"youngestWife":null,"oldestHusband":null,"oldestWife":null,"mostSpouses":null,"largestFamily":null,"mostChildrenPerPerson":null,"youngestFatherAtFirstChild":null,"youngestMotherAtFirstChild":null,"oldestFatherAtFirstChild":null,"oldestMotherAtFirstChild":null}',

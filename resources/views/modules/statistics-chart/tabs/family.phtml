@@ -85,8 +85,8 @@ $ageAtMarriageMRows   = MirrorBandRowMapper::husbands($ageAtMarriageM);
 $ageAtMarriageFRows   = MirrorBandRowMapper::wives($ageAtMarriageF);
 $ageAtFirstChildMRows = MirrorBandRowMapper::fathers($ageAtFirstChildM);
 $ageAtFirstChildFRows = MirrorBandRowMapper::mothers($ageAtFirstChildF);
-$divorceAgeMRows      = MirrorBandRowMapper::men($divorceAgeM);
-$divorceAgeFRows      = MirrorBandRowMapper::women($divorceAgeF);
+$divorceAgeMRows      = MirrorBandRowMapper::husbands($divorceAgeM);
+$divorceAgeFRows      = MirrorBandRowMapper::wives($divorceAgeF);
 
 $divorceCohortSeries = DivorceCohortRowMapper::toLineSeries($cohortRates);
 $cohortCategories    = $divorceCohortSeries['categories'];
@@ -321,7 +321,7 @@ echo Section::create(I18N::translate('Children and siblings'))
     ->render();
 
 echo Card::for($module, I18N::translate('Children per family'))
-    ->withSub(I18N::translate('Average: %s', I18N::number($avgChildren, 1)) . ' · ' . I18N::plural('%s family', '%s families', $totalChildrenFamilies, I18N::number($totalChildrenFamilies)))
+    ->withSub(I18N::translate('Average: %s', I18N::number($avgChildren, 1)) . ' · ' . I18N::plural('%s family, with or without children', '%s families, with or without children', $totalChildrenFamilies, I18N::number($totalChildrenFamilies)))
     ->withEyebrow(I18N::translate('Family size'))
     ->withAccent(Accent::Ochre)
     ->withIllustration(Illustration::Child)
@@ -383,7 +383,7 @@ echo Card::for($module, I18N::translate('Family size composition share by decade
     ->render();
 
 echo Card::for($module, I18N::translate('Average family size by century'))
-    ->withSub(I18N::translate('Children per dated family'))
+    ->withSub(I18N::translate('Children per family with a dated marriage, by the century of the marriage'))
     ->withEyebrow(I18N::translate('Timeline'))
     ->withAccent(Accent::Sage)
     ->withIllustration(Illustration::Family)
@@ -511,13 +511,13 @@ echo Card::for($module, I18N::translate('Divorces by century'))
     ->render();
 
 echo Card::for($module, I18N::translate('Divorces by age band'))
-    ->withSub(I18N::translate('Life-stage at divorce · men vs. women'))
+    ->withSub(I18N::translate('Life-stage at divorce · husbands vs. wives'))
     ->withEyebrow(I18N::translate('Age'))
     ->withAccent(Accent::Deceased)
     ->withIllustration(Illustration::BrokenHeart)
     ->withInfo(
         I18N::translate(
-            'Age of each spouse at the recorded divorce date. The mirror axis separates men and women, as shown by the labels at each side. Both sides share the same age bands, so the two distributions can be compared side by side. Empty bands stay visible, so cohort gaps are not hidden.'
+            'Age of each spouse at the recorded divorce date. The mirror axis separates husbands and wives, as shown by the labels at each side. Both sides share the same age bands, so the two distributions can be compared side by side. Empty bands stay visible, so cohort gaps are not hidden.'
         )
     )
     ->withSpan(4)
@@ -525,8 +525,8 @@ echo Card::for($module, I18N::translate('Divorces by age band'))
         Widget::mirrorHistogram($module)
             ->with('top', $divorceAgeMRows)
             ->with('bottom', $divorceAgeFRows)
-            ->with('topLabel', I18N::translate('Men'))
-            ->with('bottomLabel', I18N::translate('Women'))
+            ->with('topLabel', I18N::translate('Husbands'))
+            ->with('bottomLabel', I18N::translate('Wives'))
             ->render()
     )
     ->render();
@@ -582,7 +582,7 @@ echo Section::create(I18N::translate('Records of the families'))
     ->render();
 
 echo Card::for($module, I18N::translate('Top 10 largest families'))
-    ->withSub(I18N::translate('By recorded child count'))
+    ->withSub(I18N::translate('By the number of children that the family page of webtrees shows'))
     ->withEyebrow(I18N::translate('Extremes'))
     ->withAccent(Accent::Wine)
     ->withIllustration(Illustration::Family)
