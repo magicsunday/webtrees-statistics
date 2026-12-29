@@ -59,7 +59,7 @@
         "jest": "^30.5",
         "jest-environment-jsdom": "^30.5",
         "jscpd": "5.4.4",
-        "rollup": "^4.66",
+        "rollup": "^5.0.0",
         "rollup-plugin-license": "^3.7.1",
         "typescript": "^7.0.2"
     }
