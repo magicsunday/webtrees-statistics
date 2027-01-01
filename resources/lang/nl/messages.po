@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/magicsunday/webtrees-statistics/"
 "issues\n"
 "POT-Creation-Date: 1970-01-01 00:00+0000\n"
-"PO-Revision-Date: 2027-01-01 11:38+0100\n"
+"PO-Revision-Date: 2027-01-01 12:50+0100\n"
 "Last-Translator: TheDutchJewel <thedutchjewel@gmail.com>\n"
 "Language-Team: \n"
 "Language: nl\n"
@@ -1826,8 +1826,8 @@ msgstr ""
 "— elke reeks geeft het aandeel van die multipliciteit per eeuw weer ten "
 "opzichte van alle gedateerde geboorten. BIRT-records met alleen een jaar "
 "(dag en maand leeg) worden bewust uitgesloten — anders zou elke \"0 0 1829\"-"
-"groep broers/zussen als een fictieve meerling worden beschouwd. Eeuwen met "
-"minder dan 200 volledig gedateerde kinderen krijgen geen waarde om te "
+"groep broers en zussen als een fictieve meerling worden beschouwd. Eeuwen "
+"met minder dan 200 volledig gedateerde kinderen krijgen geen waarde om te "
 "voorkomen dat de curve uitschiet bij kleine aantallen."
 
 #: resources/views/modules/statistics-chart/tabs/tree-health.phtml:600
@@ -2522,7 +2522,7 @@ msgstr "Noorse hongersnood van 1812–1814"
 msgid ""
 "Number of children, sibling spacing and the shift toward smaller families"
 msgstr ""
-"Aantal kinderen, leeftijdsverschillen tussen broers/zussen en de "
+"Aantal kinderen, leeftijdsverschillen tussen broers en zussen en de "
 "verschuiving naar kleinere gezinnen"
 
 #: resources/views/modules/statistics-chart/tabs/places.phtml:195
@@ -2811,8 +2811,8 @@ msgstr "Geslacht, status, burgerlijke staat"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:397
 msgid "Share of children born within one day of a sibling in the same family"
 msgstr ""
-"Aandeel kinderen dat binnen één dag van een broer/zus in hetzelfde gezin is "
-"geboren"
+"Aandeel kinderen dat binnen één dag van een broer of zus in hetzelfde gezin "
+"is geboren"
 
 #: resources/views/modules/statistics-chart/tabs/names.phtml:139
 msgid ""
@@ -2865,12 +2865,12 @@ msgstr "Kortste huwelijken"
 #: resources/views/modules/statistics-chart/tabs/family.phtml:336
 #: resources/views/modules/statistics-chart/tabs/family.phtml:351
 msgid "Sibling age gap"
-msgstr "Leeftijdsverschil tussen broers/zussen"
+msgstr "Leeftijdsverschil tussen broers en zussen"
 
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:633
 #: resources/views/modules/statistics-chart/tabs/life-span.phtml:648
 msgid "Sibling deaths in the same year"
-msgstr "In hetzelfde jaar overleden broers/zussen"
+msgstr "In hetzelfde jaar overleden broers en zussen"
 
 #: src/Statistic.php:291
 msgid "Single"
